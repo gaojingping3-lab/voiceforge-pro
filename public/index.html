@@ -1318,6 +1318,19 @@ document.addEventListener('DOMContentLoaded', () => {
                     <i class="fa-solid fa-arrow-down text-xs"></i>
                 </button>
 
+                                <!-- 剧情模式：AI 推荐回复选项条 -->
+                <div id="story-choice-bar" class="shrink-0">
+                    <div class="flex items-center justify-between text-[11px]" style="color: var(--ios-text-3);">
+                        <span class="font-semibold"><i class="fa-solid fa-route mr-1" style="color: var(--ios-accent);"></i>剧情选项</span>
+                        <div class="flex items-center gap-2">
+                            <button onclick="openDiceModal()" class="hover:opacity-80" style="color: var(--ios-accent);"><i class="fa-solid fa-dice-d20 mr-0.5"></i>掷骰子</button>
+                            <button onclick="generateStoryChoices()" class="hover:opacity-80"><i class="fa-solid fa-rotate"></i></button>
+                            <button onclick="toggleStoryMode(false)" class="hover:opacity-80"><i class="fa-solid fa-xmark"></i></button>
+                        </div>
+                    </div>
+                    <div id="story-choice-list" class="flex flex-col gap-1.5"></div>
+                </div>
+
                 <!-- Chat Input Bar -->
                 <div class="chat-input-bar shrink-0">
                     <button class="btn btn-ghost btn-sm btn-circle flex-shrink-0" onclick="toggleVoiceCallMode()" title="语音通话">
@@ -2122,6 +2135,10 @@ document.addEventListener('DOMContentLoaded', () => {
               <div class="s-app-icon s-ic-album"><i class="fa-solid fa-images"></i></div>
               <div class="s-app-name">相册</div>
             </div>
+            <div class="s-app" onclick="openSecretApp('chronicle')">
+              <div class="s-app-icon s-ic-chronicle"><i class="fa-solid fa-book-bookmark"></i></div>
+              <div class="s-app-name">编年史</div>
+            </div>
             <div class="s-app" onclick="openSecretApp('graph')">
               <div class="s-app-icon s-ic-graph"><i class="fa-solid fa-diagram-project"></i></div>
               <div class="s-app-name">记忆图谱</div>
@@ -2208,6 +2225,57 @@ document.addEventListener('DOMContentLoaded', () => {
         <div id="secret-album-body" style="flex:1;overflow-y:auto;padding:8px;"></div>
       </div>
 
+            <!-- 恋爱/剧情编年史时间线 -->
+      <div id="secret-screen-chronicle" class="secret-screen" style="display:none;flex-direction:column;flex:1;min-height:0;background:var(--ios-bg,#f2f2f7);color:var(--ios-text,#1c1c1e);">
+        <div class="s-navbar" style="flex:none;display:flex;align-items:center;gap:10px;padding:max(env(safe-area-inset-top),12px) 14px 12px;background:var(--ios-chrome,rgba(249,249,249,.9));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-bottom:0.5px solid var(--ios-border,#e5e5ea);">
+          <button onclick="backFromChronicle()" class="s-back" style="border:none;background:none;color:var(--ios-accent,#007aff);font-size:15px;cursor:pointer;"><i class="fa-solid fa-chevron-left"></i> 返回</button>
+          <div style="flex:1;text-align:center;font-weight:600;font-size:16px;">编年史</div>
+          <button onclick="extractChronicleWithAI()" id="chronicle-ai-btn" style="border:none;background:none;color:var(--ios-accent,#007aff);font-size:13px;font-weight:600;cursor:pointer;"><i class="fa-solid fa-wand-magic-sparkles"></i> 提炼</button>
+        </div>
+        <div style="flex:1;overflow-y:auto;padding:12px 14px calc(20px + env(safe-area-inset-bottom));">
+          <!-- 自动注入记忆开关 + 操作按钮 -->
+          <div style="background:var(--ios-surface,#fff);border:0.5px solid var(--ios-border,#e5e5ea);border-radius:14px;padding:12px 14px;margin-bottom:12px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+              <div>
+                <div style="font-size:14px;font-weight:600;">自动注入长期记忆</div>
+                <div style="font-size:11.5px;color:var(--ios-text-3,#8e8e93);margin-top:2px;">聊天时自动带入大事记，防止失忆</div>
+              </div>
+              <input type="checkbox" id="chronicle-inject-toggle" class="toggle toggle-primary toggle-sm" onchange="toggleChronicleInject(this.checked)" />
+            </div>
+            <div style="display:flex;gap:8px;margin-top:12px;padding-top:10px;border-top:0.5px solid var(--ios-border,#e5e5ea);">
+              <button onclick="extractChronicleWithAI()" class="btn btn-primary btn-xs flex-1 rounded-lg" style="height:34px;min-height:34px;">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> AI 提炼最近大事记
+              </button>
+              <button onclick="toggleChronicleAddForm()" class="btn btn-secondary btn-xs flex-1 rounded-lg" style="height:34px;min-height:34px;">
+                <i class="fa-solid fa-plus"></i> 手动记一笔
+              </button>
+            </div>
+            <!-- 手动添加表单 -->
+            <div id="chronicle-add-form" style="display:none;margin-top:12px;padding-top:10px;border-top:0.5px solid var(--ios-border,#e5e5ea);">
+              <div style="display:flex;gap:8px;margin-bottom:8px;">
+                <input type="text" id="chronicle-input-title" class="input input-xs flex-1" placeholder="事件标题（如：第一次深夜散步）" />
+                <select id="chronicle-input-tag" class="select select-xs" style="width:92px;">
+                  <option value="心动">心动</option>
+                  <option value="约会">约会</option>
+                  <option value="约定">约定</option>
+                  <option value="日常">日常</option>
+                  <option value="转折">转折</option>
+                </select>
+              </div>
+              <textarea id="chronicle-input-desc" class="textarea textarea-xs w-full mb-2" rows="2" placeholder="简短记下发生了什么..."></textarea>
+              <div style="display:flex;justify-content:flex-end;gap:8px;">
+                <button onclick="toggleChronicleAddForm(false)" class="btn btn-ghost btn-xs">取消</button>
+                <button onclick="saveManualChronicle()" class="btn btn-primary btn-xs px-4">保存</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="chronicle-status" style="display:none;text-align:center;font-size:12px;color:var(--ios-accent,#007aff);padding:8px 0;"></div>
+          <!-- 时间轴容器 -->
+          <div id="chronicle-timeline-body"></div>
+        </div>
+      </div>
+
       <!-- 记忆图谱 -->
       <div id="secret-screen-graph" class="secret-screen" style="display:none;flex-direction:column;flex:1;min-height:0;background:#0a0a1a;">
         <div class="s-navbar" style="flex:none;display:flex;align-items:center;gap:10px;padding:12px 14px;background:#1c1c2e;border-bottom:1px solid #2c2c4e;">
@@ -2250,6 +2318,22 @@ document.addEventListener('DOMContentLoaded', () => {
       .s-ic-chat{background:linear-gradient(160deg,#34d399,#059669);}
       .s-ic-album{background:linear-gradient(160deg,#f472b6,#db2777);}
       .s-ic-graph{background:linear-gradient(160deg,#818cf8,#4f46e5);}
+      .s-ic-chronicle{background:linear-gradient(160deg,#f59e0b,#ec4899);}
+      /* 编年史时间轴卡片 */
+      .ch-list{position:relative;padding-left:20px;}
+      .ch-list::before{content:'';position:absolute;left:6px;top:8px;bottom:8px;width:1.5px;background:var(--ios-border,rgba(128,128,128,.22));}
+      .ch-item{position:relative;background:var(--ios-surface,#fff);border:0.5px solid var(--ios-border,#e5e5ea);border-radius:14px;padding:12px 14px;margin-bottom:10px;}
+      .ch-dot{position:absolute;left:-19px;top:16px;width:10px;height:10px;border-radius:50%;background:var(--ios-accent,#007aff);box-shadow:0 0 0 3px var(--ios-accent-soft,rgba(0,122,255,.15));}
+      .ch-tag{display:inline-block;font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:9999px;background:var(--ios-accent-soft,rgba(0,122,255,.12));color:var(--ios-accent,#007aff);}
+      /* 剧情选项浮条 */
+      #story-choice-bar{display:none;flex-direction:column;gap:6px;padding:8px 12px;background:var(--ios-chrome,rgba(249,249,249,.9));backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:0.5px solid var(--ios-border,#e5e5ea);}
+      #story-choice-bar.show{display:flex;}
+      .story-chip{width:100%;text-align:left;padding:8px 12px;border-radius:12px;background:var(--ios-surface,#fff);border:0.5px solid var(--ios-border,#e5e5ea);color:var(--ios-text,#1c1c1e);font-size:13px;line-height:1.4;cursor:pointer;display:flex;align-items:flex-start;gap:8px;transition:transform .12s ease,border-color .15s ease;}
+      .story-chip:active{transform:scale(.98);border-color:var(--ios-accent,#007aff);}
+      .story-chip-badge{flex:none;font-size:10px;font-weight:600;padding:2px 6px;border-radius:6px;background:var(--ios-accent-soft,rgba(0,122,255,.12));color:var(--ios-accent,#007aff);margin-top:1px;}
+      /* 骰子结果大数字 */
+      .dice-stage{width:84px;height:84px;border-radius:22px;margin:10px auto;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:700;font-variant-numeric:tabular-nums;background:var(--ios-surface-2,#f2f2f7);border:1px solid var(--ios-border,#e5e5ea);color:var(--ios-accent,#007aff);transition:transform .15s ease;}
+      .dice-stage.rolling{transform:scale(1.08) rotate(8deg);}
       .s-pill-btn{border:0.5px solid rgba(255,255,255,0.22);background:rgba(255,255,255,0.12);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:rgba(255,255,255,0.9);border-radius:9999px;padding:3px 10px;font-size:11px;cursor:pointer;}
       .s-pill-btn:active{background:rgba(255,255,255,0.24);}
       .s-note-item{background:#fff;border-radius:10px;padding:13px 15px;margin-bottom:9px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.04);}
@@ -2304,8 +2388,19 @@ document.addEventListener('DOMContentLoaded', () => {
         <button class="btn btn-ghost btn-sm w-full justify-start mb-1" onclick="openRedPacket(); closePlusMenu()">
             <i class="fa-solid fa-envelope-circle-check mr-2 text-error"></i>发红包
         </button>
-        <button class="btn btn-ghost btn-sm w-full justify-start" onclick="openGiftPanel(); closePlusMenu()">
+        <button class="btn btn-ghost btn-sm w-full justify-start mb-1" onclick="openGiftPanel(); closePlusMenu()">
             <i class="fa-solid fa-gift mr-2 text-pink-500"></i>送礼物
+        </button>
+        <div class="my-1" style="border-top: 0.5px solid var(--ios-border);"></div>
+        <button class="btn btn-ghost btn-sm w-full justify-between mb-1" onclick="toggleStoryMode(); closePlusMenu()">
+            <span><i class="fa-solid fa-route mr-2" style="color: var(--ios-accent);"></i>剧情选项</span>
+            <span id="plus-story-badge" class="text-[10px] px-1.5 py-0.5 rounded-full" style="background: var(--ios-surface-2); color: var(--ios-text-3);">关</span>
+        </button>
+        <button class="btn btn-ghost btn-sm w-full justify-start mb-1" onclick="openDiceModal(); closePlusMenu()">
+            <i class="fa-solid fa-dice-d20 mr-2 text-indigo-500"></i>骰子检定
+        </button>
+        <button class="btn btn-ghost btn-sm w-full justify-start" onclick="openChronicleDirect(); closePlusMenu()">
+            <i class="fa-solid fa-book-bookmark mr-2 text-amber-500"></i>编年史
         </button>
     </div>
 
@@ -2326,5 +2421,424 @@ document.addEventListener('DOMContentLoaded', () => {
 
     <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
     <script src="assets/js/app.js?v=20260928graphaccumulate"></script>
+
+    <!-- 🎲 D20 骰子检定弹窗 -->
+    <dialog id="dice-modal" class="modal modal-bottom sm:modal-middle">
+        <div class="modal-box p-5 max-w-md">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="font-semibold text-base flex items-center gap-2">
+                    <i class="fa-solid fa-dice-d20" style="color: var(--ios-accent);"></i> 剧情骰子检定（D20）
+                </h3>
+                <button class="ios-icon-btn !w-8 !h-8" onclick="document.getElementById('dice-modal').close()">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="mb-3">
+                <input type="text" id="dice-action-input" class="input input-sm w-full" placeholder="输入你想尝试的行动（如：偷偷牵她的手）" />
+                <div class="flex flex-wrap gap-1.5 mt-2">
+                    <button class="btn btn-secondary btn-xs rounded-full" onclick="setDicePreset('偷偷牵她的手')">偷偷牵手</button>
+                    <button class="btn btn-secondary btn-xs rounded-full" onclick="setDicePreset('编个理由圆场')">撒谎圆场</button>
+                    <button class="btn btn-secondary btn-xs rounded-full" onclick="setDicePreset('直球表白试探')">表白试探</button>
+                    <button class="btn btn-secondary btn-xs rounded-full" onclick="setDicePreset('突然送出一个小惊喜')">制造惊喜</button>
+                    <button class="btn btn-secondary btn-xs rounded-full" onclick="setDicePreset('在街头偶然触发奇遇')">触发偶遇</button>
+                </div>
+            </div>
+            <div class="text-center py-2">
+                <div id="dice-number" class="dice-stage">?</div>
+                <div id="dice-verdict" class="text-sm font-semibold mt-1" style="color: var(--ios-text-2);">点击下方开始掷骰子</div>
+                <div id="dice-hint" class="text-xs mt-1" style="color: var(--ios-text-3);">19-20 大成功 · 12-18 成功 · 8-11 勉强 · 2-7 失败 · 1 大失败</div>
+            </div>
+            <div class="flex gap-2 mt-4">
+                <button id="btn-roll-dice" class="btn btn-secondary flex-1 h-10 min-h-0 rounded-xl" onclick="rollD20Dice()">
+                    <i class="fa-solid fa-dice mr-1"></i> 掷骰子
+                </button>
+                <button id="btn-send-dice" class="btn btn-primary flex-1 h-10 min-h-0 rounded-xl" disabled onclick="sendDiceResultToChat()">
+                    <i class="fa-solid fa-paper-plane mr-1"></i> 发送结果
+                </button>
+            </div>
+        </div>
+        <form method="dialog" class="modal-backdrop"><button>close</button></form>
+    </dialog>
+
+    <script>
+    // =========================================================================
+    // 扩展模块：恋爱/剧情编年史时间线 (Feature 3) + 剧情选项 & D20骰子检定 (Feature 4)
+    // 零侵入挂载，不修改 app.js 核心代码
+    // =========================================================================
+    (function () {
+      const STORY_MODE_KEY = 'VF_STORY_MODE_ON';
+      const CHRONICLE_INJECT_KEY = 'VF_CHRONICLE_INJECT';
+      let lastDiceResult = null;
+      let chronicleOpenedDirectly = false;
+      let storyChoicesBusy = false;
+
+      function getSafeRoleId() {
+        try { return (typeof getCurrentRoleId === 'function' ? getCurrentRoleId() : 'default') || 'default'; }
+        catch (e) { return 'default'; }
+      }
+      function getSafeRole() {
+        try { return (typeof getCurrentRole === 'function' ? getCurrentRole() : { id: 'default', name: '乐' }) || { id: 'default', name: '乐' }; }
+        catch (e) { return { id: 'default', name: '乐' }; }
+      }
+      function getChronicleKey(roleId) {
+        return 'VF_CHRONICLE_' + (roleId || getSafeRoleId());
+      }
+      function loadChronicles(roleId) {
+        try {
+          const raw = localStorage.getItem(getChronicleKey(roleId));
+          const arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr : [];
+        } catch (e) { return []; }
+      }
+      function saveChronicles(items, roleId) {
+        localStorage.setItem(getChronicleKey(roleId), JSON.stringify(items));
+      }
+      function isChronicleInjectOn() {
+        return localStorage.getItem(CHRONICLE_INJECT_KEY) !== '0';
+      }
+      function isStoryModeOn() {
+        return localStorage.getItem(STORY_MODE_KEY) === '1';
+      }
+      function escapeHtml(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      // 内部调用大模型（自动跳过拦截器，防止循环）
+      async function callUtilityLLM(messages, maxTokens) {
+        const llmUrl = localStorage.getItem('LLM_URL') || 'https://api.deepseek.com';
+        const llmKey = localStorage.getItem('LLM_KEY') || '';
+        const llmModel = localStorage.getItem('LLM_MODEL') || 'deepseek-chat';
+        if (!llmKey) throw new Error('请先在设置中配置大模型 API Key');
+        const res = await origFetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + llmKey },
+          body: JSON.stringify({
+            baseUrl: llmUrl,
+            model: llmModel,
+            messages: messages,
+            temperature: 0.7,
+            stream: false
+          })
+        });
+        if (!res.ok) throw new Error('请求失败 HTTP ' + res.status);
+        const data = await res.json();
+        return data.choices && data.choices[0] && data.choices[0].message ? data.choices[0].message.content : '';
+      }
+
+      // ---------------- Feature 3: 编年史时间线 ----------------
+      window.renderChronicleTimeline = function () {
+        const body = document.getElementById('chronicle-timeline-body');
+        const toggle = document.getElementById('chronicle-inject-toggle');
+        if (toggle) toggle.checked = isChronicleInjectOn();
+        if (!body) return;
+        const list = loadChronicles();
+        if (!list.length) {
+          body.innerHTML = '<div style="text-align:center;padding:42px 16px;color:var(--ios-text-3,#8e8e93);font-size:13px;line-height:1.7;">还没有记录任何大事记<br>点上方「AI 提炼最近大事记」或「手动记一笔」开始记录吧</div>';
+          return;
+        }
+        body.innerHTML = '<div class="ch-list">' + list.map((it, idx) => `
+          <div class="ch-item">
+            <span class="ch-dot"></span>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;">
+              <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+                <span class="ch-tag">${escapeHtml(it.tag || '回忆')}</span>
+                <span style="font-size:11px;color:var(--ios-text-3,#8e8e93);">${escapeHtml(it.date || '')}</span>
+              </div>
+              <button onclick="deleteChronicleItem(${idx})" style="border:none;background:none;color:var(--ios-text-3,#8e8e93);font-size:12px;cursor:pointer;padding:2px 4px;" title="删除"><i class="fa-regular fa-trash-can"></i></button>
+            </div>
+            <div style="font-size:14.5px;font-weight:600;margin-bottom:4px;">${escapeHtml(it.title)}</div>
+            <div style="font-size:13px;color:var(--ios-text-2,#6c6c70);line-height:1.55;">${escapeHtml(it.desc)}</div>
+          </div>
+        `).join('') + '</div>';
+      };
+
+      window.toggleChronicleInject = function (checked) {
+        localStorage.setItem(CHRONICLE_INJECT_KEY, checked ? '1' : '0');
+      };
+
+      window.toggleChronicleAddForm = function (force) {
+        const el = document.getElementById('chronicle-add-form');
+        if (!el) return;
+        const show = typeof force === 'boolean' ? force : el.style.display === 'none';
+        el.style.display = show ? 'block' : 'none';
+      };
+
+      window.saveManualChronicle = function () {
+        const titleEl = document.getElementById('chronicle-input-title');
+        const tagEl = document.getElementById('chronicle-input-tag');
+        const descEl = document.getElementById('chronicle-input-desc');
+        const title = (titleEl.value || '').trim();
+        const desc = (descEl.value || '').trim();
+        if (!title) { alert('请填写事件标题'); return; }
+        const now = new Date();
+        const dateStr = `${now.getMonth() + 1}月${now.getDate()}日`;
+        const list = loadChronicles();
+        list.unshift({ title, tag: tagEl.value || '日常', desc: desc || title, date: dateStr });
+        saveChronicles(list);
+        titleEl.value = '';
+        descEl.value = '';
+        toggleChronicleAddForm(false);
+        renderChronicleTimeline();
+      };
+
+      window.deleteChronicleItem = function (idx) {
+        const list = loadChronicles();
+        list.splice(idx, 1);
+        saveChronicles(list);
+        renderChronicleTimeline();
+      };
+
+      window.extractChronicleWithAI = async function () {
+        const statusEl = document.getElementById('chronicle-status');
+        const btn = document.getElementById('chronicle-ai-btn');
+        const hist = (typeof chatHistory !== 'undefined' && Array.isArray(chatHistory)) ? chatHistory : [];
+        const textMsgs = hist.filter(m => m && typeof m.content === 'string' && m.content.trim()).slice(-24);
+        if (textMsgs.length < 2) {
+          alert('当前聊天记录太少，先多聊几句再来提炼大事记吧！');
+          return;
+        }
+        if (statusEl) { statusEl.style.display = 'block'; statusEl.textContent = '正在从聊天记录里提炼关键回忆...'; }
+        if (btn) btn.disabled = true;
+        try {
+          const role = getSafeRole();
+          const existing = loadChronicles();
+          const existingTitles = existing.map(x => x.title).join('、') || '无';
+          const transcript = textMsgs.map(m => `${m.role === 'user' ? '我' : role.name}: ${m.content.slice(0, 120)}`).join('\n');
+          const prompt = `请从以下「我」和「${role.name}」的对话中，提炼 1~3 个值得纪念的关键事件/关系进展，避开已记录的事件（${existingTitles}）。\n严格返回 JSON 数组，不要其他废话：\n[{"title":"8字以内标题","tag":"心动/约会/约定/日常/转折 之一","desc":"35字以内的一句话回忆"}]\n\n对话记录：\n${transcript}`;
+          const raw = await callUtilityLLM([{ role: 'user', content: prompt }]);
+          const match = raw.match(/\[[\s\S]*\]/);
+          const parsed = match ? JSON.parse(match[0]) : [];
+          if (!Array.isArray(parsed) || !parsed.length) throw new Error('暂未提炼到新的大事记');
+          const now = new Date();
+          const dateStr = `${now.getMonth() + 1}月${now.getDate()}日`;
+          const merged = [...existing];
+          let added = 0;
+          parsed.forEach(item => {
+            if (item && item.title && !merged.some(e => e.title === item.title)) {
+              merged.unshift({ title: item.title, tag: item.tag || '回忆', desc: item.desc || '', date: dateStr });
+              added++;
+            }
+          });
+          saveChronicles(merged);
+          renderChronicleTimeline();
+          if (statusEl) { statusEl.textContent = added > 0 ? `已新增 ${added} 条大事记` : '没有发现新的重复外事件'; setTimeout(() => { statusEl.style.display = 'none'; }, 2500); }
+        } catch (err) {
+          if (statusEl) { statusEl.textContent = '提炼失败：' + err.message; }
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      };
+
+      window.openChronicleDirect = function () {
+        chronicleOpenedDirectly = true;
+        const overlay = document.getElementById('secret-overlay');
+        if (overlay) overlay.style.display = 'flex';
+        if (typeof hideAllSecretScreens === 'function') hideAllSecretScreens();
+        const scr = document.getElementById('secret-screen-chronicle');
+        if (scr) scr.style.display = 'flex';
+        renderChronicleTimeline();
+      };
+
+      window.backFromChronicle = function () {
+        if (chronicleOpenedDirectly) {
+          chronicleOpenedDirectly = false;
+          if (typeof closeSecret === 'function') closeSecret();
+        } else {
+          if (typeof showSecretHome === 'function') showSecretHome();
+        }
+      };
+
+      // 挂钩小秘密的 openSecretApp，支持 'chronicle'
+      if (typeof window.openSecretApp === 'function') {
+        const origOpenSecretApp = window.openSecretApp;
+        window.openSecretApp = async function (appKey) {
+          if (appKey === 'chronicle') {
+            chronicleOpenedDirectly = false;
+            if (typeof hideAllSecretScreens === 'function') hideAllSecretScreens();
+            const scr = document.getElementById('secret-screen-chronicle');
+            if (scr) scr.style.display = 'flex';
+            renderChronicleTimeline();
+            return;
+          }
+          return origOpenSecretApp.apply(this, arguments);
+        };
+      }
+
+      // ---------------- Feature 4: 剧情选项 & D20 骰子检定 ----------------
+      function syncStoryUI() {
+        const on = isStoryModeOn();
+        const badge = document.getElementById('plus-story-badge');
+        const bar = document.getElementById('story-choice-bar');
+        if (badge) {
+          badge.textContent = on ? '开' : '关';
+          badge.style.background = on ? 'var(--ios-accent)' : 'var(--ios-surface-2)';
+          badge.style.color = on ? '#fff' : 'var(--ios-text-3)';
+        }
+        if (bar && !on) bar.classList.remove('show');
+      }
+
+      window.toggleStoryMode = function (force) {
+        const next = typeof force === 'boolean' ? force : !isStoryModeOn();
+        localStorage.setItem(STORY_MODE_KEY, next ? '1' : '0');
+        syncStoryUI();
+        if (next) {
+          const bar = document.getElementById('story-choice-bar');
+          if (bar) bar.classList.add('show');
+          generateStoryChoices();
+        }
+      };
+
+      window.pickStoryChoice = function (text) {
+        const input = document.getElementById('chat-input');
+        if (!input) return;
+        input.value = text;
+        const bar = document.getElementById('story-choice-bar');
+        if (bar) bar.classList.remove('show');
+        if (typeof sendChatMessage === 'function') sendChatMessage();
+      };
+
+      window.generateStoryChoices = async function () {
+        if (!isStoryModeOn() || storyChoicesBusy) return;
+        const bar = document.getElementById('story-choice-bar');
+        const listEl = document.getElementById('story-choice-list');
+        if (!bar || !listEl) return;
+        bar.classList.add('show');
+        const hist = (typeof chatHistory !== 'undefined' && Array.isArray(chatHistory)) ? chatHistory : [];
+        const recent = hist.filter(m => m && typeof m.content === 'string' && m.content.trim()).slice(-6);
+        if (!recent.length) {
+          listEl.innerHTML = '<div class="text-xs" style="color:var(--ios-text-3);padding:4px 2px;">先发一句开场白，之后每轮都会自动生成 3 个剧情分支选项</div>';
+          return;
+        }
+        storyChoicesBusy = true;
+        listEl.innerHTML = '<div class="text-xs" style="color:var(--ios-text-3);padding:4px 2px;"><i class="fa-solid fa-spinner fa-spin mr-1"></i>正在构思 3 个剧情走向...</div>';
+        try {
+          const role = getSafeRole();
+          const ctx = recent.map(m => `${m.role === 'user' ? '我' : role.name}: ${m.content.slice(0, 120)}`).join('\n');
+          const prompt = `根据以下「我」和「${role.name}」的对话，替「我」构思 3 个风格截然不同的下一句回复/行动（每条 10~28 字，自然口语，可带简短动作），严格返回 JSON 数组：\n[{"style":"温柔","text":"..."},{"style":"撩人","text":"..."},{"style":"搞怪","text":"..."}]\n\n最近对话：\n${ctx}`;
+          const raw = await callUtilityLLM([{ role: 'user', content: prompt }]);
+          const match = raw.match(/\[[\s\S]*\]/);
+          const arr = match ? JSON.parse(match[0]) : [];
+          if (!Array.isArray(arr) || !arr.length) throw new Error('生成为空');
+          listEl.innerHTML = '';
+          arr.slice(0, 3).forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'story-chip';
+            btn.innerHTML = `<span class="story-chip-badge">${escapeHtml(opt.style || '选项')}</span><span>${escapeHtml(opt.text || '')}</span>`;
+            btn.onclick = () => pickStoryChoice(opt.text || '');
+            listEl.appendChild(btn);
+          });
+        } catch (e) {
+          listEl.innerHTML = `<div class="text-xs" style="color:var(--ios-text-3);padding:4px 2px;">选项生成失败，点右上角刷新重试</div>`;
+        } finally {
+          storyChoicesBusy = false;
+        }
+      };
+
+      // D20 骰子检定
+      window.openDiceModal = function () {
+        lastDiceResult = null;
+        const num = document.getElementById('dice-number');
+        const verdict = document.getElementById('dice-verdict');
+        const sendBtn = document.getElementById('btn-send-dice');
+        if (num) num.textContent = '?';
+        if (verdict) verdict.textContent = '点击下方开始掷骰子';
+        if (sendBtn) sendBtn.disabled = true;
+        document.getElementById('dice-modal').showModal();
+      };
+      window.setDicePreset = function (txt) {
+        const el = document.getElementById('dice-action-input');
+        if (el) el.value = txt;
+      };
+      window.rollD20Dice = function () {
+        const stage = document.getElementById('dice-number');
+        const verdictEl = document.getElementById('dice-verdict');
+        const sendBtn = document.getElementById('btn-send-dice');
+        const rollBtn = document.getElementById('btn-roll-dice');
+        if (!stage) return;
+        rollBtn.disabled = true;
+        sendBtn.disabled = true;
+        stage.classList.add('rolling');
+        let ticks = 0;
+        const timer = setInterval(() => {
+          stage.textContent = Math.floor(Math.random() * 20) + 1;
+          ticks++;
+          if (ticks >= 12) {
+            clearInterval(timer);
+            const val = Math.floor(Math.random() * 20) + 1;
+            stage.textContent = val;
+            stage.classList.remove('rolling');
+            let tier, color, tip;
+            if (val >= 19) { tier = '大成功'; color = '#34C759'; tip = '超常发挥，触发惊喜展开！'; }
+            else if (val >= 12) { tier = '成功'; color = '#007AFF'; tip = '行动顺利达成。'; }
+            else if (val >= 8) { tier = '勉强通过'; color = '#FF9500'; tip = '勉强成功，但带了点小插曲。'; }
+            else if (val >= 2) { tier = '翻车失败'; color = '#FF3B30'; tip = '行动失败，气氛有点微妙。'; }
+            else { tier = '大失败'; color = '#FF2D55'; tip = '史诗级翻车，当场社死！'; }
+            stage.style.color = color;
+            verdictEl.style.color = color;
+            verdictEl.textContent = `D20 = ${val} · ${tier}（${tip}）`;
+            lastDiceResult = { val, tier, tip };
+            rollBtn.disabled = false;
+            sendBtn.disabled = false;
+          }
+        }, 55);
+      };
+      window.sendDiceResultToChat = function () {
+        if (!lastDiceResult) return;
+        const action = (document.getElementById('dice-action-input').value || '').trim() || '试探性地行动';
+        const msg = `【🎲 骰子检定】我尝试「${action}」→ 掷出 ${lastDiceResult.val}/20（${lastDiceResult.tier}：${lastDiceResult.tip}）`;
+        document.getElementById('dice-modal').close();
+        const input = document.getElementById('chat-input');
+        if (input) {
+          input.value = msg;
+          if (typeof sendChatMessage === 'function') sendChatMessage();
+        }
+      };
+
+      // ---------------- 轻量 fetch 拦截：自动注入编年史 + 回复后触发剧情选项 ----------------
+      const origFetch = window.fetch.bind(window);
+      window.fetch = async function (resource, init) {
+        const url = typeof resource === 'string' ? resource : (resource && resource.url) || '';
+        const isChatApi = url.includes('/api/chat') && init && init.method === 'POST' && typeof init.body === 'string';
+        let shouldTriggerStory = false;
+
+        if (isChatApi) {
+          try {
+            const payload = JSON.parse(init.body);
+            if (Array.isArray(payload.messages)) {
+              // 1. 注入编年史长期记忆
+              if (isChronicleInjectOn()) {
+                const list = loadChronicles();
+                if (list.length > 0) {
+                  const summary = list.slice(0, 12).map(x => `- [${x.date || ''}${x.tag ? '·' + x.tag : ''}] ${x.title}：${x.desc}`).join('\n');
+                  payload.messages.splice(1, 0, {
+                    role: 'system',
+                    content: `【你和他的共同编年史大事记】\n${summary}\n（请自然地记得这些共同经历，但不要生硬背诵或提及"编年史"三个字。）`
+                  });
+                  init = { ...init, body: JSON.stringify(payload) };
+                }
+              }
+              if (payload.stream === true && isStoryModeOn()) {
+                shouldTriggerStory = true;
+              }
+            }
+          } catch (e) {}
+        }
+
+        const res = await origFetch(resource, init);
+        if (shouldTriggerStory && res.ok) {
+          try {
+            const cloned = res.clone();
+            cloned.text().then(() => {
+              setTimeout(() => generateStoryChoices(), 450);
+            }).catch(() => {});
+          } catch (e) {}
+        }
+        return res;
+      };
+
+      document.addEventListener('DOMContentLoaded', syncStoryUI);
+      syncStoryUI();
+    })();
+    </script>
 </body>
 </html>
