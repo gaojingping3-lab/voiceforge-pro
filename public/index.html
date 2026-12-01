@@ -2,630 +2,872 @@
 <html lang="zh-CN" data-theme="light">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content, maximum-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
     <title>乐乐大人专用 | 多模态语音合成与克隆</title>
     <link rel="manifest" href="manifest.json">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="theme-color" content="#fdf5eb">
+    <meta name="theme-color" content="#f2f2f7">
     <meta name="apple-mobile-web-app-title" content="乐乐大人专用">
     <link href="https://cdn.jsdelivr.net/npm/daisyui@3.9.0/dist/full.css" rel="stylesheet" type="text/css" />
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- WeUI 微信风格UI -->
+    <!-- WeUI 微信风格UI（供朋友圈/弹窗等兼容样式使用） -->
     <link rel="stylesheet" href="https://res.wx.qq.com/open/libs/weui/2.5.0/weui.min.css">
     <style>
-        .glass-panel {
-            background: rgba(255, 255, 255, 0.8);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.25); transition: background 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
-        }
-        [data-theme="dark"] .glass-panel {
-            background: rgba(30, 30, 30, 0.8);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-        }
-        body { transition: background-color 0.35s ease, color 0.35s ease; }
+      /* =====================================================================
+         iOS Native Minimalist Design System (Pearl / Midnight / Hydrogen)
+         ===================================================================== */
+      :root {
+        --ios-bg: #F2F2F7;
+        --ios-surface: #FFFFFF;
+        --ios-surface-2: #F2F2F7;
+        --ios-chrome: rgba(249, 249, 249, 0.84);
+        --ios-border: rgba(60, 60, 67, 0.12);
+        --ios-text: #1C1C1E;
+        --ios-text-2: #6C6C70;
+        --ios-text-3: #8E8E93;
+        --ios-accent: #007AFF;
+        --ios-accent-hover: #0062CC;
+        --ios-accent-soft: rgba(0, 122, 255, 0.10);
+        --ios-danger: #FF3B30;
+        --ios-success: #34C759;
+        --ios-bubble-ai: #FFFFFF;
+        --ios-bubble-ai-text: #1C1C1E;
+        --ios-bubble-user: #007AFF;
+        --ios-bubble-user-text: #FFFFFF;
+        --ios-chat-canvas: #F2F2F7;
+        --ios-input-bg: #FFFFFF;
+        --ios-tabbar-h: 58px;
+      }
+
+      body.theme-pearl {
+        --ios-bg: #F2F2F7;
+        --ios-surface: #FFFFFF;
+        --ios-surface-2: #F2F2F7;
+        --ios-chrome: rgba(249, 249, 249, 0.84);
+        --ios-border: rgba(60, 60, 67, 0.12);
+        --ios-text: #1C1C1E;
+        --ios-text-2: #6C6C70;
+        --ios-text-3: #8E8E93;
+        --ios-accent: #007AFF;
+        --ios-accent-hover: #0062CC;
+        --ios-accent-soft: rgba(0, 122, 255, 0.10);
+        --ios-bubble-ai: #FFFFFF;
+        --ios-bubble-ai-text: #1C1C1E;
+        --ios-bubble-user: #007AFF;
+        --ios-bubble-user-text: #FFFFFF;
+        --ios-chat-canvas: #F2F2F7;
+        --ios-input-bg: #FFFFFF;
+      }
+
+      body.theme-midnight {
+        --ios-bg: #000000;
+        --ios-surface: #1C1C1E;
+        --ios-surface-2: #2C2C2E;
+        --ios-chrome: rgba(22, 22, 24, 0.84);
+        --ios-border: rgba(255, 255, 255, 0.10);
+        --ios-text: #F5F5F7;
+        --ios-text-2: #AEAEB2;
+        --ios-text-3: #8E8E93;
+        --ios-accent: #0A84FF;
+        --ios-accent-hover: #409CFF;
+        --ios-accent-soft: rgba(10, 132, 255, 0.16);
+        --ios-bubble-ai: #262629;
+        --ios-bubble-ai-text: #F5F5F7;
+        --ios-bubble-user: #0A84FF;
+        --ios-bubble-user-text: #FFFFFF;
+        --ios-chat-canvas: #000000;
+        --ios-input-bg: #1C1C1E;
+      }
+
+      body.theme-hydrogen {
+        --ios-bg: #EDF5FF;
+        --ios-surface: rgba(255, 255, 255, 0.88);
+        --ios-surface-2: rgba(232, 243, 255, 0.72);
+        --ios-chrome: rgba(242, 248, 255, 0.84);
+        --ios-border: rgba(0, 113, 227, 0.13);
+        --ios-text: #0F172A;
+        --ios-text-2: #475569;
+        --ios-text-3: #64748B;
+        --ios-accent: #0071E3;
+        --ios-accent-hover: #005BB5;
+        --ios-accent-soft: rgba(0, 113, 227, 0.10);
+        --ios-bubble-ai: rgba(255, 255, 255, 0.94);
+        --ios-bubble-ai-text: #0F172A;
+        --ios-bubble-user: #0071E3;
+        --ios-bubble-user-text: #FFFFFF;
+        --ios-chat-canvas: transparent;
+        --ios-input-bg: rgba(255, 255, 255, 0.92);
+      }
+
+      * {
+        -webkit-tap-highlight-color: transparent;
+        box-sizing: border-box;
+      }
+
+      html, body {
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
+        -webkit-font-smoothing: antialiased;
+        background-color: var(--ios-bg) !important;
+        color: var(--ios-text) !important;
+        transition: background-color 0.28s ease, color 0.28s ease;
+        overflow: hidden;
+        height: 100dvh;
+        margin: 0;
+        padding: 0;
+      }
+
+      #premium-bg-layer {
+        position: fixed; inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        transition: background 0.35s ease;
+      }
+      .theme-pearl #premium-bg-layer {
+        background: #F2F2F7;
+      }
+      .theme-midnight #premium-bg-layer {
+        background: radial-gradient(circle at 50% -10%, rgba(28, 45, 78, 0.32), transparent 55%), #000000;
+      }
+      .theme-hydrogen #premium-bg-layer {
+        background: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.92), rgba(214, 234, 255, 0.45) 60%, transparent 100%),
+                    linear-gradient(180deg, #F3F9FF 0%, #E5F1FD 100%);
+      }
+
+      /* ===== App Shell ===== */
+      .app-shell {
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
+        width: 100%;
+      }
+
+      /* Top iOS Navigation Bar */
+      .navbar.ios-navbar {
+        min-height: 50px !important;
+        height: auto !important;
+        padding: max(env(safe-area-inset-top), 6px) 14px 6px !important;
+        background: var(--ios-chrome) !important;
+        backdrop-filter: saturate(180%) blur(20px);
+        -webkit-backdrop-filter: saturate(180%) blur(20px);
+        border-bottom: 0.5px solid var(--ios-border) !important;
+        box-shadow: none !important;
+        flex-shrink: 0;
+      }
+
+      .ios-nav-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 10px 4px 4px;
+        border-radius: 9999px;
+        background: var(--ios-surface-2);
+        border: 0.5px solid var(--ios-border);
+        color: var(--ios-text);
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: opacity 0.15s ease, transform 0.12s ease;
+      }
+      .ios-nav-pill:active { transform: scale(0.96); opacity: 0.8; }
+
+      .ios-icon-btn {
+        width: 34px;
+        height: 34px;
+        border-radius: 9999px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: transparent;
+        border: none;
+        color: var(--ios-text-2);
+        font-size: 15px;
+        cursor: pointer;
+        transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+      }
+      .ios-icon-btn:hover { background: var(--ios-surface-2); color: var(--ios-text); }
+      .ios-icon-btn:active { transform: scale(0.92); }
+
+      /* Theme switcher dots */
+      .theme-switch-nav {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px 6px;
+        border-radius: 9999px;
+        background: var(--ios-surface-2);
+        border: 0.5px solid var(--ios-border);
+      }
+      .theme-dot-btn {
+        appearance: none;
+        border: 1.5px solid transparent;
+        background: transparent;
+        padding: 2px;
+        cursor: pointer;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: transform 0.2s ease, border-color 0.2s ease;
+      }
+      .theme-dot-btn:active { transform: scale(0.9); }
+      .theme-dot-btn.active { border-color: var(--ios-accent); }
+      .theme-dot { width: 12px; height: 12px; border-radius: 50%; }
+      .dot-pearl { background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.18); }
+      .dot-midnight { background: #1C1C1E; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.22); }
+      .dot-hydrogen { background: linear-gradient(135deg, #D9EEFF, #38BDF8); }
+
+      /* Main Container */
+      main.ios-main {
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        max-width: 720px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        padding: 0 0 calc(var(--ios-tabbar-h) + env(safe-area-inset-bottom)) 0;
+        position: relative;
+      }
+
+      /* Section Panels (No floating shadow-xl card wrapper) */
+      .tab-content-section {
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        transition: opacity 0.18s ease;
+      }
+      .tab-content-section.fading { opacity: 0; }
+      .tab-content-section > .card-body {
+        padding: 12px 14px 18px !important;
+        gap: 0 !important;
+      }
+      #chat-section > .card-body {
+        padding: 8px 0 0 !important;
+      }
+
+      /* ===== iOS Grouped Cards & Controls ===== */
+      .ios-group {
+        background: var(--ios-surface);
+        border: 0.5px solid var(--ios-border);
+        border-radius: 14px;
+        overflow: hidden;
+      }
+      .ios-group-pad {
+        background: var(--ios-surface);
+        border: 0.5px solid var(--ios-border);
+        border-radius: 14px;
+        padding: 14px;
+      }
+      .ios-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 11px 14px;
+        border-bottom: 0.5px solid var(--ios-border);
+      }
+      .ios-row:last-child { border-bottom: none; }
+      .ios-row-stack {
+        padding: 11px 14px;
+        border-bottom: 0.5px solid var(--ios-border);
+      }
+      .ios-row-stack:last-child { border-bottom: none; }
+
+      .ios-section-label {
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        color: var(--ios-text-3);
+        padding: 0 4px 6px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      /* Collapsible Disclosure for low-frequency API Key */
+      details.ios-disclosure {
+        background: var(--ios-surface);
+        border: 0.5px solid var(--ios-border);
+        border-radius: 14px;
+        overflow: hidden;
+      }
+      details.ios-disclosure > summary {
+        list-style: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 11px 14px;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--ios-text-2);
+        cursor: pointer;
+        user-select: none;
+      }
+      details.ios-disclosure > summary::-webkit-details-marker { display: none; }
+      details.ios-disclosure[open] > summary {
+        border-bottom: 0.5px solid var(--ios-border);
+      }
+      details.ios-disclosure > summary .chev {
+        transition: transform 0.2s ease;
+        font-size: 11px;
+        color: var(--ios-text-3);
+      }
+      details.ios-disclosure[open] > summary .chev {
+        transform: rotate(90deg);
+      }
+
+      /* Clean Inputs / Selects / Textareas */
+      .input, .select, .textarea, .file-input {
+        background-color: var(--ios-surface-2) !important;
+        border: 0.5px solid var(--ios-border) !important;
+        color: var(--ios-text) !important;
+        border-radius: 10px !important;
+        font-size: 14px !important;
+        line-height: 1.45 !important;
+        box-shadow: none !important;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+      }
+      .input:focus, .select:focus, .textarea:focus {
+        outline: none !important;
+        border-color: var(--ios-accent) !important;
+        box-shadow: 0 0 0 3px var(--ios-accent-soft) !important;
+      }
+      .input::placeholder, .textarea::placeholder {
+        color: var(--ios-text-3) !important;
+      }
+      .ios-clean-textarea {
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        color: var(--ios-text) !important;
+        font-size: 16px !important;
+        line-height: 1.6 !important;
+      }
+      .ios-clean-textarea:focus {
+        box-shadow: none !important;
+        border: none !important;
+        outline: none !important;
+      }
+
+      /* Unified iOS Buttons */
+      .btn {
+        font-weight: 500 !important;
+        text-transform: none !important;
+        letter-spacing: 0 !important;
+        box-shadow: none !important;
+      }
+      .btn:active { transform: scale(0.97); }
+      .btn-primary {
+        background: var(--ios-accent) !important;
+        border-color: transparent !important;
+        color: #FFFFFF !important;
+      }
+      .btn-primary:hover {
+        background: var(--ios-accent-hover) !important;
+      }
+      .btn-secondary {
+        background: var(--ios-surface-2) !important;
+        border: 0.5px solid var(--ios-border) !important;
+        color: var(--ios-text) !important;
+      }
+      .btn-secondary:hover {
+        background: var(--ios-accent-soft) !important;
+        color: var(--ios-accent) !important;
+      }
+      .btn-ghost {
+        color: var(--ios-text-2);
+      }
+      .btn-ghost:hover {
+        background: var(--ios-surface-2);
+        color: var(--ios-text);
+      }
+      .range-primary {
+        --range-shdw: var(--ios-accent);
+        accent-color: var(--ios-accent);
+      }
+      .checkbox-primary:checked {
+        background-color: var(--ios-accent) !important;
+        border-color: var(--ios-accent) !important;
+      }
+
+      /* ===== Bottom iOS TabBar ===== */
+      nav.ios-tabbar {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 60;
+        display: flex;
+        align-items: center;
+        justify-content: space-around;
+        padding: 6px 8px max(env(safe-area-inset-bottom), 6px);
+        background: var(--ios-chrome) !important;
+        backdrop-filter: saturate(180%) blur(22px);
+        -webkit-backdrop-filter: saturate(180%) blur(22px);
+        border-top: 0.5px solid var(--ios-border);
+        border-radius: 0 !important;
+      }
+      nav.ios-tabbar .tab {
+        flex: 1;
+        height: 46px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 3px;
+        padding: 2px 0 !important;
+        border-radius: 10px !important;
+        background: transparent !important;
+        color: var(--ios-text-3) !important;
+        font-size: 11px !important;
+        font-weight: 500 !important;
+        line-height: 1 !important;
+        border: none !important;
+        transition: color 0.18s ease, transform 0.12s ease;
+        text-decoration: none;
+      }
+      nav.ios-tabbar .tab i {
+        font-size: 18px;
+        line-height: 1;
+        margin: 0 !important;
+      }
+      nav.ios-tabbar .tab:active { transform: scale(0.92); }
+      nav.ios-tabbar .tab.tab-active {
+        color: var(--ios-accent) !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        font-weight: 600 !important;
+      }
+      nav.ios-tabbar .tab.tab-active::after { display: none !important; }
+
+      /* ===== Chat Section (iOS Messages Style) ===== */
+      .ios-chat-toolbar {
+        padding: 0 14px 8px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .ios-chat-strip {
+        margin: 0 14px 8px;
+        background: var(--ios-surface);
+        border: 0.5px solid var(--ios-border);
+        border-radius: 12px;
+      }
+      #chat-messages {
+        background: var(--ios-chat-canvas) !important;
+        border: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        padding: 12px 14px !important;
+        margin-bottom: 0 !important;
+      }
+      #chat-messages .chat {
+        display: flex !important;
+        align-items: flex-start !important;
+        gap: 8px !important;
+      }
+      #chat-messages .chat-start {
+        justify-content: flex-start !important;
+        margin-bottom: 12px !important;
+      }
+      #chat-messages .chat-end {
+        justify-content: flex-end !important;
+        margin-bottom: 12px !important;
+      }
+      #chat-messages .chat-image {
+        flex-shrink: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        align-self: flex-start !important;
+        line-height: 0 !important;
+      }
+      #chat-messages .chat-image > div {
+        border-radius: 9999px !important;
+        overflow: hidden;
+      }
+      #chat-messages .chat-bubble {
+        max-width: 78% !important;
+        width: fit-content !important;
+        word-break: break-word !important;
+        margin: 0 !important;
+        min-height: 36px !important;
+        padding: 9px 14px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: flex-start !important;
+        border-radius: 18px !important;
+        font-size: 15.5px !important;
+        line-height: 1.5 !important;
+        position: relative !important;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.04) !important;
+      }
+      #chat-messages .chat-bubble::before { display: none !important; }
+      #chat-messages .chat-start .chat-bubble {
+        background: var(--ios-bubble-ai) !important;
+        color: var(--ios-bubble-ai-text) !important;
+        border: 0.5px solid var(--ios-border) !important;
+        border-bottom-left-radius: 6px !important;
+      }
+      #chat-messages .chat-end .chat-bubble {
+        background: var(--ios-bubble-user) !important;
+        color: var(--ios-bubble-user-text) !important;
+        border: none !important;
+        border-bottom-right-radius: 6px !important;
+      }
+
+      /* Chat Input Dock */
+      .chat-input-bar {
+        background: var(--ios-chrome) !important;
+        backdrop-filter: saturate(180%) blur(20px);
+        -webkit-backdrop-filter: saturate(180%) blur(20px);
+        border-top: 0.5px solid var(--ios-border) !important;
+        padding: 8px 12px !important;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      #chat-input {
+        background: var(--ios-input-bg) !important;
+        color: var(--ios-text) !important;
+        border: 0.5px solid var(--ios-border) !important;
+        border-radius: 20px !important;
+        padding: 8px 14px !important;
+        font-size: 15.5px !important;
+        min-height: 38px !important;
+        max-height: 100px;
+        line-height: 1.4 !important;
+        outline: none !important;
+      }
+      #chat-input:focus {
+        border-color: var(--ios-accent) !important;
+      }
+      .chat-input-bar > button,
+      .chat-input-bar #btn-reasoning {
+        width: 36px !important;
+        height: 36px !important;
+        min-height: 36px !important;
+        background: var(--ios-surface) !important;
+        border: 0.5px solid var(--ios-border) !important;
+        color: var(--ios-text-2) !important;
+        border-radius: 9999px !important;
+        padding: 0 !important;
+      }
+      .chat-input-bar > button i,
+      .chat-input-bar #btn-reasoning i {
+        color: var(--ios-text-2) !important;
+        font-size: 14px !important;
+      }
+
+      /* ===== Modals (iOS Sheet Style) ===== */
+      .modal-box {
+        background: var(--ios-surface) !important;
+        color: var(--ios-text) !important;
+        border: 0.5px solid var(--ios-border) !important;
+        border-radius: 20px !important;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22) !important;
+      }
+      .modal-bottom .modal-box {
+        border-bottom-left-radius: 0 !important;
+        border-bottom-right-radius: 0 !important;
+        padding-bottom: max(env(safe-area-inset-bottom), 20px) !important;
+      }
+      .text-base-content, .card-title, .label-text {
+        color: var(--ios-text) !important;
+      }
+      .text-gray-400, .text-gray-500 {
+        color: var(--ios-text-3) !important;
+      }
+      .border-base-300 {
+        border-color: var(--ios-border) !important;
+      }
+      .bg-base-100, .bg-base-100\/60, .bg-base-100\/80, .bg-base-100\/90 {
+        background-color: var(--ios-surface) !important;
+      }
+      .bg-base-200, .bg-base-200\/50, .bg-base-200\/60 {
+        background-color: var(--ios-surface-2) !important;
+      }
+
+      /* ===== Role Avatar ===== */
+      .role-avatar {
+        width: 30px; height: 30px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        font-weight: 600; font-size: 13px; color: #fff;
+        flex-shrink: 0;
+      }
+
+      /* ===== Animations & Utilities ===== */
+      .thinking-dots { display: inline-flex; gap: 3px; align-items: center; }
+      .thinking-dots span {
+        width: 6px; height: 6px; border-radius: 50%;
+        background: currentColor; opacity: 0.4;
+        animation: dotBounce 1.4s infinite ease-in-out both;
+      }
+      .thinking-dots span:nth-child(1) { animation-delay: -0.32s; }
+      .thinking-dots span:nth-child(2) { animation-delay: -0.16s; }
+      @keyframes dotBounce {
+        0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+        40% { transform: scale(1); opacity: 1; }
+      }
+      .msg-enter { animation: msgSlideIn 0.22s ease-out; }
+      @keyframes msgSlideIn {
+        from { opacity: 0; transform: translateY(8px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .role-fade { animation: roleFade 0.3s ease-in-out; }
+      @keyframes roleFade {
+        0% { opacity: 0; }
+        100% { opacity: 1; }
+      }
+      #btn-mic.recording {
+        background-color: #FF3B30 !important;
+        color: #FFFFFF !important;
+        animation: micPulse 1.2s infinite cubic-bezier(0.45, 0, 0.55, 1);
+      }
+      @keyframes micPulse {
+        0% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.55); }
+        70% { box-shadow: 0 0 0 10px rgba(255, 59, 48, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0); }
+      }
+      #scroll-to-bottom-btn {
+        transform: translateY(10px);
+        background: var(--ios-surface) !important;
+        border: 0.5px solid var(--ios-border) !important;
+        color: var(--ios-text) !important;
+      }
+      #scroll-to-bottom-btn.show {
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        transform: translateY(0);
+      }
+
+      /* Image section horizontal scroll guard */
+      #image-section, #image-section * {
+        overflow-x: hidden !important;
+        max-width: 100% !important;
+      }
+      #image-section { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+      #image-section ::-webkit-scrollbar { display: none !important; }
+
+      /* Moment inline input dark mode contrast */
+      #moment-comment-input, .moment-inline-input {
+        background: var(--ios-surface-2) !important;
+        color: var(--ios-text) !important;
+      }
+
+      /* Pull refresh & context menu */
+      .pull-refresh-indicator {
+        position: absolute; top: 0; left: 50%; transform: translateX(-50%) translateY(-100%);
+        display: flex; flex-direction: column; align-items: center; gap: 4px;
+        padding: 8px; color: var(--ios-text-3); font-size: 12px;
+        transition: transform 0.2s ease;
+      }
+      .pull-refresh-indicator.visible { transform: translateX(-50%) translateY(0); }
+      .pull-refresh-indicator .spinner {
+        width: 22px; height: 22px; border: 2px solid var(--ios-border); border-top-color: var(--ios-accent);
+        border-radius: 50%; animation: spin 0.8s linear infinite;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+
+      .msg-context-menu {
+        position: fixed; z-index: 100;
+        background: var(--ios-chrome);
+        backdrop-filter: saturate(180%) blur(20px);
+        -webkit-backdrop-filter: saturate(180%) blur(20px);
+        border: 0.5px solid var(--ios-border);
+        border-radius: 14px;
+        box-shadow: 0 12px 36px rgba(0,0,0,0.18);
+        padding: 6px; min-width: 148px;
+        animation: menuPop 0.14s ease-out;
+      }
+      @keyframes menuPop {
+        from { opacity: 0; transform: scale(0.92); }
+        to { opacity: 1; transform: scale(1); }
+      }
+      .msg-context-menu button {
+        display: flex; align-items: center; gap: 8px;
+        width: 100%; padding: 10px 12px; border: none; background: transparent;
+        border-radius: 8px; font-size: 14px; cursor: pointer;
+        color: var(--ios-text); text-align: left;
+      }
+      .msg-context-menu button:hover { background: var(--ios-surface-2); }
+      .msg-context-menu button.danger { color: var(--ios-danger); }
+      .msg-long-press-active { background: var(--ios-accent-soft) !important; border-radius: 10px; }
+
+      /* Settings group collapse */
+      .settings-group-wrapper {
+        height: 0;
+        overflow: hidden;
+        transition: height 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+
+      /* ===== Chat Fullscreen Mode ===== */
+      html.chat-fullscreen-html, body.chat-fullscreen {
+        overflow: hidden !important;
+        height: 100% !important;
+      }
+      body.chat-fullscreen main.ios-main {
+        padding: 0 !important;
+        max-width: 100% !important;
+        height: 100% !important;
+      }
+      body.chat-fullscreen .navbar,
+      body.chat-fullscreen .ios-tabbar,
+      body.chat-fullscreen .tabs,
+      body.chat-fullscreen #chat-section > .card-body > div:first-child,
+      body.chat-fullscreen #single-voice-bar,
+      body.chat-fullscreen #dual-role-bar,
+      body.chat-fullscreen #role-card {
+        display: none !important;
+      }
+      body.chat-fullscreen #chat-section {
+        position: fixed !important;
+        inset: 0 !important;
+        height: 100% !important;
+        width: 100% !important;
+        z-index: 999;
+        background: var(--ios-bg) !important;
+      }
+      body.chat-fullscreen #chat-section > .card-body {
+        padding: 0 !important;
+        height: 100% !important;
+      }
+      body.chat-fullscreen #fullscreen-header {
+        display: flex !important;
+        padding-top: max(env(safe-area-inset-top), 10px) !important;
+        background: var(--ios-chrome) !important;
+        backdrop-filter: saturate(180%) blur(20px);
+        -webkit-backdrop-filter: saturate(180%) blur(20px);
+        border-bottom: 0.5px solid var(--ios-border) !important;
+      }
+      body.chat-fullscreen .chat-input-bar {
+        padding-bottom: max(env(safe-area-inset-bottom), 10px) !important;
+      }
+      body.chat-fullscreen #scroll-to-bottom-btn {
+        bottom: 80px !important;
+      }
+      body.chat-fullscreen #exit-fullscreen-btn,
+      body.chat-fullscreen #fullscreen-clear-btn {
+        display: none !important;
+      }
+
+      /* ===== Voice Call Overlay ===== */
+      #voice-call-overlay { transition: opacity 0.3s ease; }
+      #voice-call-overlay.show { display: flex !important; }
+      .wave-bar { animation: wavePulse 1s ease-in-out infinite; }
+      @keyframes wavePulse {
+        0%, 100% { transform: scaleY(0.5); }
+        50% { transform: scaleY(1.2); }
+      }
+      #voice-call-overlay.ai-speaking .wave-bar { animation-duration: 0.4s; }
+      #voice-call-overlay.listening #call-avatar { animation: avatarPulse 2s ease-in-out infinite; }
+      @keyframes avatarPulse {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(10, 132, 255, 0.4); }
+        50% { box-shadow: 0 0 0 20px rgba(10, 132, 255, 0); }
+      }
+      body.voice-call-active { overflow: hidden !important; }
+
+      /* Clean Table for History */
+      #history-section table th {
+        background: transparent;
+        color: var(--ios-text-3);
+        font-weight: 600;
+        font-size: 12px;
+        border-bottom: 0.5px solid var(--ios-border);
+      }
+      #history-section table td {
+        border-bottom: 0.5px solid var(--ios-border);
+        color: var(--ios-text);
+      }
     </style>
 </head>
-<body class="bg-base-200 text-base-content" style="overflow: hidden; height: 100dvh;">
-
-<!-- 高级主题切换 UI -->
-<style>
-  #premium-bg-layer {
-    position: fixed; top: 0; left: 0; width: 100vw; height: 100dvh;
-    z-index: -1; transition: all 0.35s ease;
-    pointer-events: none;
-  }
-  body.theme-pearl, body.theme-midnight, body.theme-hydrogen {
-    background-image: none !important; background-color: transparent !important;
-  }
-  .theme-pearl #premium-bg-layer {
-    background: radial-gradient(circle at 15% 50%, rgba(255,255,255,0.9), rgba(240,242,245,0.9)),
-                linear-gradient(135deg, #fcfcfc 0%, #eef0f3 100%);
-  }
-  .theme-midnight #premium-bg-layer {
-    background: radial-gradient(circle at 85% 20%, rgba(45,48,56,1), rgba(15,17,20,1)),
-                linear-gradient(135deg, #1c2128 0%, #0d1117 100%);
-  }
-  body.theme-midnight { color: #f0f6fc !important; }
-  body.theme-midnight .glass-panel {
-    background: rgba(30, 35, 45, 0.5) !important;
-    border: 1px solid rgba(255, 255, 255, 0.08) !important; color: #e5e7eb !important;
-  }
-  body.theme-midnight .text-base-content, body.theme-midnight .card-title, body.theme-midnight .label-text { color: #f0f6fc !important; }
-  body.theme-midnight .navbar { background: rgba(13, 17, 23, 0.6) !important; border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important; }
-  .theme-hydrogen #premium-bg-layer {
-    background: radial-gradient(circle at 50% 0%, rgba(255,255,255,0.85), rgba(215,235,255,0.4) 60%, transparent 100%),
-                linear-gradient(135deg, #f6faff 0%, #e4f0fc 50%, #d5e7fa 100%);
-  }
-  body.theme-hydrogen .glass-panel {
-    background: rgba(255, 255, 255, 0.68) !important;
-    border: 1px solid rgba(66, 133, 244, 0.14) !important;
-    box-shadow: 0 10px 30px rgba(30, 90, 180, 0.07) !important;
-  }
-  body.theme-hydrogen .theme-dot-btn.active { border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25); }
-    /* 导航栏主题切换按钮 */
-  .theme-switch-nav { display: flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 20px; background: rgba(128,128,128,0.1); }
-  .theme-dot-btn {
-    appearance: none; border: 2px solid transparent; background: transparent;
-    padding: 2px; cursor: pointer; border-radius: 50%;
-    transition: all 0.3s ease; outline: none;
-    display: flex; align-items: center; justify-content: center;
-  }
-  .theme-dot-btn:hover { transform: scale(1.2); }
-  .theme-dot-btn.active { border-color: currentColor; }
-  .theme-dot { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 1px 3px rgba(0,0,0,0.2); }
-  .dot-pearl { background: linear-gradient(135deg, #fdfbfb, #ebedee); }
-  .dot-midnight { background: linear-gradient(135deg, #434343, #000000); }
-  .dot-hydrogen { background: linear-gradient(135deg, #e8f4ff, #8ec5fc); }
-
-  /* ===== 细节优化样式 ===== */
-  /* 聊天气泡圆角不一致 */
-  .chat-end .chat-bubble { border-bottom-right-radius: 4px !important; }
-  .chat-start .chat-bubble { border-bottom-left-radius: 4px !important; }
-
-  /* 思考中三点跳动动画 */
-  .thinking-dots { display: inline-flex; gap: 3px; align-items: center; }
-  .thinking-dots span {
-    width: 6px; height: 6px; border-radius: 50%;
-    background: currentColor; opacity: 0.4;
-    animation: dotBounce 1.4s infinite ease-in-out both;
-  }
-  .thinking-dots span:nth-child(1) { animation-delay: -0.32s; }
-  .thinking-dots span:nth-child(2) { animation-delay: -0.16s; }
-  @keyframes dotBounce {
-    0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
-    40% { transform: scale(1); opacity: 1; }
-  }
-
-  /* 消息出现动画 */
-  .msg-enter { animation: msgSlideIn 0.3s ease-out; }
-  @keyframes msgSlideIn {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  /* 角色切换过渡 */
-  .role-fade { animation: roleFade 0.4s ease-in-out; }
-  @keyframes roleFade {
-    0% { opacity: 0; }
-    100% { opacity: 1; }
-  }
-
-  /* 按钮点击缩放 */
-  .btn:active { transform: scale(0.95); transition: transform 0.1s; }
-
-  /* 输入框聚焦效果 */
-  .input:focus { box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.3); }
-
-  /* 麦克风录音状态 */
-  #btn-mic.recording {
-    background-color: #ef4444 !important;
-    color: #ffffff !important;
-    animation: micPulse 1.2s infinite cubic-bezier(0.45, 0, 0.55, 1);
-  }
-  @keyframes micPulse {
-    0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); }
-    70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
-  }
-  /* 回到底部按钮显示状态 */
-  #scroll-to-bottom-btn.show {
-    opacity: 1 !important;
-    pointer-events: auto !important;
-    transform: translateY(0);
-  }
-  #scroll-to-bottom-btn {
-    transform: translateY(10px);
-  }
-
-  /* ===== UI优化 v1.5 ===== */
-  /* 1. 行高优化 */
-  .chat-bubble { line-height: 1.65; }
-  .textarea, .input { line-height: 1.5; }
-
-  /* 2. 标签切换过渡 */
-  .tab-content-section { transition: opacity 0.2s ease; }
-  .tab-content-section.fading { opacity: 0; }
-  /* 强制禁止生图页面横向滚动 */
-  #image-section, #image-section * {
-    overflow-x: hidden !important;
-    max-width: 100% !important;
-    box-sizing: border-box !important;
-  }
-  /* 生图页面隐藏滚动条 */
-  #image-section {
-    scrollbar-width: none !important;
-    -ms-overflow-style: none !important;
-  }
-  #image-section ::-webkit-scrollbar {
-    display: none !important;
-  }
-  .tab { position: relative; transition: all 0.2s ease; }
-  .tab.tab-active::after {
-    content: '';
-    position: absolute;
-    bottom: 2px;
-    left: 20%;
-    right: 20%;
-    height: 2px;
-    background: currentColor;
-    border-radius: 2px;
-    animation: tabUnderline 0.3s ease-out;
-  }
-  @keyframes tabUnderline {
-    from { transform: scaleX(0); }
-    to { transform: scaleX(1); }
-  }
-
-  /* 3. 角色头像 */
-  .role-avatar {
-    width: 32px; height: 32px; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    font-weight: bold; font-size: 14px; color: white;
-    flex-shrink: 0; box-shadow: 0 2px 6px rgba(0,0,0,0.15);
-  }
-
-  /* 4. 深色模式优化 */
-  body.theme-midnight .chat-bubble { background: rgba(55, 65, 81, 0.8) !important; color: #f3f4f6 !important; }
-  body.theme-midnight .chat-end .chat-bubble { background: rgba(99, 102, 241, 0.7) !important; }
-  body.theme-midnight .bg-base-100\/60, body.theme-midnight .bg-base-100\/80 { background: rgba(30, 41, 59, 0.7) !important; }
-  body.theme-midnight .bg-base-200\/50 { background: rgba(51, 65, 85, 0.5) !important; }
-  body.theme-midnight .text-gray-400, body.theme-midnight .text-gray-500 { color: #9ca3af !important; }
-  body.theme-midnight .border-base-300 { border-color: rgba(75, 85, 99, 0.5) !important; }
-  body.theme-midnight .input, body.theme-midnight .textarea, body.theme-midnight .select {
-    background: rgba(30, 41, 59, 0.8) !important;
-    border-color: rgba(75, 85, 99, 0.5) !important;
-    color: #f3f4f6 !important;
-  }
-  /* 曜石主题下评论/个性签名等内联写死浅灰背景的输入框：反色保证文字可见 */
-  #moment-comment-input, .moment-inline-input {
-    background: #f0f0f0 !important; color: #1f2937 !important;
-  }
-  body.theme-midnight #moment-comment-input,
-  body.theme-midnight .moment-inline-input {
-    background: rgba(55, 65, 81, 0.85) !important;
-    color: #f3f4f6 !important;
-  }
-  body.theme-midnight #moment-comment-input::placeholder,
-  body.theme-midnight .moment-inline-input::placeholder { color: #9ca3af !important; }
-  body.theme-midnight .tabs-boxed { background: rgba(30, 41, 59, 0.6) !important; }
-  body.theme-midnight .tab { color: #9ca3af !important; }
-  body.theme-midnight .tab.tab-active { color: #a5b4fc !important; background: rgba(99, 102, 241, 0.15) !important; }
-
-  /* 5. 下拉刷新 */
-  .pull-refresh-indicator {
-    position: absolute; top: 0; left: 50%; transform: translateX(-50%) translateY(-100%);
-    display: flex; flex-direction: column; align-items: center; gap: 4px;
-    padding: 8px; color: #6b7280; font-size: 12px;
-    transition: transform 0.2s ease;
-  }
-  .pull-refresh-indicator.visible { transform: translateX(-50%) translateY(0); }
-  .pull-refresh-indicator .spinner {
-    width: 24px; height: 24px; border: 2px solid #e5e7eb; border-top-color: #6366f1;
-    border-radius: 50%; animation: spin 0.8s linear infinite;
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
-
-  /* 6. 长按消息菜单 */
-  .msg-context-menu {
-    position: fixed; z-index: 100; background: rgba(255,255,255,0.95);
-    backdrop-filter: blur(10px); border-radius: 12px;
-    box-shadow: 0 10px 40px rgba(0,0,0,0.15);
-    padding: 6px; min-width: 140px;
-    animation: menuPop 0.15s ease-out;
-  }
-  body.theme-midnight .msg-context-menu { background: rgba(30, 41, 59, 0.95) !important; }
-  @keyframes menuPop {
-    from { opacity: 0; transform: scale(0.9); }
-    to { opacity: 1; transform: scale(1); }
-  }
-  .msg-context-menu button {
-    display: flex; align-items: center; gap: 8px;
-    width: 100%; padding: 10px 14px; border: none; background: transparent;
-    border-radius: 8px; font-size: 14px; cursor: pointer;
-    color: inherit; text-align: left;
-  }
-  .msg-context-menu button:hover { background: rgba(0,0,0,0.05); }
-  body.theme-midnight .msg-context-menu button:hover { background: rgba(255,255,255,0.1); }
-  .msg-context-menu button.danger { color: #ef4444; }
-  .msg-long-press-active { background: rgba(99, 102, 241, 0.1) !important; border-radius: 8px; }
-
-  /* ======================================= */
-  /* 聊天全屏模式 - 原生沉浸式边缘对齐 */
-  /* ======================================= */
-  html.chat-fullscreen-html, body.chat-fullscreen {
-    overflow: hidden !important;
-    height: 100% !important;
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-  body.chat-fullscreen {
-    background: var(--fallback-b2,oklch(var(--b2)/1)) !important;
-  }
-  body.chat-fullscreen #chat-section {
-    position: absolute !important;
-    top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important;
-    height: 100% !important; width: 100% !important; max-width: 100% !important;
-    margin: 0 !important; border-radius: 0 !important; border: none !important;
-    background: var(--fallback-b2,oklch(var(--b2)/1)) !important;
-    z-index: 999;
-  }
-  body.chat-fullscreen #chat-section .card-body {
-    padding: 0 !important;
-    height: 100% !important;
-    display: flex;
-    flex-direction: column;
-  }
-  body.chat-fullscreen main {
-    height: 100% !important;
-    min-height: 0 !important;
-    padding: 0 !important;
-    margin: 0 !important;
-  }
-  /* 1. 彻底隐藏掉所有不相关的顶部控制栏 */
-  body.chat-fullscreen .navbar,
-  body.chat-fullscreen .tabs,
-  body.chat-fullscreen #chat-section > .card-body > div:first-child,
-  body.chat-fullscreen #single-voice-bar,
-  body.chat-fullscreen #dual-role-bar,
-  body.chat-fullscreen #role-card {
-    display: none !important;
-  }
-  /* 2. 微信风原生导航栏 */
-  body.chat-fullscreen #fullscreen-header {
-    display: flex !important;
-    padding-top: max(env(safe-area-inset-top), 12px) !important;
-    background: var(--fallback-b2,oklch(var(--b2)/1)) !important;
-    border-bottom: 1px solid rgba(128,128,128,0.2) !important;
-  }
-  /* 3. 聊天容器 - 消除白底圆角盒中盒 */
-  html body.chat-fullscreen #chat-messages,
-  body.chat-fullscreen:not(.theme-midnight):not(.theme-dark) #chat-messages {
-    border: none;
-    box-shadow: none;
-    border-radius: 0;
-    padding: 16px;
-    margin: 0;
-    flex: 1;
-  }
-  /* 4. 底部输入区左右和底部彻底贴边 */
-  body.chat-fullscreen .flex.gap-2.items-end {
-    padding: 10px 16px;
-    padding-bottom: max(env(safe-area-inset-bottom), 10px) !important;
-    background: var(--fallback-b2,oklch(var(--b2)/1)) !important;
-    border-top: 1px solid rgba(128,128,128,0.2) !important;
-    margin: 0 !important;
-  }
-  body.chat-fullscreen #chat-messages {
-    flex-shrink: 1 !important;
-    min-height: 0 !important;
-  }
-  body.chat-fullscreen #scroll-to-bottom-btn {
-    bottom: 80px !important;
-  }
-  /* 隐藏老版本的悬浮圆圈按钮 */
-  body.chat-fullscreen #exit-fullscreen-btn,
-  body.chat-fullscreen #fullscreen-clear-btn {
-    display: none !important;
-  }
-  /* 设置分组折叠动画 - JS动态高度方案 */
-  .settings-group-wrapper {
-    height: 0;
-    overflow: hidden;
-    transition: height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-  .settings-group-wrapper.open {
-    /* 展开时高度由JS设置为内容实际高度，动画完成后设为auto */
-  }
-  /* 白色主题卡片优化：增加背景色、边框、阴影，提升辨识度 */
-  body:not(.theme-midnight):not(.theme-dark) #dual-role-bar {
-    background: #f1f5f9 !important;
-    border: 1px solid #e2e8f0 !important;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.08) !important;
-  }
-  body:not(.theme-midnight):not(.theme-dark) #chat-messages {
-    border: 1px solid #e2e8f0;
-    box-shadow: inset 0 2px 8px rgba(0,0,0,0.04);
-  }
-  body:not(.theme-midnight):not(.theme-dark) .chat-bubble {
-    box-shadow: 0 1px 3px rgba(0,0,0,0.08) !important;
-  }
-  /* 微信风头像布局：确保左右并排不重叠，顶部完美对齐 */
-  #chat-messages .chat {
-    display: flex !important;
-    align-items: flex-start !important;
-    gap: 6px !important;
-  }
-  #chat-messages .chat-start {
-    justify-content: flex-start !important;
-    gap: 10px !important;
-    margin-bottom: 16px !important;
-  }
-  #chat-messages .chat-end {
-    justify-content: flex-end !important;
-    gap: 10px !important;
-    margin-bottom: 16px !important;
-  }
-  #chat-messages .chat-image {
-    flex-shrink: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    align-self: flex-start !important;
-    line-height: 0 !important;
-  }
-  #chat-messages .chat-image > div {
-    margin: 0 !important;
-    padding: 0 !important;
-    line-height: 1 !important;
-    border-radius: 4px !important;
-  }
-  #chat-messages .chat-bubble {
-    max-width: 70% !important;
-    width: fit-content !important;
-    word-break: break-word !important;
-    margin: 0 !important;
-    align-self: flex-start !important;
-    min-height: 40px !important;
-    padding: 10px 14px !important;
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: flex-start !important;
-    border-radius: 18px !important;
-    position: relative !important;
-    font-size: 16px !important;
-    line-height: 1.4 !important;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.1) !important;
-  }
-  /* 左边气泡（AI）：白色背景 */
-  #chat-messages .chat-start .chat-bubble {
-    background: #fff !important;
-    color: #000 !important;
-    border-bottom-left-radius: 4px !important;
-  }
-  /* 右边气泡（用户）：微信绿 */
-  #chat-messages .chat-end .chat-bubble {
-    background: #95ec69 !important;
-    color: #000 !important;
-    border-bottom-right-radius: 4px !important;
-  }
-  /* 气泡尾巴 */
-  #chat-messages .chat-start .chat-bubble::before {
-    content: '';
-    position: absolute;
-    left: -8px;
-    top: 12px;
-    width: 0;
-    height: 0;
-    border-top: 8px solid transparent;
-    border-bottom: 8px solid transparent;
-    border-right: 8px solid #fff;
-  }
-  #chat-messages .chat-end .chat-bubble::before {
-    content: '';
-    position: absolute;
-    right: -8px;
-    top: 12px;
-    width: 0;
-    height: 0;
-    border-top: 8px solid transparent;
-    border-bottom: 8px solid transparent;
-    border-left: 8px solid #95ec69;
-  }
-  /* 聊天页面背景改成微信灰 */
-  #chat-messages {
-    background: #ededed !important;
-  }
-    body.theme-midnight #chat-messages { background: rgba(15, 23, 42, 0.72) !important; border: 1px solid rgba(255, 255, 255, 0.08) !important; }
-        .chat-input-bar { background: #f7f7f7; }
-        .chat-input-bar > button { background: #fff; border: 1px solid #e5e5e5; color: #555; }
-        body.theme-hydrogen .btn-primary { background: linear-gradient(135deg, #2563eb, #38bdf8) !important; border-color: transparent !important; color: #ffffff !important; }
-        body.theme-hydrogen .range-primary { --range-shdw: #2563eb; accent-color: #2563eb; }
-    body.theme-midnight .chat-input-bar { background: rgba(15, 23, 42, 0.88) !important; border-top: 1px solid rgba(255, 255, 255, 0.08) !important; }
-    body.theme-midnight #chat-input { background: rgba(30, 41, 59, 0.92) !important; color: #f0f6fc !important; border: 1px solid rgba(255, 255, 255, 0.12) !important; }
-    body.theme-midnight .chat-input-bar > button, body.theme-midnight #btn-reasoning { background: rgba(30, 41, 59, 0.92) !important; border-color: rgba(255, 255, 255, 0.12) !important; }
-    body.theme-midnight .chat-input-bar > button i, body.theme-midnight #btn-reasoning i { color: #cbd5e1 !important; }
-    body.theme-hydrogen .tab.tab-active { background: linear-gradient(135deg, #2563eb, #38bdf8) !important; color: #ffffff !important; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22); }
-  /* === 语音通话模式 === */
-  #voice-call-overlay {
-    transition: opacity 0.3s ease;
-  }
-  #voice-call-overlay.show {
-    display: flex !important;
-  }
-  /* 波形动画 */
-  .wave-bar {
-    animation: wavePulse 1s ease-in-out infinite;
-  }
-  @keyframes wavePulse {
-    0%, 100% { transform: scaleY(0.5); }
-    50% { transform: scaleY(1.2); }
-  }
-  /* 通话状态：AI说话时波形更快 */
-  #voice-call-overlay.ai-speaking .wave-bar {
-    animation-duration: 0.4s;
-  }
-  /* 通话状态：倾听时呼吸效果 */
-  #voice-call-overlay.listening #call-avatar {
-    animation: avatarPulse 2s ease-in-out infinite;
-  }
-  @keyframes avatarPulse {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4); }
-    50% { box-shadow: 0 0 0 20px rgba(37, 99, 235, 0); }
-  }
-  /* 通话中禁止页面滚动 */
-  body.voice-call-active {
-    overflow: hidden !important;
-  }
-</style>
+<body class="theme-pearl">
 
 <div id="premium-bg-layer"></div>
 
 <script>
 function switchPremiumTheme(themeClass) {
   if (themeClass === 'theme-obsidian') themeClass = 'theme-midnight';
-    if (themeClass === 'theme-amber') themeClass = 'theme-hydrogen';
-    document.querySelectorAll('.theme-dot-btn').forEach(b => b.classList.remove('active'));
+  if (themeClass === 'theme-amber') themeClass = 'theme-hydrogen';
+  document.querySelectorAll('.theme-dot-btn').forEach(b => b.classList.remove('active'));
   document.body.classList.remove('theme-pearl', 'theme-midnight', 'theme-hydrogen');
   document.body.classList.add(themeClass);
-  document.querySelector(`.theme-dot-btn[data-theme-class="${themeClass}"]`).classList.add('active');
+  const dot = document.querySelector(`.theme-dot-btn[data-theme-class="${themeClass}"]`);
+  if (dot) dot.classList.add('active');
   document.documentElement.setAttribute('data-theme', themeClass === 'theme-midnight' ? 'dark' : 'light');
   localStorage.setItem('PREMIUM_THEME', themeClass);
-  // 动态切换iOS状态栏颜色，跟随主题
   const themeColors = {
-    'theme-pearl': '#ffffff',
-    'theme-midnight': '#0b0f1a',
-    'theme-hydrogen': '#f4f9ff'
+    'theme-pearl': '#f2f2f7',
+    'theme-midnight': '#000000',
+    'theme-hydrogen': '#edf5ff'
   };
   const metaThemeColor = document.querySelector('meta[name="theme-color"]');
   if (metaThemeColor && themeColors[themeClass]) {
     metaThemeColor.setAttribute('content', themeColors[themeClass]);
   }
 }
-// 页面加载时恢复主题
 document.addEventListener('DOMContentLoaded', () => {
   let saved = localStorage.getItem('PREMIUM_THEME') || 'theme-pearl';
   if (saved === 'theme-obsidian') saved = 'theme-midnight';
-    if (saved === 'theme-amber') saved = 'theme-hydrogen';
-    switchPremiumTheme(saved);
+  if (saved === 'theme-amber') saved = 'theme-hydrogen';
+  switchPremiumTheme(saved);
 });
 </script>
 
-    <div class="navbar bg-base-100/90 backdrop-blur sticky top-0 z-50 shadow-sm border-b border-base-content/10">
-        <div class="flex-1 flex items-center">
-            <button onclick="openSecret()" class="btn btn-ghost btn-sm px-1.5 gap-1.5" title="小秘密">
-              <span id="secret-entry-avatar" class="w-7 h-7 rounded-full overflow-hidden bg-base-300 flex items-center justify-center text-xs font-bold text-base-content/70"></span>
-              <span class="text-base-content/80 font-medium">小秘密</span>
+<div class="app-shell">
+    <!-- Top iOS Navigation Bar -->
+    <header class="navbar ios-navbar sticky top-0 z-50">
+        <div class="flex-1 flex items-center min-w-0">
+            <button onclick="openSecret()" class="ios-nav-pill" title="小秘密">
+                <span id="secret-entry-avatar" class="w-6 h-6 rounded-full overflow-hidden bg-base-300 flex items-center justify-center text-xs font-semibold"></span>
+                <span>小秘密</span>
             </button>
-        </div>
-        <!-- 主题切换（只显示小色点图标） -->
-        <div class="theme-switch-nav flex items-center gap-1 mr-2">
-            <button class="theme-dot-btn" data-theme-class="theme-pearl" onclick="switchPremiumTheme('theme-pearl')" title="雅白"><div class="theme-dot dot-pearl"></div></button>
-            <button class="theme-dot-btn" data-theme-class="theme-midnight" onclick="switchPremiumTheme('theme-midnight')" title="深空"><div class="theme-dot dot-midnight"></div></button>
-            <button class="theme-dot-btn" data-theme-class="theme-hydrogen" onclick="switchPremiumTheme('theme-hydrogen')" title="氢蓝"><div class="theme-dot dot-hydrogen"></div></button>
-        </div>
-        <div class="flex-none gap-2">
-            <button class="btn btn-ghost btn-circle" id="inner-voice-btn" onclick="toggleInnerVoice()" title="心里话模式">
-                <i class="fa-regular fa-heart text-lg"></i>
-            </button>
-            <button class="btn btn-ghost btn-circle" onclick="openWardrobeModal()" title="我的服饰">
-                <i class="fa-solid fa-shirt text-lg"></i>
-            </button>
-            <button class="btn btn-ghost btn-circle" onclick="help_modal.showModal()" title="使用说明">
-                <i class="fa-solid fa-circle-question text-lg"></i>
-            </button>
-            <button class="btn btn-ghost btn-circle" onclick="openSettingsModal()" title="设置">
-                <i class="fa-solid fa-gear text-lg"></i>
-            </button>
-        </div>
-    </div>
-
-    <main class="container mx-auto max-w-3xl p-4 mt-2 flex flex-col" style="height: calc(100dvh - 80px);">
-        <div class="tabs tabs-boxed mb-4 bg-base-100/80 backdrop-blur p-1 rounded-xl shadow-sm">
-            <a class="tab tab-active text-sm font-medium h-12 flex-1 rounded-lg whitespace-nowrap px-1" id="tab-tts" onclick="switchTab('tts')"><i class="fa-solid fa-keyboard mr-1 text-xs"></i>文本转语音</a>
-            <a class="tab text-sm font-medium h-12 flex-1 rounded-lg whitespace-nowrap px-1" id="tab-chat" onclick="switchTab('chat')"><i class="fa-solid fa-comments mr-1 text-xs"></i>AI语音对话</a>
-            <a class="tab text-sm font-medium h-12 flex-1 rounded-lg whitespace-nowrap px-1" id="tab-image" onclick="switchTab('image')"><i class="fa-solid fa-image mr-1 text-xs"></i>AI生图</a>
-            <a class="tab text-sm font-medium h-12 flex-1 rounded-lg whitespace-nowrap px-1" id="tab-clone" onclick="switchTab('clone')"><i class="fa-solid fa-dna mr-1 text-xs"></i>声音ID</a>
-            <a class="tab text-sm font-medium h-12 flex-1 rounded-lg whitespace-nowrap px-1" id="tab-history" onclick="switchTab('history')"><i class="fa-solid fa-clock-rotate-left mr-1 text-xs"></i>历史</a>
         </div>
 
-        <!-- TTS Section -->
-        <div id="tts-section" class="card glass-panel shadow-xl flex-1 min-h-0 overflow-y-auto tab-content-section">
-            <div class="card-body p-6">
-                <!-- API Key Bar directly on top -->
-                <div class="p-3 bg-primary/10 border border-primary/20 rounded-xl mb-4 flex flex-col sm:flex-row items-center gap-3">
-                    <div class="flex items-center gap-2 text-primary font-bold whitespace-nowrap">
-                        <i class="fa-solid fa-key"></i> <span id="api-key-label">Fish API 密钥:</span>
-                    </div>
-                    <input type="password" id="main-api-key" placeholder="在此直接粘贴 API Key (自动保存)" class="input input-bordered input-sm w-full font-mono text-sm" />
+        <div class="flex items-center gap-1.5 flex-none">
+            <div class="theme-switch-nav mr-1">
+                <button class="theme-dot-btn" data-theme-class="theme-pearl" onclick="switchPremiumTheme('theme-pearl')" title="雅白"><div class="theme-dot dot-pearl"></div></button>
+                <button class="theme-dot-btn" data-theme-class="theme-midnight" onclick="switchPremiumTheme('theme-midnight')" title="深空"><div class="theme-dot dot-midnight"></div></button>
+                <button class="theme-dot-btn" data-theme-class="theme-hydrogen" onclick="switchPremiumTheme('theme-hydrogen')" title="氢蓝"><div class="theme-dot dot-hydrogen"></div></button>
+            </div>
+            <button class="ios-icon-btn" id="inner-voice-btn" onclick="toggleInnerVoice()" title="心里话模式">
+                <i class="fa-regular fa-heart"></i>
+            </button>
+            <button class="ios-icon-btn" onclick="openWardrobeModal()" title="我的服饰">
+                <i class="fa-solid fa-shirt"></i>
+            </button>
+            <button class="ios-icon-btn" onclick="help_modal.showModal()" title="使用说明">
+                <i class="fa-regular fa-circle-question"></i>
+            </button>
+            <button class="ios-icon-btn" onclick="openSettingsModal()" title="设置">
+                <i class="fa-solid fa-sliders"></i>
+            </button>
+        </div>
+    </header>
+
+    <main class="ios-main">
+        <!-- ==================== TTS Section ==================== -->
+        <div id="tts-section" class="card flex-1 min-h-0 overflow-y-auto tab-content-section">
+            <div class="card-body">
+                <!-- Composer Card (Primary Focus) -->
+                <div class="ios-section-label">
+                    <span>文本转语音</span>
+                    <span class="font-normal"><span id="char-count">0 字</span> · 预计 <span id="cost-estimate">0</span> credits</span>
                 </div>
-
-                <!-- Fish Audio 余额显示 -->
-                <div id="fish-balance-box" class="hidden mb-4 p-3 bg-success/10 border border-success/20 rounded-xl flex items-center justify-between">
-                    <div class="flex items-center gap-2 text-success">
-                        <i class="fa-solid fa-wallet"></i>
-                        <span class="font-bold text-sm">Fish 余额：</span>
-                        <span id="fish-balance-text" class="font-mono text-sm">--</span>
-                    </div>
-                    <button class="btn btn-ghost btn-xs text-success" onclick="fetchFishBalance()" title="刷新余额">
-                        <i class="fa-solid fa-rotate"></i>
-                    </button>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
-                    <div class="form-control w-full">
-                        <label class="label py-1"><span class="label-text font-bold">引擎选择</span></label>
-                        <select class="select select-bordered select-sm w-full" id="tts-engine" onchange="onEngineChange()">
-                            <option value="fish">Fish TTS (推荐)</option>
-                            <option value="siliconflow">SiliconFlow (硅基流动)</option>
-                            <option value="aliyun">阿里云语音合成</option>
-                            <option value="edge">Edge TTS (免费)</option>
-                        </select>
-                    </div>
-                    <div class="form-control w-full">
-                        <label class="label py-1">
-                            <span class="label-text font-bold">模型 ID (Voice/Ref ID)</span>
-                            <span class="label-text-alt">
-                                <button class="btn btn-ghost btn-xs text-primary" onclick="toggleFavVoice()" title="收藏/取消收藏">⭐</button>
-                                <button class="btn btn-ghost btn-xs text-secondary" onclick="fav_modal.showModal()" title="我的收藏">📋</button>
-                            </span>
-                        </label>
-                        <input type="text" id="voice-id" placeholder="留空为默认音色" class="input input-bordered input-sm w-full font-mono text-sm" />
-                        <select id="edge-voice-select" class="select select-bordered select-sm w-full hidden" onchange="document.getElementById('voice-id').value=this.value">
-                            <option value="shimmer">晓晓 - 温柔女声（推荐）</option>
-                            <option value="onyx">晓伊 - 活泼女声</option>
-                            <option value="echo">小北 - 东北女声</option>
-                            <option value="xiaohan">晓涵 - 知性女声</option>
-                            <option value="xiaomeng">晓梦 - 温柔女声</option>
-                            <option value="xiaomo">晓墨 - 沉稳女声</option>
-                            <option value="xiaoxuan">晓萱 - 活泼女声</option>
-                            <option value="xiaoyan">晓颜 - 甜美女声</option>
-                            <option value="xiaozhen">晓珍 - 成熟女声</option>
-                        </select>
-                    </div>
-
-                    <!-- 零样本克隆切换 -->
-                    <div class="form-control w-full mt-2">
-                        <label class="cursor-pointer label py-1 justify-start gap-2">
-                            <input type="checkbox" id="zeroshot-toggle" class="checkbox checkbox-sm checkbox-primary" onchange="toggleZeroShot()" />
-                            <span class="label-text text-sm font-bold">使用上传音频（零样本克隆，无需创建模型）</span>
-                        </label>
-                    </div>
-
-                    <!-- 零样本克隆上传区域 -->
-                    <div id="zeroshot-box" class="hidden bg-base-200/50 rounded-lg p-3 mt-2 space-y-2">
-                        <div class="text-xs text-gray-500">上传 5~30 秒清晰人声音频，直接用于合成，无需先创建模型</div>
-                        <input type="file" id="zeroshot-file" class="file-input file-input-bordered file-input-xs w-full" accept=".mp3,.wav,.m4a,.ogg,audio/*" />
-                        <input type="text" id="zeroshot-text" placeholder="音频里说的原话（可选，提升相似度）" class="input input-bordered input-xs w-full" />
-                        <div id="zeroshot-preview" class="hidden">
-                            <div class="text-xs font-bold" id="zeroshot-filename"></div>
-                            <audio id="zeroshot-audio" controls class="w-full h-8 mt-1"></audio>
+                <div class="ios-group-pad mb-3">
+                    <textarea id="tts-text" class="textarea ios-clean-textarea w-full h-36 resize-none" placeholder="输入想合成的文字内容..."></textarea>
+                    <div class="flex items-center justify-between pt-3 mt-2" style="border-top: 0.5px solid var(--ios-border);">
+                        <div class="flex items-center gap-2.5 flex-1 max-w-[200px]">
+                            <span class="text-xs" style="color: var(--ios-text-3);">语速 <strong id="val-speed" style="color: var(--ios-text);">1.0</strong>x</span>
+                            <input type="range" id="tts-speed" min="0.5" max="2.0" value="1.0" step="0.1" class="range range-primary range-xs flex-1" oninput="document.getElementById('val-speed').innerText = this.value" />
                         </div>
-                    </div>
-                    <div class="form-control w-full">
-                        <label class="label py-1"><span class="label-text font-bold">格式</span></label>
-                        <select class="select select-bordered select-sm w-full" id="tts-format">
+                        <select class="select select-xs w-20 text-center" id="tts-format" title="输出格式">
                             <option value="mp3">MP3</option>
                             <option value="wav">WAV</option>
                             <option value="opus">Opus</option>
@@ -633,165 +875,227 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                 </div>
 
-                <div class="form-control w-full mb-3">
-                    <label class="label py-1">
-                        <span class="label-text font-bold">文本内容</span>
-                        <span class="label-text-alt text-gray-500"><span id="char-count">0 字</span> · 预计 <span id="cost-estimate">0</span> credits</span>
-                    </label>
-                    <textarea id="tts-text" class="textarea textarea-bordered h-36 text-base leading-relaxed resize-none font-sans" placeholder="输入要合成的文字内容..."></textarea>
-                </div>
-
-                <div class="grid grid-cols-2 gap-4 mb-4">
-                    <div>
-                        <label class="label py-0"><span class="label-text text-xs">语速: <span id="val-speed" class="font-bold">1.0</span></span></label>
-                        <input type="range" id="tts-speed" min="0.5" max="2.0" value="1.0" step="0.1" class="range range-primary range-xs" oninput="document.getElementById('val-speed').innerText = this.value" />
-                    </div>
-                </div>
-
-                <div class="card-actions justify-end mt-2">
-                    <button id="btn-generate" class="btn btn-primary w-full sm:w-auto px-10 rounded-full shadow-lg hover:shadow-primary/40 transition-all">
-                        <i class="fa-solid fa-circle-play mr-2"></i> 开始合成音频
-                    </button>
-                </div>
+                <!-- Primary CTA -->
+                <button id="btn-generate" class="btn btn-primary w-full h-11 min-h-0 rounded-xl text-[15px] mb-4">
+                    <i class="fa-solid fa-microphone-lines mr-1.5"></i> 开始合成音频
+                </button>
 
                 <!-- Result Player -->
-                <div id="result-player" class="mt-5 p-4 bg-base-100/90 rounded-2xl border border-base-content/10 hidden flex-col items-center gap-3">
+                <div id="result-player" class="ios-group-pad mb-4 hidden flex-col gap-3">
                     <div class="w-full flex justify-between items-center">
-                        <h3 class="font-bold text-sm text-primary"><i class="fa-solid fa-waveform-lines"></i> 播放合成结果</h3>
-                        <span id="audio-duration" class="text-xs opacity-60"></span>
+                        <span class="font-semibold text-sm" style="color: var(--ios-accent);"><i class="fa-solid fa-volume-high mr-1.5"></i>合成结果</span>
+                        <span id="audio-duration" class="text-xs" style="color: var(--ios-text-3);"></span>
                     </div>
                     <audio id="audio-playback" controls class="w-full h-10 rounded-lg"></audio>
-                    <div class="flex gap-2 self-end mt-1">
-                        <a id="btn-download" class="btn btn-sm btn-success text-white px-5 rounded-full" download="voiceforge_output.mp3">
+                    <div class="flex justify-end">
+                        <a id="btn-download" class="btn btn-sm btn-primary px-5 rounded-full" download="voiceforge_output.mp3">
                             <i class="fa-solid fa-download mr-1"></i> 下载音频
                         </a>
                     </div>
                 </div>
+
+                <!-- Voice & Engine Settings (iOS Grouped List) -->
+                <div class="ios-section-label"><span>声音与引擎</span></div>
+                <div class="ios-group mb-3">
+                    <div class="ios-row">
+                        <span class="text-sm font-medium shrink-0">合成引擎</span>
+                        <select class="select select-sm max-w-[210px] w-full" id="tts-engine" onchange="onEngineChange()">
+                            <option value="fish">Fish TTS</option>
+                            <option value="siliconflow">SiliconFlow</option>
+                            <option value="aliyun">阿里云语音</option>
+                            <option value="edge">Edge TTS（免费）</option>
+                        </select>
+                    </div>
+                    <div class="ios-row-stack">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-sm font-medium">音色 / 模型 ID</span>
+                            <div class="flex items-center gap-1">
+                                <button class="ios-icon-btn !w-7 !h-7 !text-xs" onclick="toggleFavVoice()" title="收藏/取消收藏"><i class="fa-regular fa-star"></i></button>
+                                <button class="ios-icon-btn !w-7 !h-7 !text-xs" onclick="fav_modal.showModal()" title="我的收藏"><i class="fa-solid fa-bookmark"></i></button>
+                            </div>
+                        </div>
+                        <input type="text" id="voice-id" placeholder="留空使用默认音色" class="input input-sm w-full font-mono" />
+                        <select id="edge-voice-select" class="select select-sm w-full hidden" onchange="document.getElementById('voice-id').value=this.value">
+                            <option value="shimmer">晓晓 · 温柔女声</option>
+                            <option value="onyx">晓伊 · 活泼女声</option>
+                            <option value="echo">小北 · 东北女声</option>
+                            <option value="xiaohan">晓涵 · 知性女声</option>
+                            <option value="xiaomeng">晓梦 · 温柔女声</option>
+                            <option value="xiaomo">晓墨 · 沉稳女声</option>
+                            <option value="xiaoxuan">晓萱 · 活泼女声</option>
+                            <option value="xiaoyan">晓颜 · 甜美女声</option>
+                            <option value="xiaozhen">晓珍 · 成熟女声</option>
+                        </select>
+                    </div>
+                    <div class="ios-row-stack">
+                        <label class="cursor-pointer flex items-center justify-between gap-3">
+                            <span class="text-sm font-medium">零样本克隆（直接上传音频）</span>
+                            <input type="checkbox" id="zeroshot-toggle" class="checkbox checkbox-sm checkbox-primary" onchange="toggleZeroShot()" />
+                        </label>
+                        <div id="zeroshot-box" class="hidden mt-3 space-y-2 pt-2.5" style="border-top: 0.5px solid var(--ios-border);">
+                            <div class="text-xs" style="color: var(--ios-text-3);">上传 5~30 秒清晰人声音频，直接合成无需建模型</div>
+                            <input type="file" id="zeroshot-file" class="file-input file-input-xs w-full" accept=".mp3,.wav,.m4a,.ogg,audio/*" />
+                            <input type="text" id="zeroshot-text" placeholder="音频原话（可选，提升相似度）" class="input input-xs w-full" />
+                            <div id="zeroshot-preview" class="hidden">
+                                <div class="text-xs font-medium" id="zeroshot-filename"></div>
+                                <audio id="zeroshot-audio" controls class="w-full h-8 mt-1"></audio>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Fish Balance (slim status row when active) -->
+                <div id="fish-balance-box" class="hidden ios-group mb-3">
+                    <div class="ios-row">
+                        <div class="flex items-center gap-2 text-sm">
+                            <i class="fa-solid fa-wallet" style="color: var(--ios-success);"></i>
+                            <span style="color: var(--ios-text-2);">Fish 余额</span>
+                            <span id="fish-balance-text" class="font-mono font-semibold">--</span>
+                        </div>
+                        <button class="ios-icon-btn !w-7 !h-7 !text-xs" onclick="fetchFishBalance()" title="刷新余额">
+                            <i class="fa-solid fa-rotate"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Low-frequency API Key collapsed by default -->
+                <details class="ios-disclosure">
+                    <summary>
+                        <span class="flex items-center gap-2"><i class="fa-solid fa-key text-xs" style="color: var(--ios-accent);"></i><span id="api-key-label">Fish API 密钥</span></span>
+                        <i class="fa-solid fa-chevron-right chev"></i>
+                    </summary>
+                    <div class="p-3">
+                        <input type="password" id="main-api-key" placeholder="粘贴 API Key（自动保存）" class="input input-sm w-full font-mono" />
+                    </div>
+                </details>
             </div>
         </div>
 
-        <!-- AI Chat Section -->
-        <div id="chat-section" class="card glass-panel shadow-xl hidden flex-1 min-h-0 tab-content-section">
-            <div class="card-body p-4 sm:p-6 flex flex-col h-full relative">
-                <div class="flex items-center justify-between mb-3">
-                    <h2 class="card-title text-lg flex items-center gap-2" style="white-space: nowrap; font-size: 1rem;">
-                        <span id="moments-entry-avatar" onclick="openMoments()" title="看看她的朋友圈" style="width:34px;height:34px;border-radius:9999px;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px;font-weight:bold;color:#fff;flex:none;"></span>
-                        <i class="fa-solid fa-comments text-primary"></i> <span id="chat-title-role">与乐 语音对话</span>
-                    </h2>
-                    <div class="flex items-center gap-1">
-                        <span id="total-tokens-display" class="text-xs text-gray-400 ml-2">0 tokens</span>
+        <!-- ==================== AI Chat Section ==================== -->
+        <div id="chat-section" class="card hidden flex-1 min-h-0 tab-content-section">
+            <div class="card-body flex flex-col h-full relative">
+                <!-- Slim iOS Chat Header -->
+                <div class="ios-chat-toolbar shrink-0">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span id="moments-entry-avatar" onclick="openMoments()" title="看看她的朋友圈" style="width:32px;height:32px;border-radius:9999px;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:13px;font-weight:600;color:#fff;flex:none;"></span>
+                        <div class="min-w-0">
+                            <div class="font-semibold text-[15px] leading-tight truncate" id="chat-title-role">与乐 语音对话</div>
+                            <div id="total-tokens-display" class="text-[11px] leading-tight" style="color: var(--ios-text-3);">0 tokens</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-0.5 shrink-0">
                         <div class="relative">
-                            <button id="magic-wand-btn" class="btn btn-ghost btn-xs" onclick="toggleMagicMenu(event)" title="选择拍摄角度，根据最近4条对话生成图片">
+                            <button id="magic-wand-btn" class="ios-icon-btn" onclick="toggleMagicMenu(event)" title="根据最近对话生图">
                                 <i class="fa-solid fa-wand-magic-sparkles"></i>
                             </button>
-                            <!-- 魔法棒角度菜单：点击展开，选择后按该角度+最近4条聊天记录生成 -->
-                            <div id="magic-view-menu" class="hidden absolute right-0 top-full mt-1 z-50 bg-base-100 border border-base-300 rounded-box shadow-xl p-2 w-36">
-                                <div class="text-xs text-gray-400 px-1 pb-1">拍摄角度</div>
-                                <div class="grid grid-cols-2 gap-1">
-                                    <button class="btn btn-xs" onclick="magicGenerate('全身照')">全身照</button>
-                                    <button class="btn btn-xs" onclick="magicGenerate('半身照')">半身照</button>
-                                    <button class="btn btn-xs" onclick="magicGenerate('特写')">特写</button>
-                                    <button class="btn btn-xs" onclick="magicGenerate('背面')">背面</button>
-                                    <button class="btn btn-xs" onclick="magicGenerate('侧面')">侧面</button>
-                                    <button class="btn btn-xs" onclick="magicGenerate('正脸')">正脸</button>
+                            <div id="magic-view-menu" class="hidden absolute right-0 top-full mt-1 z-50 bg-base-100 border border-base-300 rounded-2xl shadow-xl p-2.5 w-40">
+                                <div class="text-[11px] font-semibold px-1 pb-1.5" style="color: var(--ios-text-3);">拍摄角度</div>
+                                <div class="grid grid-cols-2 gap-1.5">
+                                    <button class="btn btn-secondary btn-xs" onclick="magicGenerate('全身照')">全身照</button>
+                                    <button class="btn btn-secondary btn-xs" onclick="magicGenerate('半身照')">半身照</button>
+                                    <button class="btn btn-secondary btn-xs" onclick="magicGenerate('特写')">特写</button>
+                                    <button class="btn btn-secondary btn-xs" onclick="magicGenerate('背面')">背面</button>
+                                    <button class="btn btn-secondary btn-xs" onclick="magicGenerate('侧面')">侧面</button>
+                                    <button class="btn btn-secondary btn-xs" onclick="magicGenerate('正脸')">正脸</button>
                                 </div>
-                                <div class="mt-1">
+                                <div class="mt-1.5">
                                     <button class="btn btn-xs btn-primary w-full" onclick="magicAnimeGenerate()"><i class="fa-solid fa-clapperboard"></i> 聊天变动漫</button>
                                 </div>
                             </div>
-                            <!-- 双角色专用菜单：自动拼接当前角色A/B名字 -->
-                            <div id="magic-dual-menu" class="hidden absolute right-0 top-full mt-1 z-50 bg-base-100 border border-base-300 rounded-box shadow-xl p-2 w-36">
-                                <div class="text-xs text-gray-400 px-1 pb-1">双人场景</div>
-                                <div class="grid grid-cols-2 gap-1">
-                                    <button class="btn btn-xs" onclick="magicDualGenerate('normal')">两人合照</button>
-                                    <button class="btn btn-xs" onclick="magicDualGenerate('aBack')">A背对B看</button>
-                                    <button class="btn btn-xs" onclick="magicDualGenerate('bBack')">B背对A看</button>
-                                    <button class="btn btn-xs" onclick="magicDualGenerate('bothBack')">两人都背面</button>
-                                    <button class="btn btn-xs" onclick="magicDualGenerate('fullbody')">两人全身</button>
-                                    <button class="btn btn-xs" onclick="magicDualGenerate('hug')">亲密拥抱</button>
+                            <div id="magic-dual-menu" class="hidden absolute right-0 top-full mt-1 z-50 bg-base-100 border border-base-300 rounded-2xl shadow-xl p-2.5 w-40">
+                                <div class="text-[11px] font-semibold px-1 pb-1.5" style="color: var(--ios-text-3);">双人场景</div>
+                                <div class="grid grid-cols-2 gap-1.5">
+                                    <button class="btn btn-secondary btn-xs" onclick="magicDualGenerate('normal')">两人合照</button>
+                                    <button class="btn btn-secondary btn-xs" onclick="magicDualGenerate('aBack')">A背对B看</button>
+                                    <button class="btn btn-secondary btn-xs" onclick="magicDualGenerate('bBack')">B背对A看</button>
+                                    <button class="btn btn-secondary btn-xs" onclick="magicDualGenerate('bothBack')">两人都背面</button>
+                                    <button class="btn btn-secondary btn-xs" onclick="magicDualGenerate('fullbody')">两人全身</button>
+                                    <button class="btn btn-secondary btn-xs" onclick="magicDualGenerate('hug')">亲密拥抱</button>
                                 </div>
-                                <div class="mt-1">
+                                <div class="mt-1.5">
                                     <button class="btn btn-xs btn-primary w-full" onclick="magicAnimeGenerate()"><i class="fa-solid fa-clapperboard"></i> 聊天变动漫</button>
                                 </div>
                             </div>
                         </div>
-                        <button id="autoplay-btn" class="btn btn-ghost btn-xs" onclick="toggleAutoPlay()" title="自动朗读">
+                        <button id="autoplay-btn" class="ios-icon-btn" onclick="toggleAutoPlay()" title="自动朗读">
                             <i class="fa-solid fa-volume-high"></i>
                         </button>
-                        <button class="btn btn-ghost btn-xs" onclick="toggleChatFullscreen()" title="全屏模式"><i class="fa-solid fa-expand"></i></button>
-                        <button class="btn btn-ghost btn-xs" onclick="clearChat()"><i class="fa-solid fa-trash"></i> 清空</button>
+                        <button class="ios-icon-btn" onclick="toggleChatFullscreen()" title="全屏模式">
+                            <i class="fa-solid fa-expand"></i>
+                        </button>
+                        <button class="ios-icon-btn" onclick="clearChat()" title="清空聊天">
+                            <i class="fa-regular fa-trash-can"></i>
+                        </button>
                     </div>
                 </div>
 
-                <!-- 单人模式AI声音选择（双角色模式下隐藏） -->
-                <div id="single-voice-bar" class="mb-3 p-2 bg-base-200/60 rounded-xl flex items-center gap-2">
-                    <span class="text-xs font-bold whitespace-nowrap"><i class="fa-solid fa-microphone-lines text-primary"></i> AI声音</span>
-                    <select id="single-voice-select" class="select select-bordered select-xs flex-1" onchange="onSingleVoiceChange(this.value)">
-                        <option value="shimmer">晓晓 - 温柔女声（推荐）</option>
-                        <option value="onyx">晓伊 - 活泼女声</option>
-                        <option value="echo">小北 - 东北女声</option>
-                        <option value="xiaohan">晓涵 - 知性女声</option>
-                        <option value="xiaomeng">晓梦 - 温柔女声</option>
-                        <option value="xiaomo">晓墨 - 沉稳女声</option>
-                        <option value="xiaoxuan">晓萱 - 活泼女声</option>
-                        <option value="xiaoyan">晓颜 - 甜美女声</option>
-                        <option value="xiaozhen">晓珍 - 成熟女声</option>
+                <!-- Slim Voice & Role Strip -->
+                <div id="single-voice-bar" class="ios-chat-strip px-3 py-1.5 flex items-center gap-2 shrink-0">
+                    <i class="fa-solid fa-microphone-lines text-xs" style="color: var(--ios-accent);"></i>
+                    <span class="text-xs font-medium whitespace-nowrap" style="color: var(--ios-text-2);">音色</span>
+                    <select id="single-voice-select" class="select select-xs flex-1 !border-0 !bg-transparent !h-7 !min-h-0" onchange="onSingleVoiceChange(this.value)">
+                        <option value="shimmer">晓晓 · 温柔女声</option>
+                        <option value="onyx">晓伊 · 活泼女声</option>
+                        <option value="echo">小北 · 东北女声</option>
+                        <option value="xiaohan">晓涵 · 知性女声</option>
+                        <option value="xiaomeng">晓梦 · 温柔女声</option>
+                        <option value="xiaomo">晓墨 · 沉稳女声</option>
+                        <option value="xiaoxuan">晓萱 · 活泼女声</option>
+                        <option value="xiaoyan">晓颜 · 甜美女声</option>
+                        <option value="xiaozhen">晓珍 · 成熟女声</option>
                     </select>
                 </div>
 
-                <!-- 双角色互聊控制栏（默认隐藏） -->
-                <div id="dual-role-bar" class="hidden mb-3 bg-base-200 rounded-xl overflow-hidden">
-                    <!-- 标题栏：常驻，含折叠按钮 -->
+                <!-- Dual Role Bar -->
+                <div id="dual-role-bar" class="hidden ios-chat-strip overflow-hidden shrink-0">
                     <div class="flex items-center justify-between px-3 py-2 cursor-pointer select-none" onclick="toggleDualRoleBar()">
-                        <span class="text-xs font-bold flex items-center gap-1">
-                            <i class="fa-solid fa-people-arrows text-primary"></i> 双角色互聊
+                        <span class="text-xs font-semibold flex items-center gap-1.5">
+                            <i class="fa-solid fa-people-arrows" style="color: var(--ios-accent);"></i> 双角色互聊
                         </span>
                         <div class="flex items-center gap-2">
-                            <span id="dual-round-count" class="text-xs text-gray-500">0轮</span>
-                            <i id="dual-collapse-icon" class="fa-solid fa-chevron-up text-xs text-gray-400 transition-transform duration-200"></i>
+                            <span id="dual-round-count" class="text-xs" style="color: var(--ios-text-3);">0轮</span>
+                            <i id="dual-collapse-icon" class="fa-solid fa-chevron-up text-xs transition-transform duration-200" style="color: var(--ios-text-3);"></i>
                         </div>
                     </div>
-
-                    <!-- 详细设置区：可折叠 -->
                     <div id="dual-role-details" class="px-3 overflow-hidden transition-all duration-300 ease-in-out" style="max-height: 500px;">
-                        <div class="pb-2">
-                            <div class="flex items-center gap-2 mb-2">
-                                <span class="text-xs font-bold">角色A</span>
-                                <select id="dual-role-a" class="select select-bordered select-xs flex-1"></select>
-                                <span class="text-xs font-bold">角色B</span>
-                                <select id="dual-role-b" class="select select-bordered select-xs flex-1"></select>
-                            </div>
-                            <div class="flex items-center gap-2 mb-2">
-                                <span class="text-xs font-bold w-10 whitespace-nowrap">A声</span>
-                                <select id="dual-voice-a" class="select select-bordered select-xs flex-1 min-w-0">
-                                    <option value="shimmer">晓晓(温柔)</option>
-                                    <option value="onyx">晓伊(活泼)</option>
-                                    <option value="echo">小北(东北)</option>
-                                    <option value="xiaohan">晓涵(知性)</option>
-                                    <option value="xiaomeng">晓梦(温柔)</option>
-                                    <option value="xiaomo">晓墨(沉稳)</option>
-                                    <option value="xiaoxuan">晓萱(活泼)</option>
-                                    <option value="xiaoyan">晓颜(甜美)</option>
-                                    <option value="xiaozhen">晓珍(成熟)</option>
-                                </select>
-                                <input type="text" id="dual-voice-a-input" class="input input-bordered input-xs flex-1 min-w-0 hidden" placeholder="声音ID" />
-                                <span class="text-xs font-bold w-10 whitespace-nowrap">B声</span>
-                                <select id="dual-voice-b" class="select select-bordered select-xs flex-1 min-w-0">
-                                    <option value="onyx">晓伊(活泼)</option>
-                                    <option value="shimmer">晓晓(温柔)</option>
-                                    <option value="echo">小北(东北)</option>
-                                    <option value="xiaohan">晓涵(知性)</option>
-                                    <option value="xiaomeng">晓梦(温柔)</option>
-                                    <option value="xiaomo">晓墨(沉稳)</option>
-                                    <option value="xiaoxuan">晓萱(活泼)</option>
-                                    <option value="xiaoyan">晓颜(甜美)</option>
-                                    <option value="xiaozhen">晓珍(成熟)</option>
-                                </select>
-                                <input type="text" id="dual-voice-b-input" class="input input-bordered input-xs flex-1 min-w-0 hidden" placeholder="声音ID" />
+                        <div class="pb-2 space-y-2">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-medium">角色A</span>
+                                <select id="dual-role-a" class="select select-xs flex-1"></select>
+                                <span class="text-xs font-medium">角色B</span>
+                                <select id="dual-role-b" class="select select-xs flex-1"></select>
                             </div>
                             <div class="flex items-center gap-2">
-                                <span class="text-xs font-bold">指定回复</span>
-                                <select id="dual-reply-target" class="select select-bordered select-xs flex-1">
+                                <span class="text-xs font-medium w-8 whitespace-nowrap">A声</span>
+                                <select id="dual-voice-a" class="select select-xs flex-1 min-w-0">
+                                    <option value="shimmer">晓晓(温柔)</option>
+                                    <option value="onyx">晓伊(活泼)</option>
+                                    <option value="echo">小北(东北)</option>
+                                    <option value="xiaohan">晓涵(知性)</option>
+                                    <option value="xiaomeng">晓梦(温柔)</option>
+                                    <option value="xiaomo">晓墨(沉稳)</option>
+                                    <option value="xiaoxuan">晓萱(活泼)</option>
+                                    <option value="xiaoyan">晓颜(甜美)</option>
+                                    <option value="xiaozhen">晓珍(成熟)</option>
+                                </select>
+                                <input type="text" id="dual-voice-a-input" class="input input-xs flex-1 min-w-0 hidden" placeholder="声音ID" />
+                                <span class="text-xs font-medium w-8 whitespace-nowrap">B声</span>
+                                <select id="dual-voice-b" class="select select-xs flex-1 min-w-0">
+                                    <option value="onyx">晓伊(活泼)</option>
+                                    <option value="shimmer">晓晓(温柔)</option>
+                                    <option value="echo">小北(东北)</option>
+                                    <option value="xiaohan">晓涵(知性)</option>
+                                    <option value="xiaomeng">晓梦(温柔)</option>
+                                    <option value="xiaomo">晓墨(沉稳)</option>
+                                    <option value="xiaoxuan">晓萱(活泼)</option>
+                                    <option value="xiaoyan">晓颜(甜美)</option>
+                                    <option value="xiaozhen">晓珍(成熟)</option>
+                                </select>
+                                <input type="text" id="dual-voice-b-input" class="input input-xs flex-1 min-w-0 hidden" placeholder="声音ID" />
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-medium">指定回复</span>
+                                <select id="dual-reply-target" class="select select-xs flex-1">
                                     <option value="auto">自动轮流</option>
                                     <option value="A">角色A回复</option>
                                     <option value="B">角色B回复</option>
@@ -800,90 +1104,78 @@ document.addEventListener('DOMContentLoaded', () => {
                             </div>
                         </div>
                     </div>
-
-                    <!-- 按钮常驻区：永远显示 -->
-                    <div class="px-3 pb-3 pt-1">
+                    <div class="px-3 pb-2.5 pt-1">
                         <div class="flex items-center gap-2">
-                            <button id="dual-start-btn" class="btn btn-primary btn-xs flex-1" onclick="startDualChat()">
+                            <button id="dual-start-btn" class="btn btn-primary btn-xs flex-1 rounded-lg" onclick="startDualChat()">
                                 <i class="fa-solid fa-play"></i> 开始
                             </button>
-                            <button id="dual-pause-btn" class="btn btn-warning btn-xs flex-1 hidden" onclick="pauseDualChat()">
+                            <button id="dual-pause-btn" class="btn btn-warning btn-xs flex-1 rounded-lg hidden" onclick="pauseDualChat()">
                                 <i class="fa-solid fa-pause"></i> 暂停
                             </button>
-                            <button class="btn btn-error btn-xs flex-1" onclick="stopDualChat()">
+                            <button class="btn btn-error btn-xs flex-1 rounded-lg" onclick="stopDualChat()">
                                 <i class="fa-solid fa-stop"></i> 终止
                             </button>
-                        </div>
-                        <div class="text-xs text-gray-500 mt-2">
-                            <i class="fa-solid fa-info-circle"></i> 两个AI自动对话，你可以随时在输入框打字插话
                         </div>
                     </div>
                 </div>
 
-                <!-- 群聊室控制栏（默认隐藏） -->
-                <div id="group-role-bar" class="hidden mb-3 bg-base-200 rounded-xl overflow-hidden">
-                    <!-- 标题栏：常驻，含折叠按钮 -->
+                <!-- Group Role Bar -->
+                <div id="group-role-bar" class="hidden ios-chat-strip overflow-hidden shrink-0">
                     <div class="flex items-center justify-between px-3 py-2 cursor-pointer select-none" onclick="toggleGroupRoleBar()">
-                        <span class="text-xs font-bold flex items-center gap-1">
-                            <i class="fa-solid fa-users text-secondary"></i> 群聊室（你+5AI）
+                        <span class="text-xs font-semibold flex items-center gap-1.5">
+                            <i class="fa-solid fa-users" style="color: var(--ios-accent);"></i> 群聊室（你+5AI）
                         </span>
                         <div class="flex items-center gap-2">
-                            <span id="group-round-count" class="text-xs text-gray-500">0轮</span>
-                            <i id="group-collapse-icon" class="fa-solid fa-chevron-up text-xs text-gray-400 transition-transform duration-200"></i>
+                            <span id="group-round-count" class="text-xs" style="color: var(--ios-text-3);">0轮</span>
+                            <i id="group-collapse-icon" class="fa-solid fa-chevron-up text-xs transition-transform duration-200" style="color: var(--ios-text-3);"></i>
                         </div>
                     </div>
-
-                    <!-- 详细设置区：可折叠 -->
                     <div id="group-role-details" class="px-3 overflow-hidden transition-all duration-300 ease-in-out" style="max-height: 500px;">
-                        <div class="pb-2">
-                            <div class="mb-2">
-                                <div class="text-xs font-bold mb-1">群成员（勾选 3~5 个，加你最多 6 方）</div>
+                        <div class="pb-2.5 space-y-2">
+                            <div>
+                                <div class="text-xs font-medium mb-1">群成员（勾选 3~5 个）</div>
                                 <div id="group-members" class="flex flex-wrap gap-1.5"></div>
                             </div>
-                            <div class="flex items-center gap-2 mb-2">
-                                <span class="text-xs font-bold whitespace-nowrap">发言模式</span>
-                                <select id="group-mode" class="select select-bordered select-xs flex-1">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-medium whitespace-nowrap">发言模式</span>
+                                <select id="group-mode" class="select select-xs flex-1">
                                     <option value="relay">接话（省token，像真人群）</option>
                                     <option value="round">全员轮流（热闹，费token）</option>
                                 </select>
                             </div>
                             <div class="flex items-center gap-2">
-                                <button id="group-start-btn" class="btn btn-primary btn-xs flex-1" onclick="startGroupChat()">
+                                <button id="group-start-btn" class="btn btn-primary btn-xs flex-1 rounded-lg" onclick="startGroupChat()">
                                     <i class="fa-solid fa-play"></i> 开始群聊
                                 </button>
-                                <button id="group-pause-btn" class="btn btn-warning btn-xs flex-1 hidden" onclick="pauseGroupChat()">
+                                <button id="group-pause-btn" class="btn btn-warning btn-xs flex-1 rounded-lg hidden" onclick="pauseGroupChat()">
                                     <i class="fa-solid fa-pause"></i> 暂停
                                 </button>
-                                <button class="btn btn-error btn-xs flex-1" onclick="stopGroupChat()">
+                                <button class="btn btn-error btn-xs flex-1 rounded-lg" onclick="stopGroupChat()">
                                     <i class="fa-solid fa-stop"></i> 终止
                                 </button>
-                            </div>
-                            <div class="text-xs text-gray-500 mt-2">
-                                <i class="fa-solid fa-info-circle"></i> 接话模式每轮1-2人说话像真人群；全员轮流每人一条更热闹但费token。可随时打字插话。
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- 角色卡 -->
-                <div id="role-card" class="mb-3 rounded-xl border border-base-300 overflow-hidden bg-base-100/60 backdrop-blur">
-                    <div class="flex items-center justify-between px-3 py-2 cursor-pointer" onclick="showRoleList()">
-                        <div class="flex items-center gap-2">
+                <!-- Slim Role Card Strip -->
+                <div id="role-card" class="ios-chat-strip overflow-hidden shrink-0">
+                    <div class="flex items-center justify-between px-3 py-1.5 cursor-pointer" onclick="showRoleList()">
+                        <div class="flex items-center gap-2 min-w-0">
                             <div id="role-avatar" class="role-avatar">?</div>
-                            <span class="font-bold text-sm" id="role-card-name">角色卡</span>
+                            <span class="font-medium text-sm truncate" id="role-card-name">角色卡</span>
                         </div>
-                        <div class="flex items-center gap-1">
-                            <button class="btn btn-ghost btn-xs" onclick="event.stopPropagation(); resetRoleCard()" title="一键重置">
+                        <div class="flex items-center gap-0.5 shrink-0">
+                            <button class="ios-icon-btn !w-7 !h-7 !text-xs" onclick="event.stopPropagation(); resetRoleCard()" title="一键重置">
                                 <i class="fa-solid fa-rotate-left"></i>
                             </button>
-                            <button class="btn btn-ghost btn-xs" onclick="event.stopPropagation(); editRoleCard()" title="编辑">
+                            <button class="ios-icon-btn !w-7 !h-7 !text-xs" onclick="event.stopPropagation(); editRoleCard()" title="编辑">
                                 <i class="fa-solid fa-pen"></i>
                             </button>
                         </div>
                     </div>
                 </div>
 
-                <!-- 角色卡列表弹窗 -->
                 <dialog id="role-list-modal" class="modal">
                     <div class="modal-box bg-base-100">
                         <h3 class="font-bold text-lg mb-4">切换角色卡</h3>
@@ -989,17 +1281,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 </dialog>
 
                 <div class="relative flex-1 min-h-0 flex flex-col">
-                    <!-- 全屏模式原生顶部导航栏 (仿微信) -->
-                    <div id="fullscreen-header" class="hidden shrink-0 items-center justify-between px-4 py-2 z-50 border-b border-base-300 shadow-sm transition-opacity">
-                        <button class="btn btn-ghost btn-sm px-2 -ml-2" onclick="toggleChatFullscreen()">
-                            <i class="fa-solid fa-chevron-left text-lg"></i>
+                    <!-- Fullscreen Native Header -->
+                    <div id="fullscreen-header" class="hidden shrink-0 items-center justify-between px-4 py-2 z-50 transition-opacity">
+                        <button class="ios-icon-btn -ml-1" onclick="toggleChatFullscreen()">
+                            <i class="fa-solid fa-chevron-left text-base"></i>
                         </button>
-                        <span id="fullscreen-title" class="font-bold text-base truncate max-w-[60%]">聊天</span>
+                        <span id="fullscreen-title" class="font-semibold text-[16px] truncate max-w-[60%]">聊天</span>
                         <div class="flex items-center gap-1 relative">
-                            <button class="btn btn-ghost btn-sm btn-circle" onclick="toggleChatMoreMenu(event)" title="更多">
-                                <i class="fa-solid fa-ellipsis text-lg"></i>
+                            <button class="ios-icon-btn" onclick="toggleChatMoreMenu(event)" title="更多">
+                                <i class="fa-solid fa-ellipsis text-base"></i>
                             </button>
-                            <div id="chat-more-menu" class="hidden absolute top-full right-0 mt-2 bg-base-100 text-base-content rounded-xl shadow-xl border border-base-300 py-1 w-40 z-[1001]">
+                            <div id="chat-more-menu" class="hidden absolute top-full right-0 mt-2 bg-base-100 text-base-content rounded-2xl shadow-xl border border-base-300 py-1.5 w-40 z-[1001]">
                                 <button class="w-full text-left px-4 py-2 text-sm hover:bg-base-200" onclick="openArFromChat(); closeChatMoreMenu();">
                                     <i class="fa-solid fa-camera mr-2" style="color:#f43f5e"></i> AR出屏
                                 </button>
@@ -1012,216 +1304,195 @@ document.addEventListener('DOMContentLoaded', () => {
                             </div>
                         </div>
                     </div>
-                    <div id="chat-messages" class="rounded-2xl p-4 flex-1 min-h-0 overflow-y-auto flex flex-col gap-2 mb-3"></div>
-                    <button id="fullscreen-clear-btn" onclick="clearChat()" class="absolute top-2 right-12 z-20 btn btn-circle btn-sm bg-base-200/90 backdrop-blur shadow-lg opacity-0 pointer-events-none transition-all duration-200 hover:scale-110" title="清空聊天">
+                    <div id="chat-messages" class="flex-1 min-h-0 overflow-y-auto flex flex-col gap-2"></div>
+                    <button id="fullscreen-clear-btn" onclick="clearChat()" class="absolute top-2 right-12 z-20 btn btn-circle btn-sm opacity-0 pointer-events-none" title="清空聊天">
                         <i class="fa-solid fa-trash text-sm"></i>
                     </button>
-                    <button id="exit-fullscreen-btn" onclick="toggleChatFullscreen()" class="absolute top-2 right-2 z-20 btn btn-circle btn-sm bg-base-200/90 backdrop-blur shadow-lg opacity-0 pointer-events-none transition-all duration-200 hover:scale-110" title="退出全屏">
+                    <button id="exit-fullscreen-btn" onclick="toggleChatFullscreen()" class="absolute top-2 right-2 z-20 btn btn-circle btn-sm opacity-0 pointer-events-none" title="退出全屏">
                         <i class="fa-solid fa-compress text-sm"></i>
                     </button>
                 </div>
-                <!-- 回到底部按钮 -->
-                <button id="scroll-to-bottom-btn" onclick="scrollToBottom()" class="absolute bottom-20 right-6 z-20 btn btn-circle btn-sm bg-base-200/90 backdrop-blur shadow-lg opacity-0 pointer-events-none transition-all duration-200 hover:scale-110" title="回到底部">
-                    <i class="fa-solid fa-arrow-down text-sm"></i>
+
+                <!-- Scroll To Bottom -->
+                <button id="scroll-to-bottom-btn" onclick="scrollToBottom()" class="absolute bottom-20 right-4 z-20 btn btn-circle btn-sm shadow-md opacity-0 pointer-events-none transition-all duration-200" title="回到底部">
+                    <i class="fa-solid fa-arrow-down text-xs"></i>
                 </button>
-                <div class="chat-input-bar flex gap-2 items-center" style="padding-bottom: env(safe-area-inset-bottom); padding: 10px 12px;">
-                    <!-- 语音通话按钮 -->
-                    <button class="btn btn-ghost btn-sm btn-circle flex-shrink-0" onclick="toggleVoiceCallMode()" title="语音通话" style="width: 40px; height: 40px;">
-                        <i class="fa-solid fa-phone text-base"></i>
+
+                <!-- Chat Input Bar -->
+                <div class="chat-input-bar shrink-0">
+                    <button class="btn btn-ghost btn-sm btn-circle flex-shrink-0" onclick="toggleVoiceCallMode()" title="语音通话">
+                        <i class="fa-solid fa-phone"></i>
                     </button>
-                    <!-- 输入框 -->
-                    <textarea id="chat-input" placeholder="" class="flex-1 resize-none" rows="1" style="max-height: 100px; min-height: 40px; border-radius: 20px; background: #fff; border: none; padding: 10px 16px; font-size: 16px; outline: none;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" oninput="autoResizeInput();" onkeydown="handleChatKeydown(event)"></textarea>
+                    <textarea id="chat-input" placeholder="发消息..." class="flex-1 resize-none" rows="1" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" oninput="autoResizeInput();" onkeydown="handleChatKeydown(event)"></textarea>
                     <input type="file" id="user-photo-input" accept="image/*" hidden onchange="onUserPhotoSelected(event)" />
-                    <!-- 思考程度按钮 -->
                     <div class="relative flex-shrink-0">
-                        <button id="btn-reasoning" class="btn btn-ghost btn-sm btn-circle" onclick="toggleReasoningMenu()" title="思考程度" style="width: 40px; height: 40px; background: #fff; border: 1px solid #e5e5e5;">
-                            <i class="fa-solid fa-brain text-base" style="color: #555;"></i>
+                        <button id="btn-reasoning" class="btn btn-ghost btn-sm btn-circle" onclick="toggleReasoningMenu()" title="思考程度">
+                            <i class="fa-solid fa-brain"></i>
                         </button>
-                        <div id="reasoning-menu" class="hidden absolute bottom-full right-0 mb-2 bg-base-100 text-base-content rounded-xl shadow-xl border border-base-300 py-1 w-36 z-[1001]">
-                            <div class="px-3 py-1 text-xs font-bold text-gray-500 border-b border-base-300 mb-1">思考程度</div>
+                        <div id="reasoning-menu" class="hidden absolute bottom-full right-0 mb-2 bg-base-100 text-base-content rounded-2xl shadow-xl border border-base-300 py-1.5 w-36 z-[1001]">
+                            <div class="px-3 py-1 text-[11px] font-semibold border-b border-base-300 mb-1" style="color: var(--ios-text-3);">思考程度</div>
                             <button class="w-full text-left px-3 py-2 text-sm hover:bg-base-200 reasoning-option" data-level="off" onclick="setReasoning('off')">关闭（秒回）</button>
                             <button class="w-full text-left px-3 py-2 text-sm hover:bg-base-200 reasoning-option" data-level="low" onclick="setReasoning('low')">低</button>
                             <button class="w-full text-left px-3 py-2 text-sm hover:bg-base-200 reasoning-option" data-level="high" onclick="setReasoning('high')">高</button>
                             <button class="w-full text-left px-3 py-2 text-sm hover:bg-base-200 reasoning-option" data-level="max" onclick="setReasoning('max')">Max</button>
                         </div>
                     </div>
-                    <!-- +按钮 -->
-                    <button class="btn btn-ghost btn-sm btn-circle flex-shrink-0" onclick="togglePlusMenu(event)" title="更多" style="width: 40px; height: 40px;">
-                        <i class="fa-solid fa-plus text-base"></i>
+                    <button class="btn btn-ghost btn-sm btn-circle flex-shrink-0" onclick="togglePlusMenu(event)" title="更多">
+                        <i class="fa-solid fa-plus"></i>
                     </button>
                 </div>
             </div>
         </div>
 
-        <!-- AI Image Generation Section -->
-        <div id="image-section" class="card glass-panel shadow-xl hidden flex-1 min-h-0 tab-content-section">
-            <div class="card-body p-4 sm:p-6 flex flex-col h-full">
-                <h2 class="card-title text-lg mb-4 shrink-0"><i class="fa-solid fa-wand-magic-sparkles text-primary"></i> AI 生图</h2>
-
+        <!-- ==================== AI Image Generation Section ==================== -->
+        <div id="image-section" class="card hidden flex-1 min-h-0 tab-content-section">
+            <div class="card-body flex flex-col h-full">
                 <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden w-full">
+                    <div class="ios-section-label"><span>AI 生图</span></div>
 
-                <!-- 模型选择 -->
-                <div class="form-control w-full mb-4">
-                    <label class="label py-1"><span class="label-text font-bold">生图模型</span></label>
-                    <select id="image-model-select" class="select select-bordered w-full text-sm" onchange="saveImageModel(); toggleAgnesKeyInput();">
-                        <option value="auto">🤖 AI自动选模型（推荐，失败自动轮换）</option>
-                        <option value="agnes-2.1">🆕 Agnes Image 2.1 Flash（免费注册，画质好，国内快）</option>
-                        <option value="gpt-image">⭐ GPT Image 2（照片级真实，可接中转站/官方）</option>
-                        <option value="pollinations-flux-realism">Flux 写实（照片级，几乎无审核）</option>
-                        <option value="pollinations-seedream">Seedream（中文友好，几乎无审核）</option>
-                        <option value="pollinations-flux">Flux 通用（速度快，几乎无审核）</option>
-                    </select>
-                    <div id="agnes-key-input" class="hidden mt-2">
-                        <input type="password" id="agnes-api-key" placeholder="输入 Agnes API Key（注册免费获取）" class="input input-bordered w-full text-sm" onchange="saveAgnesApiKey()" />
-                        <p class="text-xs text-gray-500 mt-1">注册地址：<a href="https://platform.agnes-ai.com/" target="_blank" class="link link-primary">platform.agnes-ai.com</a>（国内访问快）</p>
+                    <!-- Prompt Composer -->
+                    <div class="ios-group-pad mb-3">
+                        <textarea id="image-prompt" class="textarea ios-clean-textarea w-full h-28 resize-none" placeholder="描述你想生成的画面，或上传参考图后填写修改要求..."></textarea>
+                        <div class="flex items-center justify-between gap-2 pt-3 mt-2" style="border-top: 0.5px solid var(--ios-border);">
+                            <label class="btn btn-secondary btn-xs rounded-full px-3 cursor-pointer">
+                                <i class="fa-regular fa-image mr-1"></i> 参考图
+                                <input type="file" id="image-upload-input" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
+                            </label>
+                            <button id="remove-uploaded-img-btn" class="btn btn-ghost btn-xs text-error hidden" onclick="removeUploadedImage()">
+                                <i class="fa-solid fa-xmark"></i> 移除参考图
+                            </button>
+                        </div>
+                        <div id="uploaded-image-preview" class="hidden mt-3 rounded-xl overflow-hidden border border-base-300">
+                            <img id="uploaded-image" class="w-full max-h-48 object-contain" alt="上传的参考图" />
+                        </div>
                     </div>
-                    <div id="gpt-image-input" class="hidden mt-2 space-y-2">
-                        <input type="password" id="gpt-image-api-key" placeholder="输入 GPT Image API Key" class="input input-bordered w-full text-sm" onchange="saveGPTImageKey()" />
-                        <input type="text" id="gpt-image-base-url" placeholder="接口地址（留空=官方 https://api.openai.com/v1）" class="input input-bordered w-full text-sm" onchange="saveGPTImageBaseURL()" />
-                        <input type="text" id="gpt-image-model" placeholder="模型名（默认 gpt-image-2）" class="input input-bordered w-full text-sm" onchange="saveGPTImageModel()" />
-                        <p class="text-xs text-gray-500 mt-1">中转站示例：地址填 https://api.yiciyuang.com/v1，Key 填创艺坊发的 sk-...</p>
-                    </div>
-                </div>
 
-                <!-- 生图清晰度 -->
-                <div class="form-control w-full mb-4">
-                    <label class="label py-1"><span class="label-text font-bold">清晰度</span></label>
-                    <select id="image-quality-select" class="select select-bordered w-full text-sm" onchange="saveImageQuality()">
-                        <option value="1K">1K 标准（最快，约15-30秒）</option>
-                        <option value="2K" selected>2K 高清（推荐，约1分钟）</option>
-                        <option value="3K">3K 超清（很慢，约2-4分钟，易限流）</option>
-                        <option value="4K">4K 最高清（最慢，约3-5分钟，易限流）</option>
-                    </select>
-                    <p class="text-xs text-gray-500 mt-1">聊天生图也会跟随此设置</p>
-                </div>
-
-                <!-- 生图画风选择 -->
-                <div class="form-control w-full mb-4">
-                    <label class="label py-1"><span class="label-text font-bold">生图画风</span></label>
-                    <select id="modal-image-style" class="select select-bordered w-full text-sm" onchange="saveImageStyle()">
-                        <option value="photorealistic">📷 写实照片（默认）</option>
-                        <option value="anime">🎨 动漫二次元</option>
-                        <option value="japanese_anime">🎨 日系动漫插画</option>
-                    </select>
-                </div>
-
-                <!-- 生图提示词语言 -->
-                <div class="form-control w-full mb-4">
-                    <label class="label py-1"><span class="label-text font-bold">生图提示词语言</span></label>
-                    <select id="modal-prompt-lang" class="select select-bordered w-full text-sm" onchange="savePromptLang()">
-                        <option value="en">🌐 英文优化后生成（默认，经过AI翻译）</option>
-                        <option value="zh">🇨🇳 中文直接生成（不翻译，更贴近原意）</option>
-                    </select>
-                </div>
-
-                <!-- 上传图片（图生图/P图） -->
-                <div class="form-control w-full mb-4">
-                    <label class="label py-1"><span class="label-text font-bold">上传参考图（可选，上传后为图生图模式）</span></label>
-                    <div class="flex items-center gap-3">
-                        <label class="btn btn-secondary btn-sm flex-1 cursor-pointer">
-                            <i class="fa-solid fa-upload mr-2"></i> 选择图片
-                            <input type="file" id="image-upload-input" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
-                        </label>
-                        <button id="remove-uploaded-img-btn" class="btn btn-ghost btn-sm hidden" onclick="removeUploadedImage()">
-                            <i class="fa-solid fa-xmark"></i> 移除
+                    <!-- Action Buttons -->
+                    <div class="flex gap-2.5 mb-4">
+                        <button id="btn-optimize-prompt" class="btn btn-secondary flex-1 h-11 min-h-0 rounded-xl text-sm" onclick="optimizePromptManual()">
+                            <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> 优化提示词
+                        </button>
+                        <button id="image-generate-btn" class="btn btn-primary flex-1 h-11 min-h-0 rounded-xl text-sm" onclick="generateImage()">
+                            <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> 生成图片
                         </button>
                     </div>
-                    <div id="uploaded-image-preview" class="hidden mt-2 rounded-xl overflow-hidden border border-base-300">
-                        <img id="uploaded-image" class="w-full max-h-48 object-contain" alt="上传的参考图" />
+
+                    <!-- Generation Status -->
+                    <div id="image-status" class="hidden ios-group-pad mb-4 text-center">
+                        <div class="loading loading-spinner loading-md mb-2" style="color: var(--ios-accent);"></div>
+                        <div class="text-xs font-medium">正在生成图片，请稍候...</div>
                     </div>
-                </div>
 
-                <!-- 提示词输入 -->
-                <div class="form-control w-full mb-4">
-                    <label class="label py-1"><span class="label-text font-bold">画面描述</span></label>
-                    <textarea id="image-prompt" class="textarea textarea-bordered w-full h-28 text-sm" placeholder="描述你想要生成的画面，例如：一只可爱的橘猫在阳光下看书，温馨的书房氛围&#10;上传图片后，这里填写修改要求，例如：把背景改成海边，让人物笑起来"></textarea>
-                </div>
-
-                <!-- 按钮区：AI优化提示词 + 生成图片 -->
-                <div class="flex gap-2 mb-4">
-                    <button id="btn-optimize-prompt" class="btn btn-secondary flex-1" onclick="optimizePromptManual()">
-                        <i class="fa-solid fa-wand-magic-sparkles"></i> AI优化提示词
-                    </button>
-                    <button id="image-generate-btn" class="btn btn-primary flex-1" onclick="generateImage()">
-                        <i class="fa-solid fa-image"></i> 生成图片
-                    </button>
-                </div>
-
-                <!-- 生成状态 -->
-                <div id="image-status" class="hidden mb-4 p-3 bg-base-200/60 rounded-xl text-center">
-                    <div class="loading loading-spinner loading-md text-primary mb-2"></div>
-                    <div class="text-xs text-gray-500">正在生成图片，请稍候...</div>
-                    <div class="text-xs text-gray-400 mt-1">Flux 1 Schnell 模型，约 5-15 秒</div>
-                </div>
-
-                <!-- 结果展示 -->
-                <div id="image-result" class="hidden">
-                    <div class="rounded-xl overflow-hidden border border-base-300 mb-3 cursor-zoom-in" onclick="openImageViewer()">
-                        <img id="generated-image" class="w-full" alt="生成的图片，点击放大" />
+                    <!-- Result Display -->
+                    <div id="image-result" class="hidden ios-group-pad mb-4">
+                        <div class="rounded-xl overflow-hidden border border-base-300 mb-3 cursor-zoom-in" onclick="openImageViewer()">
+                            <img id="generated-image" class="w-full" alt="生成的图片，点击放大" />
+                        </div>
+                        <div class="flex gap-2">
+                            <a id="image-download-btn" class="btn btn-primary btn-sm flex-1 rounded-xl" download="ai-generated.png">
+                                <i class="fa-solid fa-download mr-1"></i> 保存图片
+                            </a>
+                            <button class="btn btn-secondary btn-sm flex-1 rounded-xl" onclick="generateImage()">
+                                <i class="fa-solid fa-rotate mr-1"></i> 重新生成
+                            </button>
+                        </div>
                     </div>
-                    <div class="flex gap-2">
-                        <a id="image-download-btn" class="btn btn-primary btn-xs flex-1" download="ai-generated.png">
-                            <i class="fa-solid fa-download"></i> 下载
-                        </a>
-                        <button class="btn btn-ghost btn-xs flex-1" onclick="generateImage()">
-                            <i class="fa-solid fa-rotate"></i> 重新生成
-                        </button>
+
+                    <!-- Grouped Parameters -->
+                    <div class="ios-section-label"><span>生成参数</span></div>
+                    <div class="ios-group mb-4">
+                        <div class="ios-row-stack">
+                            <div class="flex items-center justify-between gap-3">
+                                <span class="text-sm font-medium shrink-0">生图模型</span>
+                                <select id="image-model-select" class="select select-sm max-w-[220px] w-full" onchange="saveImageModel(); toggleAgnesKeyInput();">
+                                    <option value="auto">自动选择（失败轮换）</option>
+                                    <option value="agnes-2.1">Agnes Image 2.1 Flash</option>
+                                    <option value="gpt-image">GPT Image 2</option>
+                                    <option value="pollinations-flux-realism">Flux 写实</option>
+                                    <option value="pollinations-seedream">Seedream 中文</option>
+                                    <option value="pollinations-flux">Flux 通用</option>
+                                </select>
+                            </div>
+                            <div id="agnes-key-input" class="hidden mt-2.5">
+                                <input type="password" id="agnes-api-key" placeholder="输入 Agnes API Key" class="input input-sm w-full font-mono" onchange="saveAgnesApiKey()" />
+                                <p class="text-[11px] mt-1" style="color: var(--ios-text-3);">注册：<a href="https://platform.agnes-ai.com/" target="_blank" style="color: var(--ios-accent);">platform.agnes-ai.com</a></p>
+                            </div>
+                            <div id="gpt-image-input" class="hidden mt-2.5 space-y-2">
+                                <input type="password" id="gpt-image-api-key" placeholder="输入 GPT Image API Key" class="input input-sm w-full font-mono" onchange="saveGPTImageKey()" />
+                                <input type="text" id="gpt-image-base-url" placeholder="接口地址（留空为官方）" class="input input-sm w-full font-mono" onchange="saveGPTImageBaseURL()" />
+                                <input type="text" id="gpt-image-model" placeholder="模型名（默认 gpt-image-2）" class="input input-sm w-full font-mono" onchange="saveGPTImageModel()" />
+                            </div>
+                        </div>
+                        <div class="ios-row">
+                            <span class="text-sm font-medium shrink-0">清晰度</span>
+                            <select id="image-quality-select" class="select select-sm max-w-[220px] w-full" onchange="saveImageQuality()">
+                                <option value="1K">1K 标准（快）</option>
+                                <option value="2K" selected>2K 高清（推荐）</option>
+                                <option value="3K">3K 超清</option>
+                                <option value="4K">4K 最高清</option>
+                            </select>
+                        </div>
+                        <div class="ios-row">
+                            <span class="text-sm font-medium shrink-0">画风</span>
+                            <select id="modal-image-style" class="select select-sm max-w-[220px] w-full" onchange="saveImageStyle()">
+                                <option value="photorealistic">写实照片</option>
+                                <option value="anime">动漫二次元</option>
+                                <option value="japanese_anime">日系插画</option>
+                            </select>
+                        </div>
+                        <div class="ios-row">
+                            <span class="text-sm font-medium shrink-0">提示词语言</span>
+                            <select id="modal-prompt-lang" class="select select-sm max-w-[220px] w-full" onchange="savePromptLang()">
+                                <option value="en">英文优化（AI翻译）</option>
+                                <option value="zh">中文直出</option>
+                            </select>
+                        </div>
                     </div>
-                </div>
-                </div> <!-- 关闭滚动容器 -->
-            </div>
-        </div>
-
-        <!-- Clone Section -->
-        <div id="clone-section" class="card glass-panel shadow-xl hidden flex-1 min-h-0 overflow-y-auto tab-content-section">
-            <div class="card-body p-6">
-                <h2 class="card-title text-xl mb-2"><i class="fa-solid fa-dna text-secondary"></i> 声音ID生成</h2>
-                <div class="alert alert-info py-2 px-3 text-xs mb-4">
-                    <i class="fa-solid fa-info-circle"></i>
-                    <span>上传 5~30 秒清晰无杂音的人声音频，支持 MP3 / WAV / M4A / OGG 格式。</span>
-                </div>
-
-                <div class="form-control w-full mb-3">
-                    <label class="label py-1"><span class="label-text font-bold">模型名称</span></label>
-                    <input type="text" id="clone-name" placeholder="例如：我的克隆声音" class="input input-bordered input-sm w-full" />
-                </div>
-
-                <div class="form-control w-full mb-4">
-                    <label class="label py-1"><span class="label-text font-bold">参考文本（音频里说的原话）</span></label>
-                    <input type="text" id="clone-ref-text" placeholder="准确填写可大幅提升克隆相似度" class="input input-bordered input-sm w-full" />
-                </div>
-
-                <div class="form-control w-full mb-4">
-                    <label class="label py-1"><span class="label-text font-bold">选择参考音频</span></label>
-                    <input type="file" id="clone-file" class="file-input file-input-bordered file-input-sm w-full" accept=".mp3,.wav,.m4a,.ogg,audio/mpeg,audio/wav,audio/mp4,audio/ogg" />
-                </div>
-
-                <!-- 文件预览 -->
-                <div id="clone-file-info" class="hidden bg-base-200 rounded-lg p-3 mb-4">
-                    <div class="text-sm font-bold" id="clone-file-name">--</div>
-                    <div class="text-xs text-gray-500" id="clone-file-size">--</div>
-                    <audio id="clone-file-preview" controls class="w-full mt-2 h-8"></audio>
-                </div>
-
-                <!-- 状态提示 -->
-                <div id="clone-status" class="hidden alert py-2 px-3 text-xs mb-4"></div>
-
-                <div class="card-actions justify-end">
-                    <button id="btn-clone" class="btn btn-secondary px-8 rounded-full">
-                        <i class="fa-solid fa-microchip mr-2"></i> 上传并创建模型
-                    </button>
                 </div>
             </div>
         </div>
 
-        <!-- History Section -->
-        <div id="history-section" class="card glass-panel shadow-xl hidden flex-1 min-h-0 overflow-y-auto tab-content-section">
-            <div class="card-body p-6">
-                <div class="flex justify-between items-center mb-3">
-                    <h2 class="card-title text-xl"><i class="fa-solid fa-clock-rotate-left text-accent"></i> 生成历史</h2>
-                    <button class="btn btn-ghost btn-xs text-error" onclick="clearHistory()"><i class="fa-solid fa-trash"></i> 清空</button>
+        <!-- ==================== Clone Section ==================== -->
+        <div id="clone-section" class="card hidden flex-1 min-h-0 overflow-y-auto tab-content-section">
+            <div class="card-body">
+                <div class="ios-section-label"><span>创建克隆音色</span></div>
+                <div class="ios-group mb-4">
+                    <div class="ios-row-stack">
+                        <div class="text-xs mb-1.5" style="color: var(--ios-text-3);">模型名称</div>
+                        <input type="text" id="clone-name" placeholder="例如：我的克隆声音" class="input input-sm w-full" />
+                    </div>
+                    <div class="ios-row-stack">
+                        <div class="text-xs mb-1.5" style="color: var(--ios-text-3);">参考文本（音频原话，提升相似度）</div>
+                        <input type="text" id="clone-ref-text" placeholder="准确填写音频中说的内容" class="input input-sm w-full" />
+                    </div>
+                    <div class="ios-row-stack">
+                        <div class="text-xs mb-1.5" style="color: var(--ios-text-3);">参考音频（5~30 秒清晰人声，支持 MP3 / WAV / M4A / OGG）</div>
+                        <input type="file" id="clone-file" class="file-input file-input-sm w-full" accept=".mp3,.wav,.m4a,.ogg,audio/mpeg,audio/wav,audio/mp4,audio/ogg" />
+                    </div>
                 </div>
-                <div class="overflow-x-auto">
+
+                <div id="clone-file-info" class="hidden ios-group-pad mb-4">
+                    <div class="text-sm font-semibold" id="clone-file-name">--</div>
+                    <div class="text-xs mt-0.5" style="color: var(--ios-text-3);" id="clone-file-size">--</div>
+                    <audio id="clone-file-preview" controls class="w-full mt-2.5 h-8"></audio>
+                </div>
+
+                <div id="clone-status" class="hidden alert py-2.5 px-3.5 text-xs mb-4 rounded-xl"></div>
+
+                <button id="btn-clone" class="btn btn-primary w-full h-11 min-h-0 rounded-xl text-[15px]">
+                    <i class="fa-solid fa-cloud-arrow-up mr-1.5"></i> 上传并创建模型
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================== History Section ==================== -->
+        <div id="history-section" class="card hidden flex-1 min-h-0 overflow-y-auto tab-content-section">
+            <div class="card-body">
+                <div class="ios-section-label">
+                    <span>生成历史</span>
+                    <button class="text-xs font-medium" style="color: var(--ios-danger);" onclick="clearHistory()">清空</button>
+                </div>
+                <div class="ios-group overflow-x-auto">
                     <table class="table table-sm w-full">
                         <thead>
                             <tr>
@@ -1231,13 +1502,37 @@ document.addEventListener('DOMContentLoaded', () => {
                                 <th>操作</th>
                             </tr>
                         </thead>
-                        <tbody id="history-list">
-                        </tbody>
+                        <tbody id="history-list"></tbody>
                     </table>
                 </div>
             </div>
         </div>
     </main>
+
+    <!-- Bottom iOS TabBar -->
+    <nav class="ios-tabbar tabs" aria-label="主导航">
+        <a class="tab tab-active" id="tab-tts" onclick="switchTab('tts')">
+            <i class="fa-solid fa-microphone-lines"></i>
+            <span>语音</span>
+        </a>
+        <a class="tab" id="tab-chat" onclick="switchTab('chat')">
+            <i class="fa-regular fa-comment-dots"></i>
+            <span>对话</span>
+        </a>
+        <a class="tab" id="tab-image" onclick="switchTab('image')">
+            <i class="fa-regular fa-image"></i>
+            <span>生图</span>
+        </a>
+        <a class="tab" id="tab-clone" onclick="switchTab('clone')">
+            <i class="fa-solid fa-fingerprint"></i>
+            <span>音色</span>
+        </a>
+        <a class="tab" id="tab-history" onclick="switchTab('history')">
+            <i class="fa-regular fa-clock"></i>
+            <span>历史</span>
+        </a>
+    </nav>
+</div>
 
     <!-- Settings Modal -->
     <dialog id="settings_modal" class="modal modal-bottom sm:modal-middle">
