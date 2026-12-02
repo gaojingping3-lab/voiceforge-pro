@@ -3066,7 +3066,49 @@ function initArAudio(){
   } catch(e){}
 } document.addEventListener('visibilitychange', () => { if (document.hidden) { if (arAutoPoseTimer) { clearInterval(arAutoPoseTimer); clearTimeout(arAutoPoseTimer); arAutoPoseTimer = null; } if (arAudioCtx && arAudioCtx.state === 'running') { try { arAudioCtx.suspend(); } catch(e){} } } }); window.addEventListener('pagehide', () => { if (arAutoPoseTimer) { clearInterval(arAutoPoseTimer); clearTimeout(arAutoPoseTimer); arAutoPoseTimer = null; } if (arAudioOsc) { try { arAudioOsc.stop(); } catch(e){} arAudioOsc = null; } if (arAudioCtx) { try { arAudioCtx.close(); } catch(e){} arAudioCtx = null; } });
 async function arTTS(text){
-  // 和单角色聊天一致：默认 Edge（免费、默认音色 shimmer），不依赖密钥配置持久化
+  // 严格跟随主站语音引擎与音色：优先读 TTS_ENGINE，没存时有 FISH_KEY 默认走 Fish，否则走 Edge
+  const fishKey = localStorage.getItem('FISH_KEY') || '';
+  const siliKey = localStorage.getItem('SILICONFLOW_KEY') || '';
+  const savedEngine = localStorage.getItem('TTS_ENGINE') || (fishKey ? 'fish' : 'edge');
+
+  if (savedEngine === 'fish' && fishKey) {
+    try {
+      const refId = (localStorage.getItem('FISH_VOICE_ID') || '').trim() || null;
+      const res = await fetch('/api/fish/v1/tts', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + fishKey
+        },
+        body: JSON.stringify({
+          text: text,
+          reference_id: refId,
+          model: 'fish-speech-1.4',
+          format: 'mp3',
+          normalize_loudness: true
+        })
+      });
+      if (res.ok) return await res.blob();
+      console.warn('[AR TTS] Fish 合成失败，降级 Edge:', res.status);
+    } catch (e) {
+      console.warn('[AR TTS] Fish 请求异常，降级 Edge:', e);
+    }
+  } else if (savedEngine === 'siliconflow' && siliKey) {
+    try {
+      const voiceId = (localStorage.getItem('SILICONFLOW_VOICE_ID') || '').trim() || 'FunAudioLLM/CosyVoice2-0.5B';
+      const res = await fetch('/api/siliconflow/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Local-Api-Key': siliKey },
+        body: JSON.stringify({ text: text, voiceId: voiceId, format: 'mp3', speed: 1.0, prompt: '' })
+      });
+      if (res.ok) return await res.blob();
+      console.warn('[AR TTS] SiliconFlow 合成失败，降级 Edge:', res.status);
+    } catch (e) {
+      console.warn('[AR TTS] SiliconFlow 请求异常，降级 Edge:', e);
+    }
+  }
+
+  // Edge TTS（免费兜底或用户选择 Edge 时使用）
   const voiceId = localStorage.getItem('SINGLE_CHAT_VOICE') || 'shimmer';
   const res = await fetch('/api/edge/tts', {
     method: 'POST',
