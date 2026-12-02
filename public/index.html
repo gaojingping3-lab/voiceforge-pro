@@ -1032,7 +1032,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <!-- Slim Voice & Role Strip -->
                 <div id="single-voice-bar" class="ios-chat-strip px-3 py-1.5 flex items-center gap-2 shrink-0">
                     <i class="fa-solid fa-microphone-lines text-xs" style="color: var(--ios-accent);"></i>
-                    <span class="text-xs font-medium whitespace-nowrap" style="color: var(--ios-text-2);">音色</span>
+                    <span id="single-voice-engine-label" class="text-xs font-medium whitespace-nowrap" style="color: var(--ios-text-2);">音色</span>
                     <select id="single-voice-select" class="select select-xs flex-1 !border-0 !bg-transparent !h-7 !min-h-0" onchange="onSingleVoiceChange(this.value)">
                         <option value="shimmer">晓晓 · 温柔女声</option>
                         <option value="onyx">晓伊 · 活泼女声</option>
@@ -1044,6 +1044,10 @@ document.addEventListener('DOMContentLoaded', () => {
                         <option value="xiaoyan">晓颜 · 甜美女声</option>
                         <option value="xiaozhen">晓珍 · 成熟女声</option>
                     </select>
+                    <input type="text" id="single-voice-id-input" class="input input-xs flex-1 !border-0 !bg-transparent !h-7 !min-h-0 font-mono hidden" placeholder="输入模型 ID（留空用默认音色）" oninput="syncChatVoiceIdToTTS(this.value)" />
+                    <button id="single-voice-fav-btn" class="ios-icon-btn !w-6 !h-6 !text-xs hidden" onclick="fav_modal.showModal()" title="从收藏选音色">
+                        <i class="fa-solid fa-bookmark"></i>
+                    </button>
                 </div>
 
                 <!-- Dual Role Bar -->
@@ -4107,6 +4111,86 @@ document.addEventListener('DOMContentLoaded', () => {
           }
         };
       }
+    })();
+    </script>
+
+    <script>
+    // =========================================================================
+    // 修复：切换非 Edge TTS 引擎时，对话页顶部音色栏自动切换为对应引擎的模型 ID 输入框
+    // 同时避免把 Edge 音色名（如 shimmer）残留带进 Fish/SiliconFlow/阿里云
+    // =========================================================================
+    (function () {
+      const EDGE_VOICES = new Set(['shimmer', 'alloy', 'fable', 'onyx', 'nova', 'echo', 'xiaohan', 'xiaomeng', 'xiaomo', 'xiaoxuan', 'xiaoyan', 'xiaozhen']);
+
+      window.syncChatVoiceIdToTTS = function (val) {
+        const ttsVoice = document.getElementById('voice-id');
+        if (ttsVoice && ttsVoice.value !== val) ttsVoice.value = val;
+        const engine = document.getElementById('tts-engine')?.value || 'fish';
+        if (engine === 'fish') localStorage.setItem('FISH_VOICE_ID', val);
+        else localStorage.setItem(engine.toUpperCase() + '_VOICE_ID', val);
+      };
+
+      function syncSingleVoiceBar() {
+        const engine = document.getElementById('tts-engine')?.value || 'fish';
+        const label = document.getElementById('single-voice-engine-label');
+        const sel = document.getElementById('single-voice-select');
+        const inp = document.getElementById('single-voice-id-input');
+        const favBtn = document.getElementById('single-voice-fav-btn');
+        const ttsVoice = document.getElementById('voice-id');
+        if (!sel || !inp) return;
+
+        const engineNames = { fish: 'Fish 音色', siliconflow: '硅基音色', aliyun: '阿里云音色', edge: 'Edge 音色' };
+        if (label) label.textContent = engineNames[engine] || '音色';
+
+        if (engine === 'edge') {
+          sel.classList.remove('hidden');
+          inp.classList.add('hidden');
+          if (favBtn) favBtn.classList.add('hidden');
+        } else {
+          sel.classList.add('hidden');
+          inp.classList.remove('hidden');
+          if (favBtn) favBtn.classList.remove('hidden');
+
+          // 如果 voice-id 里残留着 Edge 音色名（如 shimmer），自动还原该引擎自己的 ID 或清空
+          const savedOwn = engine === 'fish'
+            ? (localStorage.getItem('FISH_VOICE_ID') || '')
+            : (localStorage.getItem(engine.toUpperCase() + '_VOICE_ID') || '');
+          if (ttsVoice && EDGE_VOICES.has((ttsVoice.value || '').trim())) {
+            ttsVoice.value = EDGE_VOICES.has(savedOwn.trim()) ? '' : savedOwn;
+          }
+          inp.value = ttsVoice ? ttsVoice.value : savedOwn;
+        }
+      }
+
+      // 监听 TTS 页的 voice-id 变动，双向同步到对话页
+      const ttsVoiceInput = document.getElementById('voice-id');
+      if (ttsVoiceInput) {
+        ttsVoiceInput.addEventListener('input', () => {
+          const inp = document.getElementById('single-voice-id-input');
+          if (inp && !inp.classList.contains('hidden')) inp.value = ttsVoiceInput.value;
+        });
+      }
+
+      // 包装 onEngineChange，每次切换引擎立刻同步对话页音色栏
+      if (typeof window.onEngineChange === 'function') {
+        const origOnEngineChange = window.onEngineChange;
+        window.onEngineChange = function () {
+          origOnEngineChange.apply(this, arguments);
+          syncSingleVoiceBar();
+        };
+      }
+
+      // 包装 switchTab，切到对话页时再兜底同步一次（比如刚从收藏夹选了 Fish Voice ID）
+      if (typeof window.switchTab === 'function') {
+        const origSwitchTab = window.switchTab;
+        window.switchTab = function (tabId) {
+          origSwitchTab.apply(this, arguments);
+          if (tabId === 'chat') syncSingleVoiceBar();
+        };
+      }
+
+      document.addEventListener('DOMContentLoaded', () => setTimeout(syncSingleVoiceBar, 120));
+      setTimeout(syncSingleVoiceBar, 150);
     })();
     </script>
 </body>
