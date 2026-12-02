@@ -2140,8 +2140,8 @@ document.addEventListener('DOMContentLoaded', () => {
               <div class="s-app-name">编年史</div>
             </div>
             <div class="s-app" onclick="openSecretApp('graph')">
-              <div class="s-app-icon s-ic-graph"><i class="fa-solid fa-diagram-project"></i></div>
-              <div class="s-app-name">记忆图谱</div>
+              <div class="s-app-icon s-ic-graph"><i class="fa-solid fa-wand-sparkles"></i></div>
+              <div class="s-app-name">记忆星河</div>
             </div>
           </div>
         </div>
@@ -2276,27 +2276,47 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
       </div>
 
-      <!-- 记忆图谱 -->
-      <div id="secret-screen-graph" class="secret-screen" style="display:none;flex-direction:column;flex:1;min-height:0;background:#0a0a1a;">
-        <div class="s-navbar" style="flex:none;display:flex;align-items:center;gap:10px;padding:12px 14px;background:#1c1c2e;border-bottom:1px solid #2c2c4e;">
-          <button onclick="showSecretHome()" class="s-back" style="border:none;background:none;color:#a78bfa;font-size:15px;cursor:pointer;"><i class="fa-solid fa-chevron-left"></i> 返回</button>
-          <div style="flex:1;text-align:center;font-weight:600;font-size:16px;color:#fff;">记忆图谱</div>
-          <button onclick="refreshSecretApp('graph')" style="border:none;background:none;color:#a78bfa;font-size:14px;cursor:pointer;" title="重新生成"><i class="fa-solid fa-rotate"></i></button>
+      <!-- 3D 记忆星河 -->
+      <div id="secret-screen-graph" class="secret-screen" style="display:none;flex-direction:column;flex:1;min-height:0;background:#03050c;color:#fff;position:relative;">
+        <div class="s-navbar" style="position:absolute;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;gap:10px;padding:max(env(safe-area-inset-top),12px) 14px 10px;background:linear-gradient(180deg,rgba(3,5,12,0.85) 0%,rgba(3,5,12,0) 100%);border:none;">
+          <button onclick="showSecretHome()" class="s-back" style="border:none;background:rgba(255,255,255,0.12);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff;font-size:13px;padding:6px 12px;border-radius:9999px;cursor:pointer;"><i class="fa-solid fa-chevron-left"></i> 返回</button>
+          <div style="flex:1;text-align:center;font-weight:600;font-size:15px;letter-spacing:0.06em;text-shadow:0 2px 10px rgba(0,0,0,0.6);">3D 记忆星河</div>
+          <button onclick="refreshSecretApp('graph')" style="border:none;background:rgba(255,255,255,0.12);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#a5b4fc;width:32px;height:32px;border-radius:9999px;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;" title="提取新记忆"><i class="fa-solid fa-rotate"></i></button>
         </div>
-        <div id="secret-graph-body" style="flex:1;position:relative;overflow:hidden;">
-          <div id="memory-graph-network" style="width:100%;height:100%;"></div>
-          <div style="position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(30,30,50,.85);border-radius:20px;padding:6px 16px;display:flex;align-items:center;gap:8px;z-index:10;">
-            <span style="color:#a78bfa;font-size:11px;">紧凑</span>
-            <input type="range" id="graph-spacing" min="50" max="400" value="200" style="width:120px;accent-color:#a78bfa;">
-            <span style="color:#a78bfa;font-size:11px;">松散</span>
+
+        <div id="secret-graph-body" style="flex:1;position:relative;overflow:hidden;touch-action:none;">
+          <!-- 3D Canvas 宿主（保留原 ID 兼容） -->
+          <div id="memory-graph-network" style="width:100%;height:100%;position:relative;"></div>
+
+          <!-- 顶部星河展开度滑条 + 图例 -->
+          <div style="position:absolute;top:calc(max(env(safe-area-inset-top),12px) + 46px);left:50%;transform:translateX(-50%);background:rgba(15,23,42,0.58);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:0.5px solid rgba(255,255,255,0.14);border-radius:9999px;padding:5px 14px;display:flex;align-items:center;gap:8px;z-index:15;">
+            <span style="color:rgba(255,255,255,0.65);font-size:11px;white-space:nowrap;">星河半径</span>
+            <input type="range" id="graph-spacing" min="80" max="360" value="200" style="width:110px;accent-color:#818cf8;">
+            <button onclick="resetGalaxyCamera()" style="border:none;background:none;color:#93c5fd;font-size:11px;cursor:pointer;white-space:nowrap;">复位</button>
           </div>
-          <div id="graph-loading" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#a78bfa;font-size:14px;gap:10px;">
-            <div class="loading loading-spinner text-secondary"></div>
-            <span>正在整理你们的记忆...</span>
+
+          <!-- 底部图例 / 选中星体详情浮卡 -->
+          <div id="galaxy-hint-bar" style="position:absolute;bottom:max(env(safe-area-inset-bottom),16px);left:50%;transform:translateX(-50%);background:rgba(15,23,42,0.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:0.5px solid rgba(255,255,255,0.12);border-radius:9999px;padding:6px 14px;font-size:11px;color:rgba(255,255,255,0.72);white-space:nowrap;z-index:15;pointer-events:none;">
+            单指旋转 · 双指缩放 · 点击星辰查看回忆
           </div>
-          <div id="graph-empty" style="position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;color:#666;font-size:13px;gap:8px;padding:20px;text-align:center;">
-            <span style="font-size:40px;">🕸️</span>
-            <span>还没有足够的记忆<br>多聊几句再来看看</span>
+
+          <div id="galaxy-detail-card" style="display:none;position:absolute;left:16px;right:16px;bottom:max(env(safe-area-inset-bottom),18px);z-index:25;background:rgba(18,22,38,0.82);backdrop-filter:saturate(180%) blur(22px);-webkit-backdrop-filter:saturate(180%) blur(22px);border:0.5px solid rgba(255,255,255,0.18);border-radius:20px;padding:15px 16px;box-shadow:0 16px 40px rgba(0,0,0,0.45);">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+              <span id="galaxy-card-badge" style="font-size:11px;font-weight:600;padding:2px 9px;border-radius:9999px;background:rgba(129,140,248,0.22);color:#c7d2fe;">记忆</span>
+              <button onclick="closeGalaxyDetail()" style="border:none;background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.75);width:26px;height:26px;border-radius:9999px;font-size:12px;cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="galaxy-card-title" style="font-size:16px;font-weight:600;color:#fff;margin-bottom:5px;"></div>
+            <div id="galaxy-card-desc" style="font-size:13px;color:rgba(255,255,255,0.78);line-height:1.55;"></div>
+            <div id="galaxy-card-links" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;"></div>
+          </div>
+
+          <div id="graph-loading" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#c7d2fe;font-size:13px;gap:10px;background:rgba(3,5,12,0.75);backdrop-filter:blur(8px);z-index:30;">
+            <div class="loading loading-spinner" style="color:#818cf8;"></div>
+            <span>正在编织你们的 3D 记忆星河...</span>
+          </div>
+          <div id="graph-empty" style="position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;color:rgba(255,255,255,0.65);font-size:13px;gap:10px;padding:24px;text-align:center;z-index:20;">
+            <i class="fa-solid fa-wand-sparkles" style="font-size:32px;color:#818cf8;"></i>
+            <span>这片星河还是空的<br>多聊几句，或在「编年史」记下一笔就会亮起来</span>
           </div>
         </div>
       </div>
@@ -2418,8 +2438,6 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
         </div>
     </div>
-
-    <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
     <script src="assets/js/app.js?v=20260928graphaccumulate"></script>
 
     <!-- 🎲 D20 骰子检定弹窗 -->
@@ -2838,6 +2856,605 @@ document.addEventListener('DOMContentLoaded', () => {
 
       document.addEventListener('DOMContentLoaded', syncStoryUI);
       syncStoryUI();
+    })();
+    </script>
+
+    <script>
+    // =========================================================================
+    // 3D 记忆星河引擎（零外部依赖 · 60fps Retina Canvas 3D 透视 + 惯性旋转 + 捏合缩放 + 点击飞近）
+    // 完全取代原有 2D vis-network 图谱，自动合并「聊天记忆节点」+「编年史大事记」
+    // =========================================================================
+    (function () {
+      const GROUP_STYLE = {
+        core:      { name: '核心',   color: '#fef08a', glow: 'rgba(254,240,138,0.55)' },
+        chronicle: { name: '编年史', color: '#f472b6', glow: 'rgba(244,114,182,0.52)' },
+        event:     { name: '事件',   color: '#38bdf8', glow: 'rgba(56,189,248,0.48)' },
+        person:    { name: '人物',   color: '#fbbf24', glow: 'rgba(251,191,36,0.48)' },
+        place:     { name: '地点',   color: '#34d399', glow: 'rgba(52,211,153,0.48)' },
+        feeling:   { name: '心境',   color: '#c084fc', glow: 'rgba(192,132,252,0.50)' }
+      };
+
+      let rafId = null;
+      let state = null;
+
+      function stopGalaxyLoop() {
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      }
+
+      // 斐波那契球面分布，让任意数量星体在 3D 空间都均匀优雅不重叠
+      function distribute3D(nodes, spread) {
+        const out = [];
+        const total = Math.max(nodes.length, 1);
+        const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+        nodes.forEach((n, i) => {
+          if (n.group === 'core') {
+            out.push({ ...n, bx: 0, by: 0, bz: 0, radius: 13, phase: 0 });
+            return;
+          }
+          const t = (i + 0.5) / total;
+          const y = 1 - 2 * t;
+          const rAtY = Math.sqrt(Math.max(0, 1 - y * y));
+          const theta = goldenAngle * i;
+          // 编年史星体靠近内环，其余分布在中外环，形成层次感
+          const layerScale = n.group === 'chronicle' ? 0.62 : (0.72 + (i % 4) * 0.14);
+          const dist = spread * layerScale;
+          out.push({
+            ...n,
+            bx: Math.cos(theta) * rAtY * dist,
+            by: y * dist * 0.72,
+            bz: Math.sin(theta) * rAtY * dist,
+            radius: n.group === 'chronicle' ? 8.5 : 6.2,
+            phase: (i * 1.37) % (Math.PI * 2)
+          });
+        });
+        return out;
+      }
+
+      function createBgStars(count) {
+        const arr = [];
+        for (let i = 0; i < count; i++) {
+          const u = Math.random(), v = Math.random();
+          const theta = 2 * Math.PI * u;
+          const phi = Math.acos(2 * v - 1);
+          const r = 360 + Math.random() * 480;
+          arr.push({
+            x: r * Math.sin(phi) * Math.cos(theta),
+            y: r * Math.cos(phi),
+            z: r * Math.sin(phi) * Math.sin(theta),
+            s: 0.6 + Math.random() * 1.5,
+            a: 0.25 + Math.random() * 0.65,
+            tw: Math.random() * Math.PI * 2
+          });
+        }
+        return arr;
+      }
+
+      function projectPoint(x, y, z, rotX, rotY, zoom, cx, cy) {
+        // 绕 Y 轴旋转
+        const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+        const x1 = x * cosY - z * sinY;
+        const z1 = x * sinY + z * cosY;
+        // 绕 X 轴旋转
+        const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+        const y2 = y * cosX - z1 * sinX;
+        const z2 = y * sinX + z1 * cosX;
+
+        const fov = 560 * zoom;
+        const camDist = 520;
+        const depth = camDist + z2;
+        if (depth <= 30) return null;
+        const scale = fov / depth;
+        return { sx: cx + x1 * scale, sy: cy + y2 * scale, scale, depth, x3: x1, y3: y2, z3: z2 };
+      }
+
+      window.closeGalaxyDetail = function () {
+        if (state) state.selectedId = null;
+        const card = document.getElementById('galaxy-detail-card');
+        const hint = document.getElementById('galaxy-hint-bar');
+        if (card) card.style.display = 'none';
+        if (hint) hint.style.display = 'block';
+      };
+
+      window.resetGalaxyCamera = function () {
+        if (!state) return;
+        state.targetRotX = 0.22;
+        state.targetRotY = 0;
+        state.targetZoom = 1.0;
+        state.selectedId = null;
+        closeGalaxyDetail();
+      };
+
+      function showStarDetail(star) {
+        const card = document.getElementById('galaxy-detail-card');
+        const hint = document.getElementById('galaxy-hint-bar');
+        const badge = document.getElementById('galaxy-card-badge');
+        const title = document.getElementById('galaxy-card-title');
+        const desc = document.getElementById('galaxy-card-desc');
+        const links = document.getElementById('galaxy-card-links');
+        if (!card || !state) return;
+
+        const st = GROUP_STYLE[star.group] || GROUP_STYLE.event;
+        badge.textContent = star.tag ? `${st.name} · ${star.tag}` : st.name;
+        badge.style.color = st.color;
+        badge.style.background = st.glow.replace(/0\.\d+\)/, '0.2)');
+        title.textContent = star.label || '未知记忆';
+        desc.textContent = star.desc || (star.date ? `记录于 ${star.date}` : '这段回忆与其他星辰在星河中彼此相连。');
+
+        // 列出直接相连的星体
+        const related = [];
+        state.edges.forEach(e => {
+          if (e.from === star.id) {
+            const other = state.stars.find(s => s.id === e.to);
+            if (other) related.push({ star: other, rel: e.label });
+          } else if (e.to === star.id) {
+            const other = state.stars.find(s => s.id === e.from);
+            if (other) related.push({ star: other, rel: e.label });
+          }
+        });
+
+        links.innerHTML = '';
+        related.slice(0, 6).forEach(item => {
+          const chip = document.createElement('button');
+          chip.style.cssText = 'border:0.5px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.88);border-radius:9999px;padding:3px 10px;font-size:11px;cursor:pointer;';
+          chip.textContent = (item.rel ? item.rel + ' → ' : '') + item.star.label;
+          chip.onclick = () => focusStar(item.star);
+          links.appendChild(chip);
+        });
+
+        card.style.display = 'block';
+        if (hint) hint.style.display = 'none';
+      }
+
+      function focusStar(star) {
+        if (!state || !star) return;
+        state.selectedId = star.id;
+        // 计算旋转角度把该星体转到正前方
+        const rXZ = Math.hypot(star.bx, star.bz);
+        if (rXZ > 1) {
+          state.targetRotY = Math.atan2(star.bx, star.bz);
+          state.targetRotX = -Math.atan2(star.by, rXZ) * 0.65;
+        }
+        state.targetZoom = 1.32;
+        showStarDetail(star);
+      }
+
+      function mountGalaxyCanvas(container, rawNodes, rawEdges, roleName) {
+        stopGalaxyLoop();
+        container.innerHTML = '';
+        const canvas = document.createElement('canvas');
+        canvas.style.cssText = 'width:100%;height:100%;display:block;cursor:grab;';
+        container.appendChild(canvas);
+        const ctx = canvas.getContext('2d');
+
+        const slider = document.getElementById('graph-spacing');
+        const initSpread = slider ? parseInt(slider.value, 10) || 200 : 200;
+
+        const stars = distribute3D(rawNodes, initSpread);
+        const bgStars = createBgStars(260);
+
+        state = {
+          canvas, ctx, stars, rawNodes, edges: rawEdges, bgStars,
+          spread: initSpread,
+          rotX: 0.22, rotY: 0,
+          targetRotX: null, targetRotY: null,
+          velX: 0, velY: 0.0022,
+          zoom: 1.0, targetZoom: null,
+          selectedId: null,
+          projected: [],
+          dragging: false,
+          moved: false,
+          lastX: 0, lastY: 0,
+          pinchDist: 0
+        };
+
+        function resize() {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const w = container.clientWidth || window.innerWidth;
+          const h = container.clientHeight || window.innerHeight;
+          canvas.width = Math.floor(w * dpr);
+          canvas.height = Math.floor(h * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        resize();
+        window.addEventListener('resize', resize);
+
+        if (slider) {
+          slider.oninput = function () {
+            if (!state) return;
+            const v = parseInt(this.value, 10) || 200;
+            state.spread = v;
+            const prevSel = state.selectedId;
+            state.stars = distribute3D(state.rawNodes, v);
+            state.selectedId = prevSel;
+          };
+        }
+
+        // 鼠标与触屏交互（单指旋转 + 双指捏合缩放 + 点击选中星体）
+        function getPointerPos(e) {
+          const rect = canvas.getBoundingClientRect();
+          const pt = e.touches ? e.touches[0] : e;
+          return { x: pt.clientX - rect.left, y: pt.clientY - rect.top };
+        }
+
+        function handleHitTest(px, py) {
+          if (!state) return;
+          let best = null, bestDist = 30;
+          // 从前到后找最近的星体
+          for (let i = state.projected.length - 1; i >= 0; i--) {
+            const p = state.projected[i];
+            const d = Math.hypot(p.sx - px, p.sy - py);
+            if (d < Math.max(bestDist, p.r * 2.2)) {
+              bestDist = d;
+              best = p.star;
+            }
+          }
+          if (best) focusStar(best);
+          else closeGalaxyDetail();
+        }
+
+        canvas.addEventListener('pointerdown', (e) => {
+          if (e.pointerType === 'touch') return;
+          state.dragging = true;
+          state.moved = false;
+          state.targetRotX = null; state.targetRotY = null; state.targetZoom = null;
+          state.lastX = e.clientX; state.lastY = e.clientY;
+        });
+        window.addEventListener('pointermove', (e) => {
+          if (!state || !state.dragging || e.pointerType === 'touch') return;
+          const dx = e.clientX - state.lastX, dy = e.clientY - state.lastY;
+          if (Math.abs(dx) + Math.abs(dy) > 3) state.moved = true;
+          state.rotY += dx * 0.0065;
+          state.rotX = Math.max(-1.25, Math.min(1.25, state.rotX + dy * 0.0065));
+          state.velY = dx * 0.0018;
+          state.velX = dy * 0.0018;
+          state.lastX = e.clientX; state.lastY = e.clientY;
+        });
+        window.addEventListener('pointerup', (e) => {
+          if (!state || !state.dragging || e.pointerType === 'touch') return;
+          state.dragging = false;
+          if (!state.moved) {
+            const rect = canvas.getBoundingClientRect();
+            handleHitTest(e.clientX - rect.left, e.clientY - rect.top);
+          }
+        });
+        canvas.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          state.targetZoom = null;
+          state.zoom = Math.max(0.55, Math.min(2.2, state.zoom - e.deltaY * 0.001));
+        }, { passive: false });
+
+        // iPhone 触屏：单指旋转 + 双指缩放
+        canvas.addEventListener('touchstart', (e) => {
+          state.targetRotX = null; state.targetRotY = null; state.targetZoom = null;
+          if (e.touches.length === 1) {
+            state.dragging = true;
+            state.moved = false;
+            state.lastX = e.touches[0].clientX;
+            state.lastY = e.touches[0].clientY;
+          } else if (e.touches.length === 2) {
+            state.dragging = false;
+            state.moved = true;
+            state.pinchDist = Math.hypot(
+              e.touches[0].clientX - e.touches[1].clientX,
+              e.touches[0].clientY - e.touches[1].clientY
+            );
+          }
+        }, { passive: true });
+
+        canvas.addEventListener('touchmove', (e) => {
+          if (e.touches.length === 1 && state.dragging) {
+            const dx = e.touches[0].clientX - state.lastX;
+            const dy = e.touches[0].clientY - state.lastY;
+            if (Math.abs(dx) + Math.abs(dy) > 4) state.moved = true;
+            state.rotY += dx * 0.0075;
+            state.rotX = Math.max(-1.25, Math.min(1.25, state.rotX + dy * 0.0075));
+            state.velY = dx * 0.002;
+            state.velX = dy * 0.002;
+            state.lastX = e.touches[0].clientX;
+            state.lastY = e.touches[0].clientY;
+          } else if (e.touches.length === 2 && state.pinchDist > 0) {
+            const d = Math.hypot(
+              e.touches[0].clientX - e.touches[1].clientX,
+              e.touches[0].clientY - e.touches[1].clientY
+            );
+            state.zoom = Math.max(0.55, Math.min(2.2, state.zoom * (d / state.pinchDist)));
+            state.pinchDist = d;
+          }
+        }, { passive: true });
+
+        canvas.addEventListener('touchend', (e) => {
+          if (e.touches.length === 0) {
+            if (state.dragging && !state.moved && e.changedTouches[0]) {
+              const rect = canvas.getBoundingClientRect();
+              handleHitTest(e.changedTouches[0].clientX - rect.left, e.changedTouches[0].clientY - rect.top);
+            }
+            state.dragging = false;
+            state.pinchDist = 0;
+          }
+        }, { passive: true });
+
+        // 渲染循环
+        function tick(now) {
+          const scr = document.getElementById('secret-screen-graph');
+          if (!scr || scr.style.display === 'none') {
+            rafId = requestAnimationFrame(tick);
+            return;
+          }
+          const w = container.clientWidth || window.innerWidth;
+          const h = container.clientHeight || window.innerHeight;
+          const cx = w / 2, cy = h / 2;
+          const t = now * 0.001;
+
+          // 相机平滑缓动或惯性自转
+          if (state.targetRotY !== null) {
+            state.rotY += (state.targetRotY - state.rotY) * 0.08;
+            state.rotX += (state.targetRotX - state.rotX) * 0.08;
+            if (state.targetZoom !== null) state.zoom += (state.targetZoom - state.zoom) * 0.08;
+            if (Math.abs(state.targetRotY - state.rotY) < 0.005) {
+              state.targetRotY = null; state.targetRotX = null; state.targetZoom = null;
+            }
+          } else if (!state.dragging) {
+            state.rotY += state.velY;
+            state.rotX = Math.max(-1.25, Math.min(1.25, state.rotX + state.velX));
+            state.velY = state.velY * 0.94 + (state.selectedId ? 0 : 0.0022) * 0.06;
+            state.velX *= 0.92;
+          }
+
+          // 深空星云背景
+          const bg = ctx.createRadialGradient(cx, cy * 0.88, 10, cx, cy, Math.max(w, h) * 0.78);
+          bg.addColorStop(0, '#0f172a');
+          bg.addColorStop(0.45, '#070b18');
+          bg.addColorStop(1, '#02040a');
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, w, h);
+
+          // 柔和星云光晕
+          const neb1 = ctx.createRadialGradient(cx - w * 0.18, cy - h * 0.12, 0, cx - w * 0.18, cy - h * 0.12, w * 0.55);
+          neb1.addColorStop(0, 'rgba(99,102,241,0.14)');
+          neb1.addColorStop(1, 'rgba(99,102,241,0)');
+          ctx.fillStyle = neb1;
+          ctx.fillRect(0, 0, w, h);
+
+          const neb2 = ctx.createRadialGradient(cx + w * 0.22, cy + h * 0.15, 0, cx + w * 0.22, cy + h * 0.15, w * 0.5);
+          neb2.addColorStop(0, 'rgba(236,72,153,0.11)');
+          neb2.addColorStop(1, 'rgba(236,72,153,0)');
+          ctx.fillStyle = neb2;
+          ctx.fillRect(0, 0, w, h);
+
+          // 背景微星点
+          for (let i = 0; i < state.bgStars.length; i++) {
+            const bs = state.bgStars[i];
+            const p = projectPoint(bs.x, bs.y, bs.z, state.rotX * 0.6, state.rotY * 0.6, 1, cx, cy);
+            if (!p || p.sx < -10 || p.sx > w + 10 || p.sy < -10 || p.sy > h + 10) continue;
+            const twinkle = 0.55 + 0.45 * Math.sin(t * 2.1 + bs.tw);
+            ctx.fillStyle = `rgba(226,232,240,${(bs.a * twinkle).toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(p.sx, p.sy, bs.s, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // 投影全部记忆星体
+          const projMap = new Map();
+          const projList = [];
+          for (let i = 0; i < state.stars.length; i++) {
+            const s = state.stars[i];
+            const bob = Math.sin(t * 1.4 + s.phase) * 3.5;
+            const p = projectPoint(s.bx, s.by + bob, s.bz, state.rotX, state.rotY, state.zoom, cx, cy);
+            if (!p) continue;
+            const r = Math.max(2.5, s.radius * p.scale);
+            const item = { star: s, sx: p.sx, sy: p.sy, scale: p.scale, depth: p.depth, r };
+            projMap.set(s.id, item);
+            projList.push(item);
+          }
+
+          // 找出与选中星体直接相连的集合
+          const linkedSet = new Set();
+          if (state.selectedId) {
+            linkedSet.add(state.selectedId);
+            state.edges.forEach(e => {
+              if (e.from === state.selectedId) linkedSet.add(e.to);
+              if (e.to === state.selectedId) linkedSet.add(e.from);
+            });
+          }
+
+          // 绘制星座光丝连线
+          for (let i = 0; i < state.edges.length; i++) {
+            const e = state.edges[i];
+            const a = projMap.get(e.from), b = projMap.get(e.to);
+            if (!a || !b) continue;
+            const isHighlighted = state.selectedId && (e.from === state.selectedId || e.to === state.selectedId);
+            const alpha = state.selectedId ? (isHighlighted ? 0.72 : 0.06) : 0.22;
+            ctx.strokeStyle = isHighlighted ? `rgba(165,180,252,${alpha})` : `rgba(148,163,184,${alpha})`;
+            ctx.lineWidth = isHighlighted ? 1.5 : 0.8;
+            ctx.beginPath();
+            ctx.moveTo(a.sx, a.sy);
+            ctx.lineTo(b.sx, b.sy);
+            ctx.stroke();
+          }
+
+          // 按深度由远及近排序绘制星体与文字
+          projList.sort((a, b) => b.depth - a.depth);
+          state.projected = projList;
+
+          for (let i = 0; i < projList.length; i++) {
+            const p = projList[i];
+            const s = p.star;
+            const st = GROUP_STYLE[s.group] || GROUP_STYLE.event;
+            const isSel = state.selectedId === s.id;
+            const isDim = state.selectedId && !linkedSet.has(s.id);
+            const depthAlpha = Math.max(0.28, Math.min(1, 1.35 - p.depth / 850));
+            const alpha = isDim ? depthAlpha * 0.22 : depthAlpha;
+
+            // 外层星晕
+            const haloR = p.r * (isSel ? 4.2 : 2.9);
+            const g = ctx.createRadialGradient(p.sx, p.sy, 0, p.sx, p.sy, haloR);
+            g.addColorStop(0, st.glow);
+            g.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(p.sx, p.sy, haloR, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 编年史或核心加星环
+            if (s.group === 'chronicle' || s.group === 'core' || isSel) {
+              ctx.strokeStyle = st.color;
+              ctx.lineWidth = isSel ? 1.4 : 0.9;
+              ctx.beginPath();
+              ctx.ellipse(p.sx, p.sy, p.r * 1.9, p.r * 0.75, -0.3, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+
+            // 星核亮点
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(p.sx, p.sy, p.r * 0.52, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = st.color;
+            ctx.globalAlpha = alpha * 0.85;
+            ctx.beginPath();
+            ctx.arc(p.sx, p.sy, p.r, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 标签：近景和选中星体清晰显示，远景淡出避免杂乱
+            if (isSel || p.scale > 0.72 || s.group === 'core' || s.group === 'chronicle') {
+              const fontSize = Math.round(Math.max(10, Math.min(14, 11.5 * p.scale)));
+              ctx.font = `${isSel || s.group === 'core' ? '600' : '400'} ${fontSize}px -apple-system, "PingFang SC", sans-serif`;
+              ctx.textAlign = 'center';
+              ctx.fillStyle = isSel ? '#ffffff' : 'rgba(241,245,249,0.92)';
+              ctx.globalAlpha = isDim ? 0.18 : Math.min(1, alpha * 1.1);
+              ctx.fillText(s.label, p.sx, p.sy + p.r + fontSize + 3);
+            }
+            ctx.restore();
+          }
+
+          rafId = requestAnimationFrame(tick);
+        }
+
+        rafId = requestAnimationFrame(tick);
+      }
+
+      // 覆盖原 2D renderMemoryGraph：自动融合「AI提取记忆」+「编年史大事记」直接渲染 3D 星河
+      window.renderMemoryGraph = async function () {
+        const loadingEl = document.getElementById('graph-loading');
+        const emptyEl = document.getElementById('graph-empty');
+        const container = document.getElementById('memory-graph-network');
+        if (!container) return;
+        closeGalaxyDetail();
+        try {
+          if (loadingEl) loadingEl.style.display = 'flex';
+          if (emptyEl) emptyEl.style.display = 'none';
+
+          const role = (typeof getCurrentRole === 'function' ? getCurrentRole() : { id: 'default', name: '乐' }) || { id: 'default', name: '乐' };
+          const roleId = role.id || 'default';
+
+          // 1. 读取编年史大事记
+          let chronicles = [];
+          try {
+            const rawC = localStorage.getItem('VF_CHRONICLE_' + roleId);
+            chronicles = rawC ? JSON.parse(rawC) : [];
+          } catch (e) {}
+
+          // 2. 读取已有记忆图谱缓存，并在聊天有新进展时提取新记忆
+          let existing = { nodes: [], edges: [] };
+          try {
+            if (typeof getSecretData === 'function') {
+              const cached = await getSecretData(roleId, 'graph');
+              if (cached && cached.nodes) existing = cached;
+            }
+          } catch (e) {}
+
+          const histArr = (typeof chatHistory !== 'undefined' && Array.isArray(chatHistory)) ? chatHistory : [];
+          const historyText = histArr.slice(-80).map(m => (m.role === 'user' ? '我' : role.name) + ': ' + (m.content || '').slice(0, 200)).join('\n');
+          const snap = typeof secretChatSnap === 'function' ? secretChatSnap() : String(histArr.length);
+          const needRefresh = historyText.length >= 30 && (!existing.chatSnap || existing.chatSnap !== snap);
+
+          if (needRefresh) {
+            try {
+              const llmUrl = localStorage.getItem('LLM_URL') || 'https://api.deepseek.com';
+              const llmKey = localStorage.getItem('LLM_KEY') || '';
+              const llmModel = localStorage.getItem('LLM_MODEL') || 'deepseek-chat';
+              if (llmKey) {
+                const existingLabels = existing.nodes.map(n => n.label).join('、');
+                const sysPrompt = existing.nodes.length > 0
+                  ? '你是记忆提取器。从聊天记录中提取新的重要记忆节点和关系，输出纯JSON。已有这些记忆，不要重复提取：' + existingLabels + '。格式：{"nodes":[{"id":"新id","label":"简短记忆标题","group":"event|person|place|feeling","desc":"一句话回忆"}],"edges":[{"from":"已有id或新id","to":"已有id或新id","label":"关系"}]}。新节点4-8个，id用"n"+数字，label 4-10字，只输出JSON。'
+                  : '你是记忆提取器。从聊天记录中提取重要记忆节点和关系，输出纯JSON。格式：{"nodes":[{"id":"1","label":"简短记忆标题","group":"event|person|place|feeling","desc":"一句话回忆"}],"edges":[{"from":"1","to":"2","label":"关系"}]}。节点10-18个，关系12-24条，label 4-10字，只输出JSON。';
+                const res = await fetch('/api/chat', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + llmKey },
+                  body: JSON.stringify({
+                    baseUrl: llmUrl, model: llmModel, stream: false,
+                    messages: [{ role: 'system', content: sysPrompt }, { role: 'user', content: '从以下聊天记录提取记忆：\n' + historyText }]
+                  })
+                });
+                const data = await res.json();
+                const text = data.choices?.[0]?.message?.content?.trim() || '';
+                const m = text.match(/\{[\s\S]*\}/);
+                if (m) {
+                  const fresh = JSON.parse(m[0]);
+                  const existingSet = new Set(existing.nodes.map(n => n.label));
+                  const idMap = {};
+                  (fresh.nodes || []).forEach(n => {
+                    if (!n || !n.label || existingSet.has(n.label)) return;
+                    const newId = 'g' + Date.now() + '_' + n.id;
+                    idMap[n.id] = newId;
+                    existing.nodes.push({ ...n, id: newId });
+                    existingSet.add(n.label);
+                  });
+                  (fresh.edges || []).forEach(e => {
+                    if (!e) return;
+                    existing.edges.push({ from: idMap[e.from] || e.from, to: idMap[e.to] || e.to, label: e.label || '' });
+                  });
+                  existing.chatSnap = snap;
+                  if (typeof saveSecretData === 'function') await saveSecretData(roleId, 'graph', existing);
+                }
+              }
+            } catch (e) { console.warn('[3D星河] 提取记忆异常:', e); }
+          }
+
+          if (loadingEl) loadingEl.style.display = 'none';
+
+          // 合并核心恒星 + 编年史超新星 + 聊天记忆星体
+          const allNodes = [];
+          const allEdges = [];
+          const coreId = '__core__';
+
+          if (existing.nodes.length === 0 && chronicles.length === 0) {
+            if (emptyEl) emptyEl.style.display = 'flex';
+            return;
+          }
+
+          allNodes.push({
+            id: coreId,
+            label: `我与${role.name}`,
+            group: 'core',
+            desc: `共收录 ${existing.nodes.length} 颗记忆星辰与 ${chronicles.length} 条编年史大事记。`
+          });
+
+          chronicles.forEach((c, idx) => {
+            const cid = 'ch_' + idx;
+            allNodes.push({ id: cid, label: c.title, group: 'chronicle', tag: c.tag, date: c.date, desc: c.desc });
+            allEdges.push({ from: coreId, to: cid, label: c.tag || '大事记' });
+          });
+
+          existing.nodes.forEach((n, idx) => {
+            allNodes.push(n);
+            // 前 5 个节点或孤立节点连向核心，构成星座感
+            const hasEdge = existing.edges.some(e => e.from === n.id || e.to === n.id);
+            if (!hasEdge || idx < 4) {
+              allEdges.push({ from: coreId, to: n.id, label: '' });
+            }
+          });
+          existing.edges.forEach(e => allEdges.push(e));
+
+          mountGalaxyCanvas(container, allNodes, allEdges, role.name);
+        } catch (err) {
+          console.error('[3D星河] 渲染错误:', err);
+          if (loadingEl) loadingEl.style.display = 'none';
+          if (emptyEl) emptyEl.style.display = 'flex';
+        }
+      };
     })();
     </script>
 </body>
