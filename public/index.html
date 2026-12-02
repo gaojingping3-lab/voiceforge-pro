@@ -2020,7 +2020,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 <button class="orb-mood-dot" data-mood="nebula" onclick="setVoiceOrbMood('nebula')" title="深空紫" style="background:linear-gradient(135deg,#a855f7,#3b82f6);"></button>
                 <button class="orb-mood-dot" data-mood="dawn" onclick="setVoiceOrbMood('dawn')" title="晨曦金" style="background:linear-gradient(135deg,#fbbf24,#f97316);"></button>
             </div>
-            <div id="call-hint" class="text-xs mt-3" style="color:rgba(255,255,255,0.42);">轻触屏幕可随时打断 AI 说话</div>
+            <div class="flex items-center gap-2 mt-3" onclick="event.stopPropagation()">
+                <button id="call-manual-send-btn" class="hidden text-xs px-3.5 py-1.5 rounded-full font-medium" style="background:rgba(56,189,248,0.22);border:0.5px solid rgba(125,211,252,0.45);color:#e0f2fe;cursor:pointer;" onclick="flushCallInterimNow()">
+                    <i class="fa-solid fa-paper-plane mr-1"></i>说完立刻发
+                </button>
+                <button class="text-xs px-3 py-1.5 rounded-full" style="background:rgba(255,255,255,0.10);border:0.5px solid rgba(255,255,255,0.16);color:rgba(255,255,255,0.75);cursor:pointer;" onclick="restartCallListenNow()">
+                    <i class="fa-solid fa-microphone mr-1"></i>点此收音
+                </button>
+            </div>
+            <div id="call-hint" class="text-xs mt-2.5" style="color:rgba(255,255,255,0.42);">说完停顿 1.5 秒自动回复 · 轻触光球可打断</div>
         </div>
 
         <!-- 底部：挂断按钮 -->
@@ -3707,7 +3715,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
           }
           const dt = (now - t0) * 0.001;
-          const isSpeaking = overlay.classList.contains('ai-speaking');
+          const isSpeaking = overlay.classList.contains('speaking') || overlay.classList.contains('ai-speaking');
           const isListening = overlay.classList.contains('listening');
           const targetEnergy = isSpeaking
             ? (0.65 + 0.30 * Math.sin(dt * 9.5) * Math.cos(dt * 4.3))
@@ -3955,6 +3963,150 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         return rawFetch(resource, init);
       };
+    })();
+    </script>
+
+    <script>
+    // =========================================================================
+    // iOS Safari 语音通话修复补丁：
+    // 1. 解决 iOS webkitSpeechRecognition 只吐 interim 不触发 isFinal 导致永远卡在“正在倾听”的问题
+    // 2. 增加 1.5 秒静音自动提交 + onend 兜底提交 + 手动“说完立刻发”按钮
+    // 3. 首次点击电话按钮时同步启动收音（满足 iOS Safari 用户手势策略），并显示真实错误状态
+    // =========================================================================
+    (function () {
+      let pendingInterim = '';
+      let silenceTimer = null;
+
+      function clearSilenceTimer() {
+        if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }
+      }
+
+      function updateManualBtn(text) {
+        const btn = document.getElementById('call-manual-send-btn');
+        if (!btn) return;
+        if (text && text.trim()) btn.classList.remove('hidden');
+        else btn.classList.add('hidden');
+      }
+
+      function commitCallSpeech(text) {
+        clearSilenceTimer();
+        const clean = (text || '').trim();
+        pendingInterim = '';
+        updateManualBtn('');
+        if (!clean || !isCallMode || callSending) return;
+        try { if (callRecognition) callRecognition.stop(); } catch (e) {}
+        updateCallStatus('你说：' + clean, 'thinking');
+        sendCallMessage(clean);
+      }
+
+      window.flushCallInterimNow = function () {
+        if (pendingInterim.trim()) commitCallSpeech(pendingInterim);
+      };
+
+      window.restartCallListenNow = function () {
+        if (!isCallMode) return;
+        clearSilenceTimer();
+        pendingInterim = '';
+        updateManualBtn('');
+        isCallAISpeaking = false;
+        callSending = false;
+        isCallListening = false;
+        try { if (callRecognition) callRecognition.abort(); } catch (e) {}
+        updateCallStatus('正在倾听，请说话...', 'listening');
+        setTimeout(() => {
+          try { if (callRecognition && isCallMode) callRecognition.start(); } catch (e) {}
+        }, 120);
+      };
+
+      // 覆盖 initCallRecognition：修复 iOS Safari 不触发 isFinal & 静音自动发送
+      window.initCallRecognition = function () {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) return false;
+
+        callRecognition = new SpeechRecognition();
+        callRecognition.lang = 'zh-CN';
+        callRecognition.interimResults = true;
+        callRecognition.continuous = false;
+        callRecognition.maxAlternatives = 1;
+
+        callRecognition.onstart = () => {
+          isCallListening = true;
+          pendingInterim = '';
+          updateManualBtn('');
+          updateCallStatus('正在倾听，请说话...', 'listening');
+        };
+
+        callRecognition.onresult = (event) => {
+          let interim = '';
+          let finalText = '';
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const t = event.results[i][0].transcript;
+            if (event.results[i].isFinal) finalText += t;
+            else interim += t;
+          }
+          if (finalText.trim()) {
+            commitCallSpeech(finalText);
+            return;
+          }
+          if (interim.trim()) {
+            pendingInterim = interim.trim();
+            updateManualBtn(pendingInterim);
+            updateCallStatus('听到：' + pendingInterim, 'listening');
+            // 停顿 1.5 秒不再有新字，自动发送（解决 iOS 一直不给 isFinal）
+            clearSilenceTimer();
+            silenceTimer = setTimeout(() => {
+              if (pendingInterim.trim() && isCallMode && !callSending && !isCallAISpeaking) {
+                commitCallSpeech(pendingInterim);
+              }
+            }, 1500);
+          }
+        };
+
+        callRecognition.onend = () => {
+          isCallListening = false;
+          // iOS 结束收音时如果还攒着 interim 没发，直接兜底发送！
+          if (pendingInterim.trim() && isCallMode && !callSending && !isCallAISpeaking) {
+            commitCallSpeech(pendingInterim);
+            return;
+          }
+          if (isCallMode && !isCallAISpeaking && !callSending) {
+            setTimeout(() => {
+              if (isCallMode && !isCallAISpeaking && !callSending) startCallListening();
+            }, 260);
+          }
+        };
+
+        callRecognition.onerror = (event) => {
+          console.warn('[语音通话] 识别错误:', event.error);
+          isCallListening = false;
+          if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+            updateCallStatus('未允许麦克风或语音听写（请在 iOS 设置中开启听写）', 'error');
+            return;
+          }
+          if (event.error === 'no-speech') {
+            updateCallStatus('没听到声音，点下方「点此收音」或直接说话', 'listening');
+            setTimeout(() => { if (isCallMode && !isCallAISpeaking && !callSending) startCallListening(); }, 350);
+            return;
+          }
+          if (event.error !== 'aborted') {
+            updateCallStatus('收音中断（' + event.error + '），点「点此收音」重试', 'listening');
+          }
+        };
+
+        return true;
+      };
+
+      // 包装 toggleVoiceCallMode：在用户点击手势内同步启动收音，避免被 iOS 拦截
+      if (typeof window.toggleVoiceCallMode === 'function') {
+        const origToggle = window.toggleVoiceCallMode;
+        window.toggleVoiceCallMode = function () {
+          const wasInCall = isCallMode;
+          origToggle.apply(this, arguments);
+          if (!wasInCall && isCallMode && callRecognition && !isCallListening) {
+            try { callRecognition.start(); } catch (e) {}
+          }
+        };
+      }
     })();
     </script>
 </body>
