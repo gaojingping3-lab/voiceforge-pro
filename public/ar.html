@@ -167,10 +167,10 @@
 <script type="importmap">
 {
   "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/",
-    "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.2.0/lib/three-vrm.module.min.js",
-    "@pixiv/three-vrm-animation": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm-animation@3.2.0/lib/three-vrm-animation.module.min.js"
+    "three": "https://cdn.jsdelivr.net/npm/three@0.176.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.176.0/examples/jsm/",
+    "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.5.4/lib/three-vrm.module.min.js",
+    "@pixiv/three-vrm-animation": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm-animation@3.5.4/lib/three-vrm-animation.module.min.js"
   }
 }
 </script>
@@ -369,22 +369,79 @@ function setLoading(show, msg) {
 }
 
 const gltfLoader = new GLTFLoader();
+gltfLoader.crossOrigin = 'anonymous';
 gltfLoader.register((parser) => new VRMLoaderPlugin(parser));
 gltfLoader.register((parser) => new VRMAnimationLoaderPlugin(parser));
 
-const VRMA_BASE = 'https://cdn.jsdelivr.net/gh/tk256ailab/vrm-viewer@main/VRMA/';
+const VRMA_MIRRORS = [
+  'https://fastly.jsdelivr.net/gh/tk256ailab/vrm-viewer@main/VRMA/',
+  'https://gcore.jsdelivr.net/gh/tk256ailab/vrm-viewer@main/VRMA/',
+  'https://cdn.jsdelivr.net/gh/tk256ailab/vrm-viewer@main/VRMA/',
+  'https://raw.githubusercontent.com/tk256ailab/vrm-viewer/main/VRMA/'
+];
 const vrmaCache = new Map();
 let mixer = null;
 let activeAction = null;
 let currentVrmaName = 'Relax';
 
+async function getCachedVrmaBuf(key) {
+  try {
+    const db = await openVrmDB();
+    return await new Promise((res) => {
+      const req = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).get('vrma_' + key);
+      req.onsuccess = () => res(req.result || null);
+      req.onerror = () => res(null);
+    });
+  } catch (e) { return null; }
+}
+async function putCachedVrmaBuf(key, buf) {
+  try {
+    const db = await openVrmDB();
+    await new Promise((res) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).put(buf, 'vrma_' + key);
+      tx.oncomplete = () => res();
+      tx.onerror = () => res();
+    });
+  } catch (e) {}
+}
+
+async function fetchVrmaBuffer(nameOrUrl) {
+  if (nameOrUrl.startsWith('blob:') || nameOrUrl.startsWith('http')) {
+    const r = await fetch(nameOrUrl);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.arrayBuffer();
+  }
+  const cached = await getCachedVrmaBuf(nameOrUrl);
+  if (cached) return cached;
+
+  let lastErr = null;
+  for (const base of VRMA_MIRRORS) {
+    try {
+      const ctrl = new AbortController();
+      const tid = setTimeout(() => ctrl.abort(), 12000);
+      const r = await fetch(base + nameOrUrl + '.vrma', { mode: 'cors', signal: ctrl.signal });
+      clearTimeout(tid);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const buf = await r.arrayBuffer();
+      if (buf && buf.byteLength > 100) {
+        putCachedVrmaBuf(nameOrUrl, buf);
+        return buf;
+      }
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error('所有镜像节点均超时');
+}
+
 async function loadVrmaAsset(nameOrUrl) {
-  const url = nameOrUrl.startsWith('http') || nameOrUrl.startsWith('blob:') ? nameOrUrl : (VRMA_BASE + nameOrUrl + '.vrma');
-  if (vrmaCache.has(url)) return vrmaCache.get(url);
-  const gltf = await gltfLoader.loadAsync(url);
+  if (vrmaCache.has(nameOrUrl)) return vrmaCache.get(nameOrUrl);
+  const buf = await fetchVrmaBuffer(nameOrUrl);
+  const gltf = await gltfLoader.parseAsync(buf, '');
   const vrmAnim = gltf.userData.vrmAnimations && gltf.userData.vrmAnimations[0];
-  if (!vrmAnim) throw new Error('无效的 VRMA 动作文件');
-  vrmaCache.set(url, vrmAnim);
+  if (!vrmAnim) throw new Error('未能解析 VRMA 动画轨道');
+  vrmaCache.set(nameOrUrl, vrmAnim);
   return vrmAnim;
 }
 
@@ -409,7 +466,7 @@ async function playVrma(nameOrUrl, labelName) {
     activeAction = nextAction;
   } catch (e) {
     console.warn('[VRMA] 动作加载失败:', e);
-    showBubble('动作加载失败，请检查网络', 2200);
+    showBubble('动作加载失败：' + (e && e.message ? e.message : e), 3500);
   }
 }
 
