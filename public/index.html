@@ -2375,6 +2375,9 @@ document.addEventListener('DOMContentLoaded', () => {
       .orb-mood-dot{width:16px;height:16px;border-radius:50%;border:2px solid transparent;cursor:pointer;opacity:0.6;transition:transform .2s ease,opacity .2s ease,border-color .2s ease;}
       .orb-mood-dot.active{opacity:1;transform:scale(1.2);border-color:#fff;}
       .rel-card{background:var(--ios-surface-2,#f2f2f7);border:0.5px solid var(--ios-border,#e5e5ea);border-radius:12px;padding:10px 12px;}
+      #autoplay-btn{width:auto !important;padding:0 9px !important;gap:4px;font-size:12px !important;transition:all .18s ease;}
+      #autoplay-btn.autoplay-on{background:var(--ios-accent,#007aff) !important;color:#ffffff !important;box-shadow:0 2px 8px var(--ios-accent-soft,rgba(0,122,255,.25));}
+      #autoplay-btn.autoplay-off{background:var(--ios-surface-2,#f2f2f7) !important;color:var(--ios-text-3,#8e8e93) !important;border:0.5px solid var(--ios-border,rgba(60,60,67,.12)) !important;}
       .s-pill-btn{border:0.5px solid rgba(255,255,255,0.22);background:rgba(255,255,255,0.12);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:rgba(255,255,255,0.9);border-radius:9999px;padding:3px 10px;font-size:11px;cursor:pointer;}
       .s-pill-btn:active{background:rgba(255,255,255,0.24);}
       .s-note-item{background:#fff;border-radius:10px;padding:13px 15px;margin-bottom:9px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.04);}
@@ -4191,6 +4194,44 @@ document.addEventListener('DOMContentLoaded', () => {
 
       document.addEventListener('DOMContentLoaded', () => setTimeout(syncSingleVoiceBar, 120));
       setTimeout(syncSingleVoiceBar, 150);
+    })();
+    </script>
+
+    <script>
+    // =========================================================================
+    // 修复：自动朗读扬声器按钮开/关状态一眼分明（蓝底音量图标「朗读」 vs 灰底静音斜杠「静音」）
+    // =========================================================================
+    (function () {
+      function renderAutoPlayState() {
+        const btn = document.getElementById('autoplay-btn');
+        if (!btn) return;
+        const isOn = (typeof autoPlayTTS !== 'undefined')
+          ? !!autoPlayTTS
+          : (localStorage.getItem('AUTOPLAY_TTS') === 'true');
+        btn.classList.remove('autoplay-on', 'autoplay-off', 'text-primary', 'bg-primary/10');
+        if (isOn) {
+          btn.classList.add('autoplay-on');
+          btn.innerHTML = '<i class="fa-solid fa-volume-high"></i><span style="font-size:11px;font-weight:600;">朗读</span>';
+          btn.title = '自动朗读：已开启（点击关闭）';
+        } else {
+          btn.classList.add('autoplay-off');
+          btn.innerHTML = '<i class="fa-solid fa-volume-xmark"></i><span style="font-size:11px;">静音</span>';
+          btn.title = '自动朗读：已关闭（点击开启）';
+        }
+      }
+
+      if (typeof window.updateAutoPlayBtn === 'function') {
+        const origUpdate = window.updateAutoPlayBtn;
+        window.updateAutoPlayBtn = function () {
+          origUpdate.apply(this, arguments);
+          renderAutoPlayState();
+        };
+      } else {
+        window.updateAutoPlayBtn = renderAutoPlayState;
+      }
+
+      document.addEventListener('DOMContentLoaded', () => setTimeout(renderAutoPlayState, 80));
+      setTimeout(renderAutoPlayState, 120);
     })();
     </script>
 </body>
