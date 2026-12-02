@@ -214,7 +214,7 @@
       <button class="expr-chip active" data-pose="idle">自然站立</button>
       <button class="expr-chip" data-pose="wave">挥手打招呼</button>
       <button class="expr-chip" data-pose="hips">傲娇叉腰</button>
-      <button class="expr-chip" data-pose="think">托腮思考</button>
+      <button class="expr-chip" data-pose="think">歪头思考</button>
       <button class="expr-chip" data-pose="shy">害羞背手</button>
       <button class="expr-chip" data-pose="dance">轻快摇摆</button>
     </div>
@@ -512,10 +512,13 @@ function animate() {
       sp = [-0.03, 0, sway * 0.025];
       hd = [-0.05, Math.sin(t * 0.8) * 0.07, -0.06];
     } else if (currentPose === 'think') {
-      // 俏皮思考（右手轻举在右脸颊外侧，完全不遮挡五官）
-      ra = [-0.54, 0.14, 1.12];
-      rf = [0, 2.0, -0.16];
-      hd = [0.05, -0.08, 0.12 + breath * 0.02];
+      // 自然歪头思考（不硬凑手贴脸，避免不同模型比例导致隔空举手）
+      la = [0.06, -0.06, -1.25 - breath * 0.02];
+      ra = [0.06,  0.06,  1.25 + breath * 0.02];
+      lf = [0, -0.26, 0];
+      rf = [0,  0.26, 0];
+      sp = [0.02, -0.06, 0.04 + sway * 0.015];
+      hd = [-0.08, 0.14, 0.22 + breath * 0.025];
     } else if (currentPose === 'shy') {
       // 害羞背手（双手完整留在后背衣物外侧，不插进衣服）
       la = [1.16, -0.48, -1.14];
@@ -543,6 +546,20 @@ function animate() {
     lerpBone(spine, 'spine', sp[0], sp[1], sp[2], k);
     lerpBone(chest, 'chest', ch[0], ch[1], ch[2], k);
     lerpBone(head,  'head',  hd[0], hd[1], hd[2], k);
+
+    // 自然微曲十指（告别僵硬木偶平手掌）
+    const curlL = currentPose === 'wave' ? -0.15 : -0.32;
+    const curlR = currentPose === 'wave' ?  0.15 :  0.32;
+    for (const f of ['Index', 'Middle', 'Ring', 'Little']) {
+      const lp = h?.getNormalizedBoneNode('left' + f + 'Proximal');
+      const li = h?.getNormalizedBoneNode('left' + f + 'Intermediate');
+      const rp = h?.getNormalizedBoneNode('right' + f + 'Proximal');
+      const ri = h?.getNormalizedBoneNode('right' + f + 'Intermediate');
+      if (lp) lp.rotation.z = curlL;
+      if (li) li.rotation.z = curlL * 0.85;
+      if (rp) rp.rotation.z = curlR;
+      if (ri) ri.rotation.z = curlR * 0.85;
+    }
 
     // 2. 自然随机眨眼
     const em = currentVrm.expressionManager;
