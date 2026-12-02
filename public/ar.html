@@ -169,7 +169,8 @@
   "imports": {
     "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
     "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/",
-    "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.2.0/lib/three-vrm.module.min.js"
+    "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.2.0/lib/three-vrm.module.min.js",
+    "@pixiv/three-vrm-animation": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm-animation@3.2.0/lib/three-vrm-animation.module.min.js"
   }
 }
 </script>
@@ -183,8 +184,8 @@
     <div style="display:flex;align-items:center;gap:6px;">
       <button class="pill-btn icon-only" id="btn-back" title="返回主站"><i class="fa-solid fa-chevron-left"></i></button>
       <label class="pill-btn" title="导入本地 .vrm 3D 角色模型">
-        <i class="fa-solid fa-cube"></i> <span>换模型</span>
-        <input type="file" id="vrm-file-input" accept=".vrm" hidden>
+        <i class="fa-solid fa-cube"></i> <span>换模型/动作</span>
+        <input type="file" id="vrm-file-input" accept=".vrm,.vrma" hidden>
       </label>
     </div>
     <div style="display:flex;align-items:center;gap:6px;">
@@ -211,12 +212,17 @@
   <!-- 底部表情与聊天输入栏 -->
   <footer class="bottom-dock">
     <div class="expr-row" id="pose-row">
-      <button class="expr-chip active" data-pose="idle">自然站立</button>
-      <button class="expr-chip" data-pose="wave">挥手打招呼</button>
-      <button class="expr-chip" data-pose="hips">傲娇叉腰</button>
-      <button class="expr-chip" data-pose="think">歪头思考</button>
-      <button class="expr-chip" data-pose="shy">害羞背手</button>
-      <button class="expr-chip" data-pose="dance">轻快摇摆</button>
+      <button class="expr-chip active" data-vrma="Relax">放松待机</button>
+      <button class="expr-chip" data-vrma="Goodbye">挥手</button>
+      <button class="expr-chip" data-vrma="Clapping">鼓掌</button>
+      <button class="expr-chip" data-vrma="Blush">害羞</button>
+      <button class="expr-chip" data-vrma="Thinking">思考</button>
+      <button class="expr-chip" data-vrma="Angry">生气</button>
+      <button class="expr-chip" data-vrma="Jump">跳跃</button>
+      <button class="expr-chip" data-vrma="LookAround">张望</button>
+      <button class="expr-chip" data-vrma="Surprised">惊讶</button>
+      <button class="expr-chip" data-vrma="Sad">委屈</button>
+      <button class="expr-chip" data-vrma="Sleepy">犯困</button>
     </div>
     <div class="expr-row" id="expr-row">
       <button class="expr-chip active" data-expr="neutral">自然</button>
@@ -245,6 +251,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
+import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-vrm-animation';
 
 const DEFAULT_VRM_URL = 'https://cdn.jsdelivr.net/gh/pixiv/three-vrm@dev/packages/three-vrm/examples/models/VRM1_Constraint_Twist_Sample.vrm';
 
@@ -363,6 +370,48 @@ function setLoading(show, msg) {
 
 const gltfLoader = new GLTFLoader();
 gltfLoader.register((parser) => new VRMLoaderPlugin(parser));
+gltfLoader.register((parser) => new VRMAnimationLoaderPlugin(parser));
+
+const VRMA_BASE = 'https://cdn.jsdelivr.net/gh/tk256ailab/vrm-viewer@main/VRMA/';
+const vrmaCache = new Map();
+let mixer = null;
+let activeAction = null;
+let currentVrmaName = 'Relax';
+
+async function loadVrmaAsset(nameOrUrl) {
+  const url = nameOrUrl.startsWith('http') || nameOrUrl.startsWith('blob:') ? nameOrUrl : (VRMA_BASE + nameOrUrl + '.vrma');
+  if (vrmaCache.has(url)) return vrmaCache.get(url);
+  const gltf = await gltfLoader.loadAsync(url);
+  const vrmAnim = gltf.userData.vrmAnimations && gltf.userData.vrmAnimations[0];
+  if (!vrmAnim) throw new Error('无效的 VRMA 动作文件');
+  vrmaCache.set(url, vrmAnim);
+  return vrmAnim;
+}
+
+async function playVrma(nameOrUrl, labelName) {
+  if (!currentVrm) return;
+  const tag = labelName || nameOrUrl;
+  currentVrmaName = tag;
+  document.querySelectorAll('.expr-chip[data-vrma]').forEach(b => {
+    b.classList.toggle('active', b.getAttribute('data-vrma') === tag);
+  });
+  try {
+    const vrmAnim = await loadVrmaAsset(nameOrUrl);
+    if (!mixer) mixer = new THREE.AnimationMixer(currentVrm.scene);
+    const clip = createVRMAnimationClip(vrmAnim, currentVrm);
+    const nextAction = mixer.clipAction(clip);
+    nextAction.reset();
+    nextAction.setLoop(THREE.LoopRepeat, Infinity);
+    nextAction.play();
+    if (activeAction && activeAction !== nextAction) {
+      activeAction.crossFadeTo(nextAction, 0.45, true);
+    }
+    activeAction = nextAction;
+  } catch (e) {
+    console.warn('[VRMA] 动作加载失败:', e);
+    showBubble('动作加载失败，请检查网络', 2200);
+  }
+}
 
 async function loadVrmFromUrl(url, label) {
   setLoading(true, label || '正在加载 3D VRM 模型...');
@@ -380,8 +429,8 @@ async function loadVrmFromUrl(url, label) {
       VRMUtils.deepDispose(currentVrm.scene);
     }
     currentVrm = vrm;
-    isVrm0 = (vrm.meta?.metaVersion === '0');
-    for (const key of Object.keys(boneSmooth)) delete boneSmooth[key];
+    mixer = new THREE.AnimationMixer(vrm.scene);
+    activeAction = null;
     scene.add(vrm.scene);
 
     // 绑定视线追踪目标
@@ -397,8 +446,9 @@ async function loadVrmFromUrl(url, label) {
       controls.update();
     }
 
+    await playVrma(currentVrmaName || 'Relax');
     setLoading(false);
-    showBubble('3D 形象已就绪，点右下角说话或单指旋转看看吧～', 3200);
+    showBubble('3D 形象与动捕动作已就绪，试着点下方动作或直接说话吧～', 3200);
   } catch (err) {
     console.error('[VRM] 加载失败:', err);
     setLoading(false);
@@ -446,29 +496,6 @@ const clock = new THREE.Clock();
 let nextBlinkAt = 2.6;
 let blinkTimer = 0;
 
-let currentPose = 'idle';
-let isVrm0 = false;
-const boneSmooth = {};
-function lerpBone(bone, key, tx, ty, tz, speed) {
-  if (!bone) return;
-  // VRM 0.x 与 VRM 1.0 绕 Y 轴相差 180°，X 和 Z 轴旋转方向正好相反，自动适配两代模型
-  const sgn = isVrm0 ? -1 : 1;
-  const ax = tx * sgn, ay = ty, az = tz * sgn;
-  if (!boneSmooth[key]) boneSmooth[key] = { x: bone.rotation.x, y: bone.rotation.y, z: bone.rotation.z };
-  const s = boneSmooth[key];
-  s.x += (ax - s.x) * speed;
-  s.y += (ay - s.y) * speed;
-  s.z += (az - s.z) * speed;
-  bone.rotation.set(s.x, s.y, s.z);
-}
-
-function setPose(name) {
-  currentPose = name || 'idle';
-  document.querySelectorAll('.expr-chip[data-pose]').forEach(b => {
-    b.classList.toggle('active', b.getAttribute('data-pose') === currentPose);
-  });
-}
-
 function setExpression(name) {
   currentExpr = name || 'neutral';
   document.querySelectorAll('.expr-chip[data-expr]').forEach(b => {
@@ -480,93 +507,10 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   const t = clock.elapsedTime;
-  const k = Math.min(1, dt * 6.5);
 
   if (currentVrm) {
-    const h = currentVrm.humanoid;
-    const lArm  = h?.getNormalizedBoneNode('leftUpperArm');
-    const rArm  = h?.getNormalizedBoneNode('rightUpperArm');
-    const lFore = h?.getNormalizedBoneNode('leftLowerArm');
-    const rFore = h?.getNormalizedBoneNode('rightLowerArm');
-    const spine = h?.getNormalizedBoneNode('spine');
-    const chest = h?.getNormalizedBoneNode('chest') || h?.getNormalizedBoneNode('upperChest');
-    const head  = h?.getNormalizedBoneNode('head');
-
-    const breath = Math.sin(t * 2.1);
-    const sway = Math.sin(t * 0.85);
-
-    // VRM 1.0 归一化骨骼坐标（已通过 3D 逆向运动学验算，左右对称：左臂 ry/rz 取反、rx 保持）
-    let la = [0, -0.05, -1.28 - breath * 0.025];
-    let ra = [0,  0.05,  1.28 + breath * 0.025];
-    let lf = [0, -0.18, 0];
-    let rf = [0,  0.18, 0];
-    let sp = [breath * 0.014, 0, sway * 0.018];
-    let ch = [breath * 0.022, 0, 0];
-    let hd = [0, Math.sin(t * 0.55) * 0.06, Math.cos(t * 0.7) * 0.03];
-
-    if (currentPose === 'wave') {
-      // 右手优雅举起在身前挥手打招呼，左手自然垂下
-      ra = [-0.80, 0.29, 0.07 + Math.sin(t * 5.2) * 0.08];
-      rf = [0, 1.73, -0.43 + Math.sin(t * 5.2) * 0.26];
-      hd = [-0.04, 0.08, 0.07 + Math.sin(t * 2.6) * 0.03];
-    } else if (currentPose === 'hips') {
-      // 傲娇叉腰（手腕落在 T 恤外侧腰线，完全不穿模）
-      la = [0.95, -0.53, -0.42];
-      ra = [0.95, 0.53, 0.42];
-      lf = [0, -1.49, -0.35];
-      rf = [0, 1.49, 0.35];
-      sp = [-0.03, 0, sway * 0.025];
-      hd = [-0.05, Math.sin(t * 0.8) * 0.07, -0.06];
-    } else if (currentPose === 'think') {
-      // 自然歪头思考（不硬凑手贴脸，避免不同模型比例导致隔空举手）
-      la = [0.06, -0.06, -1.25 - breath * 0.02];
-      ra = [0.06,  0.06,  1.25 + breath * 0.02];
-      lf = [0, -0.26, 0];
-      rf = [0,  0.26, 0];
-      sp = [0.02, -0.06, 0.04 + sway * 0.015];
-      hd = [-0.08, 0.14, 0.22 + breath * 0.025];
-    } else if (currentPose === 'shy') {
-      // 害羞背手（双手完整留在后背衣物外侧，不插进衣服）
-      la = [1.16, -0.48, -1.14];
-      ra = [1.16, 0.48, 1.14];
-      lf = [0, -1.43, -0.14];
-      rf = [0, 1.43, 0.14];
-      sp = [0.04, Math.sin(t * 1.4) * 0.06, Math.sin(t * 1.4) * 0.03];
-      hd = [0.08, -Math.sin(t * 1.4) * 0.06, 0.06];
-    } else if (currentPose === 'dance') {
-      // 轻快节奏摇摆（自然屈肘摆臂，不扭腕）
-      const beat = Math.sin(t * 3.8);
-      const beat2 = Math.cos(t * 3.8);
-      la = [0.08, -0.18 + beat * 0.18, -1.05 - beat2 * 0.12];
-      ra = [0.08,  0.18 + beat * 0.18,  1.05 + beat2 * 0.12];
-      lf = [0, -0.68 - beat * 0.25, 0];
-      rf = [0,  0.68 - beat * 0.25, 0];
-      sp = [0.02, beat * 0.09, beat2 * 0.055];
-      hd = [beat * 0.04, -beat * 0.08, beat2 * 0.07];
-    }
-
-    lerpBone(lArm,  'lArm',  la[0], la[1], la[2], k);
-    lerpBone(rArm,  'rArm',  ra[0], ra[1], ra[2], k);
-    lerpBone(lFore, 'lFore', lf[0], lf[1], lf[2], k);
-    lerpBone(rFore, 'rFore', rf[0], rf[1], rf[2], k);
-    lerpBone(spine, 'spine', sp[0], sp[1], sp[2], k);
-    lerpBone(chest, 'chest', ch[0], ch[1], ch[2], k);
-    lerpBone(head,  'head',  hd[0], hd[1], hd[2], k);
-
-    // 自然微曲十指（告别僵硬木偶平手掌）
-    const fSgn = isVrm0 ? -1 : 1;
-    const curlL = (currentPose === 'wave' ? -0.15 : -0.32) * fSgn;
-    const curlR = (currentPose === 'wave' ?  0.15 :  0.32) * fSgn;
-    for (const f of ['Index', 'Middle', 'Ring', 'Little']) {
-      const lp = h?.getNormalizedBoneNode('left' + f + 'Proximal');
-      const li = h?.getNormalizedBoneNode('left' + f + 'Intermediate');
-      const rp = h?.getNormalizedBoneNode('right' + f + 'Proximal');
-      const ri = h?.getNormalizedBoneNode('right' + f + 'Intermediate');
-      if (lp) lp.rotation.z = curlL;
-      if (li) li.rotation.z = curlL * 0.85;
-      if (rp) rp.rotation.z = curlR;
-      if (ri) ri.rotation.z = curlR * 0.85;
-    }
+    // 1. 驱动真实开源 VRMA 60fps 全身骨骼动画（自动兼容 VRM 0.x 与 1.0）
+    if (mixer) mixer.update(dt);
 
     // 2. 自然随机眨眼
     const em = currentVrm.expressionManager;
@@ -704,7 +648,7 @@ async function sendMessage(text) {
 
   busy = true;
   ensureAudio();
-  setPose('think');
+  playVrma('Thinking');
   showBubble('思考中...', 0);
   vrmHistory.push({ role: 'user', content: clean });
   if (vrmHistory.length > 16) vrmHistory.splice(0, vrmHistory.length - 16);
@@ -727,10 +671,12 @@ async function sendMessage(text) {
 
     const emo = inferEmotion(reply);
     setExpression(emo);
-    if (emo === 'happy') setPose('wave');
-    else if (emo === 'angry') setPose('hips');
-    else if (emo === 'relaxed') setPose('shy');
-    else setPose('idle');
+    if (emo === 'happy') playVrma('Clapping');
+    else if (emo === 'angry') playVrma('Angry');
+    else if (emo === 'relaxed') playVrma('Blush');
+    else if (emo === 'surprised') playVrma('Surprised');
+    else if (emo === 'sad') playVrma('Sad');
+    else playVrma('Relax');
     showBubble(reply, 0);
 
     try {
@@ -762,12 +708,17 @@ document.getElementById('vrm-file-input').onchange = async (e) => {
   if (!file) return;
   try {
     const buf = await file.arrayBuffer();
-    await saveVrmBuffer(buf);
     const url = URL.createObjectURL(new Blob([buf]));
-    await loadVrmFromUrl(url, '正在载入你的 3D 模型...');
+    if (file.name.toLowerCase().endsWith('.vrma')) {
+      await playVrma(url, 'custom');
+      showBubble('已播放自定义动作：' + file.name, 2500);
+    } else {
+      await saveVrmBuffer(buf);
+      await loadVrmFromUrl(url, '正在载入你的 3D 模型...');
+    }
     URL.revokeObjectURL(url);
   } catch (err) {
-    showBubble('读取 VRM 文件失败：' + err.message, 3500);
+    showBubble('读取文件失败：' + err.message, 3500);
   }
 };
 
@@ -779,8 +730,8 @@ document.getElementById('btn-reset-vrm').onclick = async () => {
 document.querySelectorAll('.expr-chip[data-expr]').forEach(btn => {
   btn.onclick = () => setExpression(btn.getAttribute('data-expr'));
 });
-document.querySelectorAll('.expr-chip[data-pose]').forEach(btn => {
-  btn.onclick = () => setPose(btn.getAttribute('data-pose'));
+document.querySelectorAll('.expr-chip[data-vrma]').forEach(btn => {
+  btn.onclick = () => playVrma(btn.getAttribute('data-vrma'));
 });
 
 document.getElementById('btn-reset-cam').onclick = () => {
