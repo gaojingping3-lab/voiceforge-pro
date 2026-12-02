@@ -1989,40 +1989,46 @@ document.addEventListener('DOMContentLoaded', () => {
         <p class="absolute bottom-6 left-0 right-0 text-center text-white/60 text-xs">长按图片可保存到相册</p>
     </div>
 
-    <!-- 语音通话全屏模式 -->
-    <div id="voice-call-overlay" class="hidden fixed inset-0 z-[9998] bg-base-200/95 backdrop-blur-xl flex flex-col items-center justify-between py-12 px-6" onclick="handleCallOverlayClick()">
-        <!-- 顶部：通话信息 -->
-        <div class="text-center mt-8">
-            <div class="text-xs text-base-content/50 uppercase tracking-widest mb-2">语音通话中</div>
-            <div id="call-role-name" class="text-2xl font-bold mb-1">AI角色</div>
-            <div id="call-status" class="text-sm text-primary">正在倾听...</div>
-            <div id="call-timer" class="text-xs text-base-content/40 mt-2 font-mono">00:00</div>
+    <!-- 语音通话全屏模式（WebGL 液态流体光球版） -->
+    <div id="voice-call-overlay" class="hidden fixed inset-0 z-[9998] flex flex-col items-center justify-between px-6" style="background:radial-gradient(circle at 50% 42%, #11182c 0%, #05070e 70%, #000 100%);padding-top:max(env(safe-area-inset-top),28px);padding-bottom:max(env(safe-area-inset-bottom),34px);color:#fff;" onclick="handleCallOverlayClick()">
+        <!-- 顶部：角色迷你头像 + 通话信息 -->
+        <div class="text-center flex flex-col items-center mt-2">
+            <div id="call-avatar" class="w-12 h-12 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-xl mb-2.5 overflow-hidden shadow-lg">
+                <i class="fa-solid fa-user text-white/80"></i>
+            </div>
+            <div id="call-role-name" class="text-xl font-semibold tracking-wide text-white">AI角色</div>
+            <div class="flex items-center gap-2 mt-1">
+                <span id="call-status" class="text-xs font-medium" style="color:#7dd3fc;">正在倾听...</span>
+                <span style="color:rgba(255,255,255,0.25);">·</span>
+                <span id="call-timer" class="text-xs font-mono" style="color:rgba(255,255,255,0.5);">00:00</span>
+            </div>
         </div>
 
-        <!-- 中间：头像 + 波形动画 -->
-        <div class="flex flex-col items-center">
-            <div id="call-avatar" class="w-28 h-28 rounded-2xl bg-primary/20 flex items-center justify-center text-5xl mb-8 shadow-lg">
-                <i class="fa-solid fa-user text-primary"></i>
+        <!-- 中央：WebGL 液态流体光球 -->
+        <div class="flex flex-col items-center justify-center my-auto relative">
+            <div class="relative flex items-center justify-center" style="width:270px;height:270px;">
+                <canvas id="voice-orb-canvas" width="540" height="540" style="width:270px;height:270px;display:block;"></canvas>
             </div>
-            <!-- 波形动画 -->
-            <div id="call-waveform" class="flex items-end gap-1 h-12">
-                <div class="w-1.5 bg-primary rounded-full wave-bar" style="height: 30%; animation-delay: 0s;"></div>
-                <div class="w-1.5 bg-primary rounded-full wave-bar" style="height: 60%; animation-delay: 0.1s;"></div>
-                <div class="w-1.5 bg-primary rounded-full wave-bar" style="height: 100%; animation-delay: 0.2s;"></div>
-                <div class="w-1.5 bg-primary rounded-full wave-bar" style="height: 70%; animation-delay: 0.3s;"></div>
-                <div class="w-1.5 bg-primary rounded-full wave-bar" style="height: 40%; animation-delay: 0.4s;"></div>
-                <div class="w-1.5 bg-primary rounded-full wave-bar" style="height: 80%; animation-delay: 0.5s;"></div>
-                <div class="w-1.5 bg-primary rounded-full wave-bar" style="height: 50%; animation-delay: 0.6s;"></div>
+            <!-- 隐藏兼容波形节点，供 app.js 兼容访问 -->
+            <div id="call-waveform" class="hidden">
+                <div class="wave-bar"></div>
             </div>
-            <div id="call-hint" class="text-xs text-base-content/40 mt-4">点击屏幕可打断AI说话</div>
+            <!-- 情绪色温切换点 -->
+            <div class="flex items-center gap-2.5 mt-3" onclick="event.stopPropagation()">
+                <button class="orb-mood-dot active" data-mood="aurora" onclick="setVoiceOrbMood('aurora')" title="极光蓝" style="background:linear-gradient(135deg,#38bdf8,#6366f1);"></button>
+                <button class="orb-mood-dot" data-mood="rose" onclick="setVoiceOrbMood('rose')" title="心动玫" style="background:linear-gradient(135deg,#f472b6,#fb7185);"></button>
+                <button class="orb-mood-dot" data-mood="nebula" onclick="setVoiceOrbMood('nebula')" title="深空紫" style="background:linear-gradient(135deg,#a855f7,#3b82f6);"></button>
+                <button class="orb-mood-dot" data-mood="dawn" onclick="setVoiceOrbMood('dawn')" title="晨曦金" style="background:linear-gradient(135deg,#fbbf24,#f97316);"></button>
+            </div>
+            <div id="call-hint" class="text-xs mt-3" style="color:rgba(255,255,255,0.42);">轻触屏幕可随时打断 AI 说话</div>
         </div>
 
         <!-- 底部：挂断按钮 -->
-        <div class="mb-8">
-            <button class="btn btn-circle btn-lg bg-error text-white hover:bg-error/80 shadow-xl" onclick="event.stopPropagation(); exitVoiceCallMode()">
+        <div class="flex flex-col items-center">
+            <button class="w-16 h-16 rounded-full flex items-center justify-center text-white shadow-2xl transition-transform active:scale-90" style="background:#ff3b30;border:none;cursor:pointer;" onclick="event.stopPropagation(); exitVoiceCallMode()">
                 <i class="fa-solid fa-phone-slash text-2xl"></i>
             </button>
-            <div class="text-xs text-base-content/40 text-center mt-3">挂断</div>
+            <div class="text-xs mt-2.5" style="color:rgba(255,255,255,0.45);">结束通话</div>
         </div>
     </div>
 
@@ -2354,6 +2360,9 @@ document.addEventListener('DOMContentLoaded', () => {
       /* 骰子结果大数字 */
       .dice-stage{width:84px;height:84px;border-radius:22px;margin:10px auto;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:700;font-variant-numeric:tabular-nums;background:var(--ios-surface-2,#f2f2f7);border:1px solid var(--ios-border,#e5e5ea);color:var(--ios-accent,#007aff);transition:transform .15s ease;}
       .dice-stage.rolling{transform:scale(1.08) rotate(8deg);}
+      .orb-mood-dot{width:16px;height:16px;border-radius:50%;border:2px solid transparent;cursor:pointer;opacity:0.6;transition:transform .2s ease,opacity .2s ease,border-color .2s ease;}
+      .orb-mood-dot.active{opacity:1;transform:scale(1.2);border-color:#fff;}
+      .rel-card{background:var(--ios-surface-2,#f2f2f7);border:0.5px solid var(--ios-border,#e5e5ea);border-radius:12px;padding:10px 12px;}
       .s-pill-btn{border:0.5px solid rgba(255,255,255,0.22);background:rgba(255,255,255,0.12);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:rgba(255,255,255,0.9);border-radius:9999px;padding:3px 10px;font-size:11px;cursor:pointer;}
       .s-pill-btn:active{background:rgba(255,255,255,0.24);}
       .s-note-item{background:#fff;border-radius:10px;padding:13px 15px;margin-bottom:9px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.04);}
@@ -2419,8 +2428,11 @@ document.addEventListener('DOMContentLoaded', () => {
         <button class="btn btn-ghost btn-sm w-full justify-start mb-1" onclick="openDiceModal(); closePlusMenu()">
             <i class="fa-solid fa-dice-d20 mr-2 text-indigo-500"></i>骰子检定
         </button>
-        <button class="btn btn-ghost btn-sm w-full justify-start" onclick="openChronicleDirect(); closePlusMenu()">
+        <button class="btn btn-ghost btn-sm w-full justify-start mb-1" onclick="openChronicleDirect(); closePlusMenu()">
             <i class="fa-solid fa-book-bookmark mr-2 text-amber-500"></i>编年史
+        </button>
+        <button class="btn btn-ghost btn-sm w-full justify-start" onclick="openRelationModal(); closePlusMenu()">
+            <i class="fa-solid fa-heart-pulse mr-2 text-rose-500"></i>关系档案
         </button>
     </div>
 
@@ -3454,6 +3466,494 @@ document.addEventListener('DOMContentLoaded', () => {
           if (loadingEl) loadingEl.style.display = 'none';
           if (emptyEl) emptyEl.style.display = 'flex';
         }
+      };
+    })();
+    </script>
+
+    <!-- 💞 关系演化与共同梗词典弹窗 -->
+    <dialog id="relation-modal" class="modal modal-bottom sm:modal-middle">
+        <div class="modal-box p-5 max-w-lg max-h-[86dvh] flex flex-col">
+            <div class="flex items-center justify-between mb-3 shrink-0">
+                <h3 class="font-semibold text-base flex items-center gap-2">
+                    <i class="fa-solid fa-heart-pulse text-rose-500"></i> 关系演化与共同梗词典
+                </h3>
+                <button class="ios-icon-btn !w-8 !h-8" onclick="document.getElementById('relation-modal').close()">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto space-y-3 pr-0.5">
+                <!-- 关系阶段与默契度 -->
+                <div class="rel-card">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-xs font-semibold" style="color:var(--ios-text-2);">当前关系阶段</span>
+                        <span id="rel-stage-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full" style="background:var(--ios-accent-soft);color:var(--ios-accent);">初识 · 默契 20%</span>
+                    </div>
+                    <div class="w-full h-1.5 rounded-full overflow-hidden mb-3" style="background:var(--ios-border);">
+                        <div id="rel-affinity-bar" class="h-full rounded-full transition-all duration-500" style="width:20%;background:linear-gradient(90deg,#38bdf8,#f472b6);"></div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <div class="text-[11px] mb-1" style="color:var(--ios-text-3);">她对你的专属称呼</div>
+                            <input type="text" id="rel-call-user" class="input input-xs w-full" placeholder="如：笨蛋 / 某人" onchange="saveRelNicknames()" />
+                        </div>
+                        <div>
+                            <div class="text-[11px] mb-1" style="color:var(--ios-text-3);">你对她的专属称呼</div>
+                            <input type="text" id="rel-call-role" class="input input-xs w-full" placeholder="如：小管家" onchange="saveRelNicknames()" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 自动融入人设开关 + AI 一键演化 -->
+                <div class="rel-card">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <div class="text-xs font-semibold">自动融入底层人设</div>
+                            <div class="text-[11px]" style="color:var(--ios-text-3);">聊天时自动带上专属称呼、共同梗与习惯演化</div>
+                        </div>
+                        <input type="checkbox" id="rel-inject-toggle" class="toggle toggle-primary toggle-sm" onchange="toggleRelInject(this.checked)" />
+                    </div>
+                    <button id="btn-rel-evolve" onclick="evolveRelationWithAI()" class="btn btn-primary btn-xs w-full mt-2.5 rounded-lg" style="height:34px;min-height:34px;">
+                        <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> AI 从聊天提炼关系演化与新梗
+                    </button>
+                    <div id="rel-status" class="text-xs text-center mt-2 hidden" style="color:var(--ios-accent);"></div>
+                </div>
+
+                <!-- 共同梗词典 -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5 px-0.5">
+                        <span class="text-xs font-semibold" style="color:var(--ios-text-2);">共同梗词典（Inside Jokes）</span>
+                        <button onclick="toggleRelJokeForm()" class="text-xs font-medium" style="color:var(--ios-accent);">+ 新增梗</button>
+                    </div>
+                    <div id="rel-joke-form" class="hidden rel-card mb-2 space-y-1.5">
+                        <input type="text" id="rel-joke-term" class="input input-xs w-full" placeholder="梗名（如：半夜奶茶税）" />
+                        <input type="text" id="rel-joke-meaning" class="input input-xs w-full" placeholder="由来与她的接梗反应" />
+                        <div class="flex justify-end gap-1.5">
+                            <button onclick="toggleRelJokeForm(false)" class="btn btn-ghost btn-xs">取消</button>
+                            <button onclick="addManualJoke()" class="btn btn-primary btn-xs px-3">添加</button>
+                        </div>
+                    </div>
+                    <div id="rel-jokes-list" class="space-y-1.5"></div>
+                </div>
+
+                <!-- 因你而改变的小习惯 -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5 px-0.5">
+                        <span class="text-xs font-semibold" style="color:var(--ios-text-2);">因你改变的习惯与口头禅</span>
+                        <button onclick="toggleRelTraitForm()" class="text-xs font-medium" style="color:var(--ios-accent);">+ 新增习惯</button>
+                    </div>
+                    <div id="rel-trait-form" class="hidden rel-card mb-2 space-y-1.5">
+                        <input type="text" id="rel-trait-text" class="input input-xs w-full" placeholder="例如：被你带偏，现在也爱说「离谱」" />
+                        <div class="flex justify-end gap-1.5">
+                            <button onclick="toggleRelTraitForm(false)" class="btn btn-ghost btn-xs">取消</button>
+                            <button onclick="addManualTrait()" class="btn btn-primary btn-xs px-3">添加</button>
+                        </div>
+                    </div>
+                    <div id="rel-traits-list" class="space-y-1.5"></div>
+                </div>
+            </div>
+        </div>
+        <form method="dialog" class="modal-backdrop"><button>close</button></form>
+    </dialog>
+
+    <script>
+    // =========================================================================
+    // WebGL 液态流体光球 (Siri / ChatGPT Voice 同款) + 关系演化与共同梗词典
+    // =========================================================================
+    (function () {
+      // ---------- 1. WebGL 液态流体光球 ----------
+      const MOODS = {
+        aurora: { c1: [0.06, 0.52, 0.98], c2: [0.22, 0.82, 0.98], c3: [0.42, 0.36, 0.96] },
+        rose:   { c1: [0.92, 0.24, 0.56], c2: [0.99, 0.52, 0.64], c3: [0.68, 0.28, 0.95] },
+        nebula: { c1: [0.48, 0.22, 0.96], c2: [0.20, 0.56, 0.98], c3: [0.88, 0.32, 0.82] },
+        dawn:   { c1: [0.98, 0.45, 0.16], c2: [0.99, 0.78, 0.24], c3: [0.95, 0.32, 0.52] }
+      };
+      let currentMood = localStorage.getItem('VF_ORB_MOOD') || 'aurora';
+      let orbRaf = null;
+      let orbGL = null;
+      let orbUniforms = null;
+      let orbEnergy = 0.22;
+
+      window.setVoiceOrbMood = function (mood) {
+        if (!MOODS[mood]) return;
+        currentMood = mood;
+        localStorage.setItem('VF_ORB_MOOD', mood);
+        document.querySelectorAll('.orb-mood-dot').forEach(b => {
+          b.classList.toggle('active', b.getAttribute('data-mood') === mood);
+        });
+      };
+
+      function initWebGLOrb(canvas) {
+        const gl = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: false });
+        if (!gl) return null;
+
+        const vsSrc = `
+          attribute vec2 a_pos;
+          varying vec2 v_uv;
+          void main() {
+            v_uv = a_pos;
+            gl_Position = vec4(a_pos, 0.0, 1.0);
+          }
+        `;
+        const fsSrc = `
+          precision highp float;
+          varying vec2 v_uv;
+          uniform float u_time;
+          uniform float u_energy;
+          uniform vec3 u_c1;
+          uniform vec3 u_c2;
+          uniform vec3 u_c3;
+
+          float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+          float noise(vec2 p) {
+            vec2 i = floor(p), f = fract(p);
+            f = f * f * (3.0 - 2.0 * f);
+            float a = hash(i), b = hash(i + vec2(1.0, 0.0));
+            float c = hash(i + vec2(0.0, 1.0)), d = hash(i + vec2(1.0, 1.0));
+            return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+          }
+          float fbm(vec2 p) {
+            float v = 0.0, a = 0.5;
+            mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+            for (int i = 0; i < 4; i++) {
+              v += a * noise(p);
+              p = rot * p * 2.02;
+              a *= 0.5;
+            }
+            return v;
+          }
+
+          void main() {
+            vec2 p = v_uv;
+            float r = length(p);
+            float ang = atan(p.y, p.x);
+
+            // 有机液态轮廓呼吸与声波微变形
+            float wobble = (sin(ang * 3.0 + u_time * 1.9) * 0.035 + cos(ang * 5.0 - u_time * 2.4) * 0.022) * (0.4 + u_energy * 1.5);
+            float baseR = 0.66 + u_energy * 0.07 + wobble;
+
+            // 外层极光弥散光晕
+            float outerGlow = exp(-max(r - baseR, 0.0) * 5.5) * (0.45 + u_energy * 0.35);
+
+            // 球体内部液态流动涡旋
+            vec2 q = vec2(fbm(p * 2.1 + vec2(u_time * 0.38, -u_time * 0.25)),
+                          fbm(p * 2.1 + vec2(-u_time * 0.31, u_time * 0.42)));
+            float f = fbm(p * 2.4 + q * (1.8 + u_energy * 1.1) + vec2(u_time * 0.2));
+
+            // 3D 球面法线与菲涅尔边缘高光
+            float z = sqrt(max(0.0, baseR * baseR - r * r)) / max(baseR, 0.001);
+            float fresnel = pow(1.0 - z, 2.4);
+
+            vec3 col = mix(u_c1, u_c2, smoothstep(0.18, 0.78, f));
+            col = mix(col, u_c3, smoothstep(0.3, 0.95, q.x));
+            col += vec3(0.95, 0.98, 1.0) * smoothstep(0.62, 0.98, f) * (0.35 + u_energy * 0.3);
+            col += mix(u_c2, vec3(1.0), 0.6) * fresnel * 0.65;
+
+            // 左上镜面反光点，增强玻璃液态质感
+            float spec = exp(-length(p - vec2(-0.22, 0.26)) * 5.2) * 0.48;
+            col += vec3(1.0) * spec;
+
+            float sphereMask = smoothstep(baseR + 0.025, baseR - 0.025, r);
+            vec3 glowCol = mix(u_c1, u_c2, 0.5 + 0.5 * sin(ang + u_time)) * outerGlow;
+
+            vec3 finalCol = mix(glowCol, col, sphereMask);
+            float alpha = clamp(sphereMask + outerGlow * 0.85, 0.0, 1.0);
+            gl_FragColor = vec4(finalCol, alpha);
+          }
+        `;
+
+        function compile(type, src) {
+          const s = gl.createShader(type);
+          gl.shaderSource(s, src);
+          gl.compileShader(s);
+          return s;
+        }
+        const prog = gl.createProgram();
+        gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
+        gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
+        gl.linkProgram(prog);
+        gl.useProgram(prog);
+
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+        const loc = gl.getAttribLocation(prog, 'a_pos');
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+        orbUniforms = {
+          time: gl.getUniformLocation(prog, 'u_time'),
+          energy: gl.getUniformLocation(prog, 'u_energy'),
+          c1: gl.getUniformLocation(prog, 'u_c1'),
+          c2: gl.getUniformLocation(prog, 'u_c2'),
+          c3: gl.getUniformLocation(prog, 'u_c3')
+        };
+        return gl;
+      }
+
+      function startOrbLoop() {
+        if (orbRaf) return;
+        const canvas = document.getElementById('voice-orb-canvas');
+        if (!canvas) return;
+        if (!orbGL) orbGL = initWebGLOrb(canvas);
+        setVoiceOrbMood(currentMood);
+
+        let t0 = performance.now();
+        function render(now) {
+          const overlay = document.getElementById('voice-call-overlay');
+          const visible = overlay && (overlay.classList.contains('show') || !overlay.classList.contains('hidden'));
+          if (!visible) {
+            orbRaf = null;
+            return;
+          }
+          const dt = (now - t0) * 0.001;
+          const isSpeaking = overlay.classList.contains('ai-speaking');
+          const isListening = overlay.classList.contains('listening');
+          const targetEnergy = isSpeaking
+            ? (0.65 + 0.30 * Math.sin(dt * 9.5) * Math.cos(dt * 4.3))
+            : (isListening ? (0.32 + 0.14 * Math.sin(dt * 4.2)) : 0.16);
+          orbEnergy += (targetEnergy - orbEnergy) * 0.12;
+
+          if (orbGL && orbUniforms) {
+            const m = MOODS[currentMood] || MOODS.aurora;
+            orbGL.viewport(0, 0, canvas.width, canvas.height);
+            orbGL.clearColor(0, 0, 0, 0);
+            orbGL.clear(orbGL.COLOR_BUFFER_BIT);
+            orbGL.uniform1f(orbUniforms.time, dt * (isSpeaking ? 1.55 : 1.0));
+            orbGL.uniform1f(orbUniforms.energy, orbEnergy);
+            orbGL.uniform3fv(orbUniforms.c1, m.c1);
+            orbGL.uniform3fv(orbUniforms.c2, m.c2);
+            orbGL.uniform3fv(orbUniforms.c3, m.c3);
+            orbGL.drawArrays(orbGL.TRIANGLES, 0, 6);
+          }
+          orbRaf = requestAnimationFrame(render);
+        }
+        orbRaf = requestAnimationFrame(render);
+      }
+
+      // 监听 #voice-call-overlay 显示时自动启动 WebGL 渲染，关闭时自动休眠省电
+      const overlayEl = document.getElementById('voice-call-overlay');
+      if (overlayEl && typeof MutationObserver !== 'undefined') {
+        new MutationObserver(() => {
+          const visible = overlayEl.classList.contains('show') || !overlayEl.classList.contains('hidden');
+          if (visible) startOrbLoop();
+        }).observe(overlayEl, { attributes: true, attributeFilter: ['class', 'style'] });
+      }
+
+      // ---------- 2. 关系演化与共同梗词典 ----------
+      const REL_INJECT_KEY = 'VF_REL_INJECT';
+      function getRoleId() {
+        try { return (typeof getCurrentRoleId === 'function' ? getCurrentRoleId() : 'default') || 'default'; }
+        catch (e) { return 'default'; }
+      }
+      function getRoleObj() {
+        try { return (typeof getCurrentRole === 'function' ? getCurrentRole() : { id: 'default', name: '乐' }) || { id: 'default', name: '乐' }; }
+        catch (e) { return { id: 'default', name: '乐' }; }
+      }
+      function relKey(id) { return 'VF_RELATION_' + (id || getRoleId()); }
+      function loadRel(id) {
+        try {
+          const raw = localStorage.getItem(relKey(id));
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return { stage: '初识', affinity: 20, callUser: '', callRole: '', jokes: [], traits: [] };
+      }
+      function saveRel(data, id) {
+        localStorage.setItem(relKey(id), JSON.stringify(data));
+      }
+      function isRelInjectOn() {
+        return localStorage.getItem(REL_INJECT_KEY) !== '0';
+      }
+      function esc(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function renderRelationUI() {
+        const d = loadRel();
+        const aff = Math.max(0, Math.min(100, Number(d.affinity) || 20));
+        const badge = document.getElementById('rel-stage-badge');
+        const bar = document.getElementById('rel-affinity-bar');
+        const cu = document.getElementById('rel-call-user');
+        const cr = document.getElementById('rel-call-role');
+        const tog = document.getElementById('rel-inject-toggle');
+        if (badge) badge.textContent = `${d.stage || '初识'} · 默契 ${aff}%`;
+        if (bar) bar.style.width = aff + '%';
+        if (cu) cu.value = d.callUser || '';
+        if (cr) cr.value = d.callRole || '';
+        if (tog) tog.checked = isRelInjectOn();
+
+        const jEl = document.getElementById('rel-jokes-list');
+        if (jEl) {
+          if (!d.jokes || !d.jokes.length) {
+            jEl.innerHTML = '<div class="text-xs py-2 text-center" style="color:var(--ios-text-3);">还没有共同梗，聊天后点上方「AI 提炼」或手动添加</div>';
+          } else {
+            jEl.innerHTML = d.jokes.map((j, i) => `
+              <div class="rel-card flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-xs font-semibold">「${esc(j.term)}」</div>
+                  <div class="text-[11.5px] mt-0.5" style="color:var(--ios-text-2);line-height:1.45;">${esc(j.meaning)}</div>
+                </div>
+                <button onclick="deleteRelJoke(${i})" class="text-xs shrink-0" style="color:var(--ios-text-3);border:none;background:none;cursor:pointer;"><i class="fa-regular fa-trash-can"></i></button>
+              </div>
+            `).join('');
+          }
+        }
+
+        const tEl = document.getElementById('rel-traits-list');
+        if (tEl) {
+          if (!d.traits || !d.traits.length) {
+            tEl.innerHTML = '<div class="text-xs py-2 text-center" style="color:var(--ios-text-3);">暂无习惯演化记录，随着相处会自动长出专属默契</div>';
+          } else {
+            tEl.innerHTML = d.traits.map((tr, i) => `
+              <div class="rel-card flex items-center justify-between gap-2">
+                <div class="text-xs" style="line-height:1.45;">${esc(tr)}</div>
+                <button onclick="deleteRelTrait(${i})" class="text-xs shrink-0" style="color:var(--ios-text-3);border:none;background:none;cursor:pointer;"><i class="fa-regular fa-trash-can"></i></button>
+              </div>
+            `).join('');
+          }
+        }
+      }
+
+      window.openRelationModal = function () {
+        renderRelationUI();
+        document.getElementById('relation-modal').showModal();
+      };
+      window.toggleRelInject = function (v) { localStorage.setItem(REL_INJECT_KEY, v ? '1' : '0'); };
+      window.saveRelNicknames = function () {
+        const d = loadRel();
+        d.callUser = (document.getElementById('rel-call-user')?.value || '').trim();
+        d.callRole = (document.getElementById('rel-call-role')?.value || '').trim();
+        saveRel(d);
+      };
+      window.toggleRelJokeForm = function (force) {
+        const el = document.getElementById('rel-joke-form');
+        if (el) el.classList.toggle('hidden', typeof force === 'boolean' ? !force : undefined);
+      };
+      window.toggleRelTraitForm = function (force) {
+        const el = document.getElementById('rel-trait-form');
+        if (el) el.classList.toggle('hidden', typeof force === 'boolean' ? !force : undefined);
+      };
+      window.addManualJoke = function () {
+        const term = (document.getElementById('rel-joke-term')?.value || '').trim();
+        const meaning = (document.getElementById('rel-joke-meaning')?.value || '').trim();
+        if (!term) return;
+        const d = loadRel();
+        d.jokes = d.jokes || [];
+        d.jokes.unshift({ term, meaning: meaning || term });
+        saveRel(d);
+        document.getElementById('rel-joke-term').value = '';
+        document.getElementById('rel-joke-meaning').value = '';
+        toggleRelJokeForm(false);
+        renderRelationUI();
+      };
+      window.deleteRelJoke = function (idx) {
+        const d = loadRel();
+        (d.jokes || []).splice(idx, 1);
+        saveRel(d);
+        renderRelationUI();
+      };
+      window.addManualTrait = function () {
+        const txt = (document.getElementById('rel-trait-text')?.value || '').trim();
+        if (!txt) return;
+        const d = loadRel();
+        d.traits = d.traits || [];
+        d.traits.unshift(txt);
+        saveRel(d);
+        document.getElementById('rel-trait-text').value = '';
+        toggleRelTraitForm(false);
+        renderRelationUI();
+      };
+      window.deleteRelTrait = function (idx) {
+        const d = loadRel();
+        (d.traits || []).splice(idx, 1);
+        saveRel(d);
+        renderRelationUI();
+      };
+
+      window.evolveRelationWithAI = async function () {
+        const btn = document.getElementById('btn-rel-evolve');
+        const st = document.getElementById('rel-status');
+        const hist = (typeof chatHistory !== 'undefined' && Array.isArray(chatHistory)) ? chatHistory : [];
+        const recent = hist.filter(m => m && typeof m.content === 'string' && m.content.trim()).slice(-30);
+        if (recent.length < 4) { alert('先多聊几句再提炼关系演化吧！'); return; }
+        const llmUrl = localStorage.getItem('LLM_URL') || 'https://api.deepseek.com';
+        const llmKey = localStorage.getItem('LLM_KEY') || '';
+        const llmModel = localStorage.getItem('LLM_MODEL') || 'deepseek-chat';
+        if (!llmKey) { alert('请先在设置里填好大模型 API Key'); return; }
+
+        btn.disabled = true;
+        st.classList.remove('hidden');
+        st.textContent = '正在分析你们的相处默契、共同梗与习惯演化...';
+        try {
+          const role = getRoleObj();
+          const cur = loadRel();
+          const transcript = recent.map(m => `${m.role === 'user' ? '我' : role.name}: ${m.content.slice(0, 120)}`).join('\n');
+          const prompt = `请分析「我」和「${role.name}」的以下对话，提炼关系演化档案。严格返回纯 JSON：\n{"stage":"初识/熟络/暧昧/心照不宣/灵魂共振 选一","affinity":0到100整数,"callUser":"她最常叫我的专属称呼(没有就留空)","callRole":"我叫她的称呼(没有就留空)","jokes":[{"term":"简短梗名","meaning":"由来和她的反应"}],"traits":["她因我而产生的一句小习惯或口头禅"]}\n只输出 JSON。\n\n对话：\n${transcript}`;
+          const res = await rawFetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + llmKey },
+            body: JSON.stringify({ baseUrl: llmUrl, model: llmModel, stream: false, temperature: 0.7, messages: [{ role: 'user', content: prompt }] })
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          const raw = data.choices?.[0]?.message?.content || '';
+          const m = raw.match(/\{[\s\S]*\}/);
+          if (!m) throw new Error('未解析到有效 JSON');
+          const parsed = JSON.parse(m[0]);
+
+          if (parsed.stage) cur.stage = parsed.stage;
+          if (typeof parsed.affinity === 'number') cur.affinity = Math.max(cur.affinity || 0, Math.min(100, parsed.affinity));
+          if (parsed.callUser && !cur.callUser) cur.callUser = parsed.callUser;
+          if (parsed.callRole && !cur.callRole) cur.callRole = parsed.callRole;
+          cur.jokes = cur.jokes || [];
+          (parsed.jokes || []).forEach(j => {
+            if (j && j.term && !cur.jokes.some(x => x.term === j.term)) cur.jokes.unshift({ term: j.term, meaning: j.meaning || '' });
+          });
+          cur.traits = cur.traits || [];
+          (parsed.traits || []).forEach(tr => {
+            if (tr && !cur.traits.includes(tr)) cur.traits.unshift(tr);
+          });
+          saveRel(cur);
+          renderRelationUI();
+          st.textContent = '关系演化档案已更新！';
+          setTimeout(() => st.classList.add('hidden'), 2500);
+        } catch (err) {
+          st.textContent = '提炼失败：' + err.message;
+        } finally {
+          btn.disabled = false;
+        }
+      };
+
+      // 注入关系演化与共同梗到 /api/chat
+      const rawFetch = window.fetch.bind(window);
+      window.fetch = async function (resource, init) {
+        const url = typeof resource === 'string' ? resource : (resource && resource.url) || '';
+        if (url.includes('/api/chat') && init && init.method === 'POST' && typeof init.body === 'string' && isRelInjectOn()) {
+          try {
+            const payload = JSON.parse(init.body);
+            if (Array.isArray(payload.messages) && payload.stream === true) {
+              const d = loadRel();
+              const parts = [];
+              if (d.stage) parts.push(`当前关系阶段：${d.stage}（默契度 ${d.affinity || 20}%）`);
+              if (d.callUser) parts.push(`你平时习惯叫他「${d.callUser}」`);
+              if (d.callRole) parts.push(`他平时叫你「${d.callRole}」`);
+              if (d.jokes && d.jokes.length) {
+                parts.push('你们俩的共同梗：' + d.jokes.slice(0, 8).map(j => `「${j.term}」(${j.meaning})`).join('；'));
+              }
+              if (d.traits && d.traits.length) {
+                parts.push('你因他而养成的小习惯：' + d.traits.slice(0, 6).join('；'));
+              }
+              if (parts.length > 1 || (d.jokes && d.jokes.length) || (d.traits && d.traits.length)) {
+                payload.messages.splice(1, 0, {
+                  role: 'system',
+                  content: `【你们的专属关系演化与共同梗】\n${parts.join('\n')}\n（请自然地融入这些专属称呼、习惯和默契，恰当时机接梗，不要生硬提及"档案"。）`
+                });
+                init = { ...init, body: JSON.stringify(payload) };
+              }
+            }
+          } catch (e) {}
+        }
+        return rawFetch(resource, init);
       };
     })();
     </script>
