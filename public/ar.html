@@ -37,15 +37,17 @@
   /* 语言切换按钮：单人中文使用，隐藏（避免压住对话按钮） */
   #lang { display:none !important; }
 
-  /* ── 对话气泡 ─────────────────────────────────────────────────── */
+  /* ── Vision Pro 空间玻璃对话气泡 ──────────────────────────────── */
   #bubble { position:absolute; left:0; top:0; z-index:30; transform:translate(-50%,-100%);
-            background:#fff; color:#0f172a; border-radius:12px; padding:8px 12px;
-            font-size:13px; line-height:1.5; max-width:64vw; text-align:center;
-            box-shadow:0 3px 12px rgba(0,0,0,0.35); pointer-events:none;
-            transition:opacity .25s; }
+            background:rgba(16, 20, 32, 0.72); color:#f8fafc;
+            backdrop-filter:saturate(180%) blur(20px); -webkit-backdrop-filter:saturate(180%) blur(20px);
+            border:0.5px solid rgba(255,255,255,0.24); border-radius:16px; padding:9px 14px;
+            font-size:13px; line-height:1.5; max-width:68vw; text-align:center;
+            box-shadow:0 10px 28px rgba(0,0,0,0.38), inset 0 1px 0 rgba(255,255,255,0.18);
+            pointer-events:none; transition:opacity .25s, transform .25s; }
   #bubble::after { content:''; position:absolute; left:50%; bottom:-6px; margin-left:-5px;
                    border-left:5px solid transparent; border-right:5px solid transparent;
-                   border-top:6px solid #fff; }
+                   border-top:6px solid rgba(16, 20, 32, 0.72); }
   #bubble.on { opacity:1; }
   #bubble:not(.on) { opacity:0; }
 
@@ -348,6 +350,16 @@ body.ar-theme-amber #hud b { color:#d97706; }
         <button id="chReset" data-t="btn.reset">还原</button>
       </div>
     </div>
+
+    <!-- ── 实景光影融合与画风控制 ────────── -->
+    <div class="sec">真实光影融合</div>
+    <div class="btns" style="margin-bottom:6px;">
+      <button id="arStyleReal" class="on" onclick="setArGenStyle('real')">写实照片风</button>
+      <button id="arStyleAnime" onclick="setArGenStyle('anime')">精致动漫风</button>
+      <button id="arBreathToggle" class="on" onclick="toggleArBreath()">呼吸微动</button>
+    </div>
+    <div class="row"><label>环境光融合</label><input type="range" id="arLightBlend" min="0" max="100" step="1" value="68"><output id="oArLightBlend">68%</output></div>
+    <div class="row"><label>脚底阴影</label><input type="range" id="arShadowStr" min="0" max="100" step="1" value="65"><output id="oArShadowStr">65%</output></div>
     <div id="chNote" style="display:none;margin-top:6px;font-size:12px;color:#9aa7b2;line-height:1.7"></div>
 
     <!-- ── ② 摆位：先"站在地上还是飘在画面里"，再"这张图从哪切"，
@@ -392,8 +404,8 @@ body.ar-theme-amber #hud b { color:#d97706; }
     <div class="row"><label data-t="cam.frame">取景框</label><span id="frameRead" style="font-size:12px;color:#9aa7b2"></span></div>
     <div class="btns" id="frameRow"></div>
     <div class="btns">
-      <button id="tGrid" class="on" data-t="btn.grid">地面网格</button>
-      <button id="tBody" class="on" data-t="btn.body">人体</button>
+      <button id="tGrid" data-t="btn.grid">地面网格</button>
+      <button id="tBody" data-t="btn.body">人体</button>
     </div>
     <div class="btns">
       <button id="exPack" data-t="btn.export">导出素材包</button>
@@ -1619,7 +1631,7 @@ $('cutSolid').onclick = () => {
   if (!chBase) return chNote(t('note.chNone'));
   if (!CUT)    return chNote(t('note.chFail'));
   const c = copyOf(chBase);
-  const r = CUT.cutSolidBg(c, { tol: 32, feather: 1.2 });
+  const r = CUT.cutSolidBg(c, { tol: 32, feather: 1.2 }); if (r !== null) despillGreen(c);
   if (r === null){ chNote(t('note.notSolid')); return; }
   chBase = c;                       // 抠完的结果成为新的基准（裁边接着从它来）
   chCanvas = copyOf(c); draw();
@@ -1814,22 +1826,175 @@ function freePlacement(){
 }
 function currentPlacement(){ return S.mode === 'free' ? freePlacement() : groundPlacement(); }
 
-/** 把立绘画到任意一块 context 上。取景器和出图走**同一条**，位置才分毫不差 */
-function drawCharTo(g){
+// ── 实时环境光采样器 + 柔焦双层阴影 + 脚底锚定呼吸微动 ──────────────
+const AR_FX = {
+  lightBlend: 0.68,
+  shadowStr: 0.65,
+  breathOn: true,
+  genStyle: localStorage.getItem('AR_GEN_STYLE') || 'real',
+  ambR: 255, ambG: 250, ambB: 245, ambLuma: 0.65,
+  sampleCanvas: null, sampleCtx: null,
+  litCanvas: null, litCtx: null,
+  lastSample: 0
+};
+
+function sampleAmbientLight() {
+  const now = performance.now();
+  if (now - AR_FX.lastSample < 420) return;
+  if (!v || !v.videoWidth || !v.videoHeight) return;
+  AR_FX.lastSample = now;
+  try {
+    if (!AR_FX.sampleCanvas) {
+      AR_FX.sampleCanvas = document.createElement('canvas');
+      AR_FX.sampleCanvas.width = 16;
+      AR_FX.sampleCanvas.height = 16;
+      AR_FX.sampleCtx = AR_FX.sampleCanvas.getContext('2d', { willReadFrequently: true });
+    }
+    AR_FX.sampleCtx.drawImage(v, 0, 0, 16, 16);
+    const data = AR_FX.sampleCtx.getImageData(0, 0, 16, 16).data;
+    let r = 0, g = 0, b = 0, cnt = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      r += data[i]; g += data[i + 1]; b += data[i + 2]; cnt++;
+    }
+    if (cnt > 0) {
+      r /= cnt; g /= cnt; b /= cnt;
+      const luma = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      // 平滑插值避免摄像头自动曝光时闪烁
+      AR_FX.ambR += (r - AR_FX.ambR) * 0.22;
+      AR_FX.ambG += (g - AR_FX.ambG) * 0.22;
+      AR_FX.ambB += (b - AR_FX.ambB) * 0.22;
+      AR_FX.ambLuma += (luma - AR_FX.ambLuma) * 0.22;
+    }
+  } catch (e) {}
+}
+
+// 绿幕去绿溢（Despill）：消除头发丝和衣领边缘的荧光绿边
+function despillGreen(canvas) {
+  try {
+    const cx = canvas.getContext('2d', { willReadFrequently: true });
+    const imgData = cx.getImageData(0, 0, canvas.width, canvas.height);
+    const d = imgData.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const a = d[i + 3];
+      if (a === 0) continue;
+      const r = d[i], g = d[i + 1], b = d[i + 2];
+      const maxRB = Math.max(r, b);
+      if (g > maxRB + 12) {
+        // 半透明边缘强力去绿，实心内部轻度去溢色
+        const edgeFactor = a < 245 ? 0.92 : 0.45;
+        const avgRB = (r + b) * 0.5;
+        const targetG = Math.min(g, avgRB + 6);
+        d[i + 1] = Math.round(g - (g - targetG) * edgeFactor);
+      }
+    }
+    cx.putImageData(imgData, 0, 0);
+  } catch (e) {}
+}
+
+/** 把立绘画到任意一块 context 上。取景器和出图走**同一条**，含实时环境光融合与双层柔焦阴影 */
+function drawCharTo(g, forExport){
   const c = currentPlacement();
   if (!c || !chCanvas) return;
-  // 脚底接触阴影：半透明椭圆，跟着人物位置和大小走，让她不"飘"
+  sampleAmbientLight();
+
+  const footX = c.u;
+  const footY = c.v + c.h / 2;
+
+  // 1. 双层柔焦径向渐变脚底阴影（外圈环境遮蔽 + 内圈鞋底接触影）
+  if (AR_FX.shadowStr > 0.01) {
+    const lumaBoost = 0.65 + AR_FX.ambLuma * 0.55;
+    const baseOp = AR_FX.shadowStr * lumaBoost;
+    g.save();
+    g.translate(footX, footY);
+    g.rotate(c.rot);
+
+    // 外层柔和环境遮蔽影
+    const rxOuter = c.w * 0.38;
+    const ryOuter = Math.max(6, c.h * 0.048);
+    g.save();
+    g.scale(1, ryOuter / Math.max(1, rxOuter));
+    const gradOuter = g.createRadialGradient(0, 0, rxOuter * 0.08, 0, 0, rxOuter);
+    gradOuter.addColorStop(0, `rgba(0,0,0,${(0.36 * baseOp).toFixed(3)})`);
+    gradOuter.addColorStop(0.55, `rgba(0,0,0,${(0.14 * baseOp).toFixed(3)})`);
+    gradOuter.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gradOuter;
+    g.beginPath();
+    g.arc(0, 0, rxOuter, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+
+    // 内层贴地接触影（让鞋底真正"踩实"地面）
+    const rxInner = c.w * 0.22;
+    const ryInner = Math.max(3, c.h * 0.022);
+    g.save();
+    g.scale(1, ryInner / Math.max(1, rxInner));
+    const gradInner = g.createRadialGradient(0, 0, 0, 0, 0, rxInner);
+    gradInner.addColorStop(0, `rgba(0,0,0,${(0.56 * baseOp).toFixed(3)})`);
+    gradInner.addColorStop(0.65, `rgba(0,0,0,${(0.22 * baseOp).toFixed(3)})`);
+    gradInner.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gradInner;
+    g.beginPath();
+    g.arc(0, 0, rxInner, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+    g.restore();
+  }
+
+  // 2. 离线合成环境光染色与亮度匹配（仅作用于人物非透明像素）
+  let drawSrc = chCanvas;
+  if (AR_FX.lightBlend > 0.02) {
+    try {
+      const tw = Math.min(chCanvas.width, 1024);
+      const th = Math.round(chCanvas.height * (tw / chCanvas.width));
+      if (!AR_FX.litCanvas || AR_FX.litCanvas.width !== tw || AR_FX.litCanvas.height !== th) {
+        AR_FX.litCanvas = document.createElement('canvas');
+        AR_FX.litCanvas.width = tw;
+        AR_FX.litCanvas.height = th;
+        AR_FX.litCtx = AR_FX.litCanvas.getContext('2d');
+      }
+      const lx = AR_FX.litCtx;
+      lx.clearRect(0, 0, tw, th);
+      lx.globalCompositeOperation = 'source-over';
+      lx.globalAlpha = 1;
+      lx.drawImage(chCanvas, 0, 0, tw, th);
+
+      // 2a. 房间偏暗时自然压暗人物，避免“夜间发光贴纸”感
+      const darkness = Math.max(0, (0.62 - AR_FX.ambLuma) * 0.85) * AR_FX.lightBlend;
+      if (darkness > 0.01) {
+        lx.globalCompositeOperation = 'source-atop';
+        lx.fillStyle = `rgba(10, 14, 24, ${Math.min(0.48, darkness).toFixed(3)})`;
+        lx.fillRect(0, 0, tw, th);
+      }
+
+      // 2b. 环境色温染色（暖黄台灯 / 冷白日光自然染到人物高光与肤色上）
+      lx.globalCompositeOperation = 'source-atop';
+      lx.fillStyle = `rgba(${Math.round(AR_FX.ambR)}, ${Math.round(AR_FX.ambG)}, ${Math.round(AR_FX.ambB)}, ${(0.18 * AR_FX.lightBlend).toFixed(3)})`;
+      lx.fillRect(0, 0, tw, th);
+
+      // 2c. 脚底微弱地面反光渐变（增强落地立体感）
+      const bGrad = lx.createLinearGradient(0, th * 0.78, 0, th);
+      bGrad.addColorStop(0, 'rgba(0,0,0,0)');
+      bGrad.addColorStop(1, `rgba(0,0,0,${(0.22 * AR_FX.lightBlend).toFixed(3)})`);
+      lx.fillStyle = bGrad;
+      lx.fillRect(0, th * 0.78, tw, th * 0.22);
+
+      lx.globalCompositeOperation = 'source-over';
+      drawSrc = AR_FX.litCanvas;
+    } catch (e) { drawSrc = chCanvas; }
+  }
+
+  // 3. 以脚底为锚点的极克制呼吸感微动（不飘脚）
+  const nowSec = performance.now() * 0.001;
+  const speakingBoost = (typeof arSpeaking !== 'undefined' && arSpeaking) ? 1.7 : 1.0;
+  const breath = (!forExport && AR_FX.breathOn) ? Math.sin(nowSec * 2.1 * speakingBoost) : 0;
+  const scaleY = 1 + breath * 0.0075 * speakingBoost;
+  const scaleX = 1 - breath * 0.003;
+
   g.save();
-  g.translate(c.u, c.v + c.h / 2);          // 脚底中心
-  g.fillStyle = 'rgba(0,0,0,0.35)';
-  g.beginPath();
-  g.ellipse(0, 0, c.w * 0.32, Math.max(4, c.h * 0.035), 0, 0, Math.PI * 2);
-  g.fill();
-  g.restore();
-  g.save();
-  g.translate(c.u, c.v);
+  g.translate(footX, footY);
   g.rotate(c.rot);
-  g.drawImage(chCanvas, -c.w/2, -c.h/2 - 2, c.w, c.h);   // 脚底再压上2px，避免悬在阴影上方
+  g.scale(scaleX, scaleY);
+  g.drawImage(drawSrc, -c.w / 2, -c.h - 2, c.w, c.h);
   g.restore();
 }
 
@@ -2127,7 +2292,7 @@ function composeShot(src){
   full.width = cv.width; full.height = cv.height;
   const g = full.getContext('2d');
   if (src && src.videoWidth) g.drawImage(src, 0, 0, cv.width, cv.height);
-  drawCharTo(g);
+  drawCharTo(g, true);
   const off = document.createElement('canvas');
   off.width  = Math.max(1, Math.round(R.w));
   off.height = Math.max(1, Math.round(R.h));
@@ -2622,20 +2787,23 @@ async function genCharacter(){
     else if (role && role.name) { try { avatar = localStorage.getItem('AVATAR_' + role.name); } catch(e){} }
 
     // 二次元立绘 + 纯绿幕背景（绿幕和人物反差最大，抠图最干净）
-    const stylePart = 'high quality Japanese anime style, cel shading, clean crisp lineart, beautiful anime illustration, full body character picture';
+    const isRealStyle = (AR_FX.genStyle !== 'anime');
+    const stylePart = isRealStyle
+      ? 'photorealistic candid full-body photograph, natural soft daylight, realistic skin texture, realistic fabric folds, shot on 35mm lens, sharp focus'
+      : 'high quality refined anime illustration, soft cinematic lighting, clean lineart, full body character picture';
     const posePart = 'full body visible from head to toe, ' + nextArPose() + ', character centered with margin around the whole body';
     const bgPart = 'plain solid chroma key green background color #00B140, completely uniform flat single-color background, no gradient, no texture, no shadow, no floor, no ground line, no furniture, no props, no text, no watermark, clean character cutout style';
     let prompt;
     if (avatar){
-      prompt = 'Redraw the person in the reference image as a ' + stylePart + '. ' +
-        'Keep the exact same character identity as the reference photo: same face, same facial features, same hairstyle, same hair color and hair length, recognizable as the same person, but rendered in anime style. ' +
+      prompt = 'Photograph the exact same person in the reference image in ' + stylePart + '. ' +
+        'Keep the exact same character identity as the reference photo: same face, same facial features, same hairstyle, same hair color and hair length, recognizable as the same person. ' +
         (look ? 'Character settings: ' + look + '. ' : '') +
         posePart + '. ' + bgPart;
     } else {
       prompt = (look ? look + '. ' : 'A beautiful young woman. ') + stylePart + '. ' + posePart + '. ' + bgPart;
     }
 
-    showBubble(avatar ? '正在按头像生成二次元立绘…' : '正在生成二次元立绘…', 0);
+    showBubble(isRealStyle ? '正在生成实景写实立绘…' : '正在生成精致动漫立绘…', 0);
     // 先走前端直连（和聊天生图同一通道，避开后端IP限流），失败再走后端兜底
     let blob;
     try {
@@ -2667,16 +2835,15 @@ async function genCharacter(){
       try {
         const c = copyOf(img);
         const rr = window.ARCAM_CUT.cutSolidBg(c, { tol: 42, feather: 1.2 });
-        if (rr !== null) src = c;
+        if (rr !== null) { despillGreen(c); src = c; }
       } catch(e){ /* 抠图失败用原图 */ }
     }
     chName = 'AI·' + roleName; chSel = -1; syncChRow();
     setCharset(src);
     applyCharKind('full');   // 全身 → 贴地踩地
     showBubble('二次元立绘已生成，拖动画面调整位置', 3200);
-    // 自动换姿势：每90秒生成一个新动作（角色长相/服装不变）
-    if (arAutoPoseTimer) clearInterval(arAutoPoseTimer);
-    arAutoPoseTimer = setInterval(genCharacter, 90000);
+    // 已取消每90秒强制重绘，需要换姿势时点顶部「生成立绘」即可
+    if (arAutoPoseTimer) { clearInterval(arAutoPoseTimer); arAutoPoseTimer = null; }
   } catch (err){
     console.error('生成立绘失败:', err);
     showBubble('生成立绘失败：' + (err.message || err), 4000);
@@ -2704,14 +2871,32 @@ function initArRecognition(){
     arListening = true;
     showBubble('正在听…说完我会回你', 1500);
   };
+  let arPendingInterim = '', arSilenceTimer = null;
+  function commitArInterim(txt){
+    if (arSilenceTimer) { clearTimeout(arSilenceTimer); arSilenceTimer = null; }
+    const clean = (txt || '').trim();
+    arPendingInterim = '';
+    if (!clean || arSpeaking || arSending) return;
+    showBubble('你说：' + clean, 0);
+    sendArMessage(clean);
+  }
   arRecognition.onresult = (ev) => {
-    // AI说话/思考期间忽略麦克风，防止把TTS回声当成你说话
     if (arSpeaking || arSending) return;
-    let finalText = '';
+    let finalText = '', interimText = '';
     for (let i = ev.resultIndex; i < ev.results.length; i++){
-      if (ev.results[i].isFinal) finalText += ev.results[i][0].transcript;
+      const t = ev.results[i][0].transcript;
+      if (ev.results[i].isFinal) finalText += t;
+      else interimText += t;
     }
-    if (finalText.trim()){ showBubble('你说：' + finalText.trim(), 0); sendArMessage(finalText.trim()); }
+    if (finalText.trim()){ commitArInterim(finalText); return; }
+    if (interimText.trim()){
+      arPendingInterim = interimText.trim();
+      showBubble('听到：' + arPendingInterim, 0);
+      if (arSilenceTimer) clearTimeout(arSilenceTimer);
+      arSilenceTimer = setTimeout(() => {
+        if (arPendingInterim && arMicOn && !arSpeaking && !arSending) commitArInterim(arPendingInterim);
+      }, 1500);
+    }
   };
   arRecognition.onend = () => {
     arListening = false;
@@ -2912,6 +3097,40 @@ if (!initArRecognition()){
   arMicBtn.style.opacity = .4;
   arMicBtn.title = '当前浏览器不支持语音识别';
 }
+</script>
+
+<script>
+(function(){
+  window.setArGenStyle = function(st){
+    AR_FX.genStyle = st;
+    localStorage.setItem('AR_GEN_STYLE', st);
+    const bR = document.getElementById('arStyleReal');
+    const bA = document.getElementById('arStyleAnime');
+    if (bR) bR.classList.toggle('on', st !== 'anime');
+    if (bA) bA.classList.toggle('on', st === 'anime');
+  };
+  window.toggleArBreath = function(){
+    AR_FX.breathOn = !AR_FX.breathOn;
+    const b = document.getElementById('arBreathToggle');
+    if (b) b.classList.toggle('on', AR_FX.breathOn);
+  };
+  const lb = document.getElementById('arLightBlend');
+  const olb = document.getElementById('oArLightBlend');
+  if (lb) lb.oninput = function(){ AR_FX.lightBlend = this.value / 100; if (olb) olb.textContent = this.value + '%'; if (typeof draw === 'function') draw(); };
+  const ss = document.getElementById('arShadowStr');
+  const oss = document.getElementById('oArShadowStr');
+  if (ss) ss.oninput = function(){ AR_FX.shadowStr = this.value / 100; if (oss) oss.textContent = this.value + '%'; if (typeof draw === 'function') draw(); };
+  setArGenStyle(AR_FX.genStyle);
+
+  // 实时呼吸与光影驱动循环（仅在有立绘且页面可见时运行）
+  function arFxLoop(){
+    if (!document.hidden && typeof S !== 'undefined' && S.ready && typeof chCanvas !== 'undefined' && chCanvas && typeof draw === 'function') {
+      draw();
+    }
+    requestAnimationFrame(arFxLoop);
+  }
+  requestAnimationFrame(arFxLoop);
+})();
 </script>
 </body>
 </html>
