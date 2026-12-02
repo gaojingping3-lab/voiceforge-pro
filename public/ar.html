@@ -380,6 +380,8 @@ async function loadVrmFromUrl(url, label) {
       VRMUtils.deepDispose(currentVrm.scene);
     }
     currentVrm = vrm;
+    isVrm0 = (vrm.meta?.metaVersion === '0');
+    for (const key of Object.keys(boneSmooth)) delete boneSmooth[key];
     scene.add(vrm.scene);
 
     // 绑定视线追踪目标
@@ -445,14 +447,18 @@ let nextBlinkAt = 2.6;
 let blinkTimer = 0;
 
 let currentPose = 'idle';
+let isVrm0 = false;
 const boneSmooth = {};
 function lerpBone(bone, key, tx, ty, tz, speed) {
   if (!bone) return;
+  // VRM 0.x 与 VRM 1.0 绕 Y 轴相差 180°，X 和 Z 轴旋转方向正好相反，自动适配两代模型
+  const sgn = isVrm0 ? -1 : 1;
+  const ax = tx * sgn, ay = ty, az = tz * sgn;
   if (!boneSmooth[key]) boneSmooth[key] = { x: bone.rotation.x, y: bone.rotation.y, z: bone.rotation.z };
   const s = boneSmooth[key];
-  s.x += (tx - s.x) * speed;
-  s.y += (ty - s.y) * speed;
-  s.z += (tz - s.z) * speed;
+  s.x += (ax - s.x) * speed;
+  s.y += (ay - s.y) * speed;
+  s.z += (az - s.z) * speed;
   bone.rotation.set(s.x, s.y, s.z);
 }
 
@@ -548,8 +554,9 @@ function animate() {
     lerpBone(head,  'head',  hd[0], hd[1], hd[2], k);
 
     // 自然微曲十指（告别僵硬木偶平手掌）
-    const curlL = currentPose === 'wave' ? -0.15 : -0.32;
-    const curlR = currentPose === 'wave' ?  0.15 :  0.32;
+    const fSgn = isVrm0 ? -1 : 1;
+    const curlL = (currentPose === 'wave' ? -0.15 : -0.32) * fSgn;
+    const curlR = (currentPose === 'wave' ?  0.15 :  0.32) * fSgn;
     for (const f of ['Index', 'Middle', 'Ring', 'Little']) {
       const lp = h?.getNormalizedBoneNode('left' + f + 'Proximal');
       const li = h?.getNormalizedBoneNode('left' + f + 'Intermediate');
