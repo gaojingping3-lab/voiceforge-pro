@@ -210,6 +210,14 @@
 
   <!-- 底部表情与聊天输入栏 -->
   <footer class="bottom-dock">
+    <div class="expr-row" id="pose-row">
+      <button class="expr-chip active" data-pose="idle">自然站立</button>
+      <button class="expr-chip" data-pose="wave">挥手打招呼</button>
+      <button class="expr-chip" data-pose="hips">傲娇叉腰</button>
+      <button class="expr-chip" data-pose="think">托腮思考</button>
+      <button class="expr-chip" data-pose="shy">害羞背手</button>
+      <button class="expr-chip" data-pose="dance">轻快摇摆</button>
+    </div>
     <div class="expr-row" id="expr-row">
       <button class="expr-chip active" data-expr="neutral">自然</button>
       <button class="expr-chip" data-expr="happy">开心</button>
@@ -436,6 +444,25 @@ const clock = new THREE.Clock();
 let nextBlinkAt = 2.6;
 let blinkTimer = 0;
 
+let currentPose = 'idle';
+const boneSmooth = {};
+function lerpBone(bone, key, tx, ty, tz, speed) {
+  if (!bone) return;
+  if (!boneSmooth[key]) boneSmooth[key] = { x: bone.rotation.x, y: bone.rotation.y, z: bone.rotation.z };
+  const s = boneSmooth[key];
+  s.x += (tx - s.x) * speed;
+  s.y += (ty - s.y) * speed;
+  s.z += (tz - s.z) * speed;
+  bone.rotation.set(s.x, s.y, s.z);
+}
+
+function setPose(name) {
+  currentPose = name || 'idle';
+  document.querySelectorAll('.expr-chip[data-pose]').forEach(b => {
+    b.classList.toggle('active', b.getAttribute('data-pose') === currentPose);
+  });
+}
+
 function setExpression(name) {
   currentExpr = name || 'neutral';
   document.querySelectorAll('.expr-chip[data-expr]').forEach(b => {
@@ -447,30 +474,75 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   const t = clock.elapsedTime;
+  const k = Math.min(1, dt * 6.5);
 
   if (currentVrm) {
     const h = currentVrm.humanoid;
-    // 1. 告别僵硬 T-Pose：自然垂下双臂 + 极克制呼吸微动
-    const lArm = h?.getNormalizedBoneNode('leftUpperArm');
-    const rArm = h?.getNormalizedBoneNode('rightUpperArm');
+    const lArm  = h?.getNormalizedBoneNode('leftUpperArm');
+    const rArm  = h?.getNormalizedBoneNode('rightUpperArm');
     const lFore = h?.getNormalizedBoneNode('leftLowerArm');
     const rFore = h?.getNormalizedBoneNode('rightLowerArm');
     const spine = h?.getNormalizedBoneNode('spine');
     const chest = h?.getNormalizedBoneNode('chest') || h?.getNormalizedBoneNode('upperChest');
-    const head = h?.getNormalizedBoneNode('head');
+    const head  = h?.getNormalizedBoneNode('head');
 
     const breath = Math.sin(t * 2.1);
     const sway = Math.sin(t * 0.85);
-    if (lArm) { lArm.rotation.z = 1.18 + breath * 0.025; lArm.rotation.x = 0.08; }
-    if (rArm) { rArm.rotation.z = -1.18 - breath * 0.025; rArm.rotation.x = 0.08; }
-    if (lFore) lFore.rotation.z = 0.14;
-    if (rFore) rFore.rotation.z = -0.14;
-    if (spine) { spine.rotation.z = sway * 0.018; spine.rotation.x = breath * 0.014; }
-    if (chest) chest.rotation.x = breath * 0.022;
-    if (head) {
-      head.rotation.y = Math.sin(t * 0.55) * 0.06;
-      head.rotation.z = Math.cos(t * 0.7) * 0.025;
+
+    // VRM 1.0 归一化骨骼坐标：左臂下垂 z 为负(-1.22)，右臂下垂 z 为正(+1.22)
+    let la = [0.06, 0, -1.22 - breath * 0.025];
+    let ra = [0.06, 0,  1.22 + breath * 0.025];
+    let lf = [0, 0.14, -0.10];
+    let rf = [0, -0.14, 0.10];
+    let sp = [breath * 0.014, 0, sway * 0.018];
+    let ch = [breath * 0.022, 0, 0];
+    let hd = [0, Math.sin(t * 0.55) * 0.06, Math.cos(t * 0.7) * 0.03];
+
+    if (currentPose === 'wave') {
+      // 右手优雅举起左右轻挥
+      ra = [-0.25, 0.15, -0.55 + Math.sin(t * 5.8) * 0.12];
+      rf = [-0.2, 0, -1.15 + Math.sin(t * 5.8) * 0.35];
+      hd = [-0.04, 0.08, 0.08 + Math.sin(t * 2.9) * 0.03];
+    } else if (currentPose === 'hips') {
+      // 傲娇叉腰
+      la = [0.12, 0.35, -0.78];
+      ra = [0.12, -0.35, 0.78];
+      lf = [0, 1.35, -0.65];
+      rf = [0, -1.35, 0.65];
+      sp = [-0.03, 0, sway * 0.03];
+      hd = [-0.05, Math.sin(t * 0.8) * 0.08, -0.07];
+    } else if (currentPose === 'think') {
+      // 右手轻抬托腮思考
+      ra = [-0.65, -0.25, 0.65];
+      rf = [-0.35, -1.25, 1.15];
+      hd = [0.06, -0.1, 0.1 + breath * 0.02];
+    } else if (currentPose === 'shy') {
+      // 害羞背手 + 身体轻晃
+      la = [-0.28, -0.35, -1.12];
+      ra = [-0.28, 0.35, 1.12];
+      lf = [0, -0.85, -0.35];
+      rf = [0, 0.85, 0.35];
+      sp = [0.04, Math.sin(t * 1.4) * 0.08, Math.sin(t * 1.4) * 0.04];
+      hd = [0.08, -Math.sin(t * 1.4) * 0.06, 0.06];
+    } else if (currentPose === 'dance') {
+      // 轻快节奏摇摆
+      const beat = Math.sin(t * 3.8);
+      const beat2 = Math.cos(t * 3.8);
+      la = [-0.15 + beat * 0.18, 0.15, -0.92 - beat2 * 0.22];
+      ra = [-0.15 - beat * 0.18, -0.15, 0.92 + beat2 * 0.22];
+      lf = [0, 0.65 + beat * 0.25, -0.25];
+      rf = [0, -0.65 + beat * 0.25, 0.25];
+      sp = [0.02, beat * 0.08, beat2 * 0.05];
+      hd = [beat * 0.04, -beat * 0.08, beat2 * 0.07];
     }
+
+    lerpBone(lArm,  'lArm',  la[0], la[1], la[2], k);
+    lerpBone(rArm,  'rArm',  ra[0], ra[1], ra[2], k);
+    lerpBone(lFore, 'lFore', lf[0], lf[1], lf[2], k);
+    lerpBone(rFore, 'rFore', rf[0], rf[1], rf[2], k);
+    lerpBone(spine, 'spine', sp[0], sp[1], sp[2], k);
+    lerpBone(chest, 'chest', ch[0], ch[1], ch[2], k);
+    lerpBone(head,  'head',  hd[0], hd[1], hd[2], k);
 
     // 2. 自然随机眨眼
     const em = currentVrm.expressionManager;
@@ -608,6 +680,7 @@ async function sendMessage(text) {
 
   busy = true;
   ensureAudio();
+  setPose('think');
   showBubble('思考中...', 0);
   vrmHistory.push({ role: 'user', content: clean });
   if (vrmHistory.length > 16) vrmHistory.splice(0, vrmHistory.length - 16);
@@ -628,7 +701,12 @@ async function sendMessage(text) {
     if (!reply) throw new Error('回复为空');
     vrmHistory.push({ role: 'assistant', content: reply });
 
-    setExpression(inferEmotion(reply));
+    const emo = inferEmotion(reply);
+    setExpression(emo);
+    if (emo === 'happy') setPose('wave');
+    else if (emo === 'angry') setPose('hips');
+    else if (emo === 'relaxed') setPose('shy');
+    else setPose('idle');
     showBubble(reply, 0);
 
     try {
@@ -676,6 +754,9 @@ document.getElementById('btn-reset-vrm').onclick = async () => {
 
 document.querySelectorAll('.expr-chip[data-expr]').forEach(btn => {
   btn.onclick = () => setExpression(btn.getAttribute('data-expr'));
+});
+document.querySelectorAll('.expr-chip[data-pose]').forEach(btn => {
+  btn.onclick = () => setPose(btn.getAttribute('data-pose'));
 });
 
 document.getElementById('btn-reset-cam').onclick = () => {
