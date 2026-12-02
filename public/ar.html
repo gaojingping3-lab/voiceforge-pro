@@ -2663,6 +2663,7 @@ function showBubble(text, ms){
   bubbleText.textContent = text || '';
   bubbleEl.hidden = false;
   bubbleEl.classList.add('on');
+  updateBubblePos();
   clearTimeout(bubbleTimer);
   if (ms) bubbleTimer = setTimeout(hideBubble, ms);
 }
@@ -2671,13 +2672,16 @@ function updateBubblePos(){
   if (!bubbleEl || bubbleEl.hidden) return;
   const c = currentPlacement();
   if (!c || !chCanvas || !cv){
-    bubbleEl.style.left = '-999px'; bubbleEl.style.top = '-999px'; return;
+    // 还没生成立绘时，居中显示在顶部工具栏下方，不再藏到 -999px 导致看不到报错或进度
+    bubbleEl.style.left = '50%';
+    bubbleEl.style.top = '145px';
+    return;
   }
   const r = cv.getBoundingClientRect();
   const u = r.left + c.u * (r.width / cv.width);
   const v = r.top + (c.v - c.h / 2) * (r.height / cv.height) - 16;
   bubbleEl.style.left = u + 'px';
-  bubbleEl.style.top = Math.max(40, v) + 'px';
+  bubbleEl.style.top = Math.max(68, v) + 'px';
 }
 // 每次 draw() 之后同步气泡位置（draw 由拖拽/转屏/参数变化触发）
 const _arDrawOrig = draw;
@@ -2803,25 +2807,119 @@ async function genCharacter(){
       prompt = (look ? look + '. ' : 'A beautiful young woman. ') + stylePart + '. ' + posePart + '. ' + bgPart;
     }
 
-    showBubble(isRealStyle ? '正在生成实景写实立绘…' : '正在生成精致动漫立绘…', 0);
-    // 先走前端直连（和聊天生图同一通道，避开后端IP限流），失败再走后端兜底
+    // 严格跟随「AI生图」页面所选模型（gpt-image / agnes-2.1 / pollinations-* / auto）
+    async function generateArGPTImage(pText, refImg) {
+      const gptKey = localStorage.getItem('GPT_IMAGE_KEY') || '';
+      const gptBase = (localStorage.getItem('GPT_IMAGE_BASE_URL') || 'https://api.openai.com/v1').replace(/\/+$/, '');
+      const gptModel = localStorage.getItem('GPT_IMAGE_MODEL') || 'gpt-image-2';
+      if (!gptKey) throw new Error('请先在「AI生图」页面填写 GPT Image API Key');
+      const controller = new AbortController();
+      const tid = setTimeout(() => controller.abort(), 180000);
+      let response;
+      try {
+        if (refImg && refImg.startsWith('data:')) {
+          const arr = refImg.split(',');
+          const mime = (arr[0].match(/:(.*?);/) || [])[1] || 'image/png';
+          const bstr = atob(arr[1]);
+          const u8 = new Uint8Array(bstr.length);
+          for (let i = 0; i < bstr.length; i++) u8[i] = bstr.charCodeAt(i);
+          const fd = new FormData();
+          fd.append('model', gptModel);
+          fd.append('prompt', pText);
+          fd.append('size', '1024x1536');
+          fd.append('image', new Blob([u8], { type: mime }), 'reference.png');
+          response = await fetch(gptBase + '/images/edits', {
+            method: 'POST', headers: { 'Authorization': 'Bearer ' + gptKey }, body: fd, signal: controller.signal
+          });
+        } else {
+          response = await fetch(gptBase + '/images/generations', {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + gptKey, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ model: gptModel, prompt: pText, size: '1024x1536', n: 1 }),
+            signal: controller.signal
+          });
+        }
+      } finally { clearTimeout(tid); }
+      if (!response.ok) {
+        let detail = 'HTTP ' + response.status;
+        try { const ed = await response.json(); detail = ed.error?.message || ed.message || detail; } catch(e){}
+        throw new Error('GPT Image 报错：' + detail);
+      }
+      const data = await response.json();
+      const item = data.data && data.data[0];
+      if (!item) throw new Error('GPT Image 返回为空');
+      if (item.b64_json) {
+        let b64 = item.b64_json, ct = 'image/png';
+        if (b64.startsWith('data:')) {
+          const mm = b64.match(/^data:([^;]+);base64,(.+)$/);
+          if (mm) { ct = mm[1] || 'image/png'; b64 = mm[2]; }
+        }
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new Blob([bytes], { type: ct });
+      }
+      if (item.url) {
+        const imgRes = await fetch(item.url);
+        if (!imgRes.ok) throw new Error('下载生成图片失败：HTTP ' + imgRes.status);
+        return await imgRes.blob();
+      }
+      throw new Error('GPT Image 返回格式不支持');
+    }
+
+    // 解析实际应使用的模型（与生图页 100% 同步）
+    let activeModel = model;
+    if (activeModel === 'auto') {
+      if (localStorage.getItem('GPT_IMAGE_KEY')) activeModel = 'gpt-image';
+      else if (key) activeModel = 'agnes-2.1';
+      else activeModel = 'pollinations-flux-realism';
+    }
+    const modelLabelMap = {
+      'gpt-image': localStorage.getItem('GPT_IMAGE_MODEL') || 'GPT Image 2',
+      'agnes-2.1': 'Agnes 2.1',
+      'pollinations-flux-realism': 'Flux 写实',
+      'pollinations-seedream': 'Seedream',
+      'pollinations-flux': 'Flux 通用'
+    };
+    const modelLabel = modelLabelMap[activeModel] || activeModel;
+    showBubble(`正在用 ${modelLabel} 生成${isRealStyle ? '写实' : '动漫'}立绘…`, 0);
+
     let blob;
-    try {
-      const dr = await generateArDirect(prompt, '2:3', avatar || null, quality, key);
-      blob = dr.blob;
-    } catch (directErr) {
-      console.warn('AR直连失败，降级走后端:', directErr.message);
-      const body = { prompt: prompt, model: model, agnesApiKey: key, ratio: '2:3', quality: quality };
-      if (avatar) body.inputImage = avatar;   // 有头像 → 图生图，锁定长相
+    if (activeModel === 'gpt-image') {
+      blob = await generateArGPTImage(prompt, avatar || null);
+    } else if (activeModel.startsWith('pollinations-')) {
+      // Pollinations 不传 inputImage（否则后端会强行转 Agnes）
       const res = await fetch('/api/image/generate', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: prompt, model: activeModel, ratio: '2:3', quality: quality })
       });
-      if (!res.ok){
-        let msg = '生图失败';
+      if (!res.ok) {
+        let msg = 'Pollinations 生图失败';
         try { const d = await res.json(); msg = d.error || msg; } catch(e){}
-        throw new Error(msg + ' ｜直连报错：' + directErr.message);
+        throw new Error(msg);
       }
       blob = await res.blob();
+    } else {
+      // Agnes 系列：先直连，失败兜底后端
+      if (!key) throw new Error('当前模型为 Agnes，请先在「AI生图」页面填写 Agnes API Key 或切换其他模型');
+      try {
+        const dr = await generateArDirect(prompt, '2:3', avatar || null, quality, key);
+        blob = dr.blob;
+      } catch (directErr) {
+        console.warn('AR直连失败，降级走后端:', directErr.message);
+        const body = { prompt: prompt, model: activeModel, agnesApiKey: key, ratio: '2:3', quality: quality };
+        if (avatar) body.inputImage = avatar;
+        const res = await fetch('/api/image/generate', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+        });
+        if (!res.ok){
+          let msg = '生图失败';
+          try { const d = await res.json(); msg = d.error || msg; } catch(e){}
+          throw new Error(msg + ' ｜直连报错：' + directErr.message);
+        }
+        blob = await res.blob();
+      }
     }
     const url = URL.createObjectURL(blob);
     // 用一张删一张：上一张立绘的 blob URL 直接释放，刷新后不保留任何东西
