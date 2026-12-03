@@ -1,0 +1,2406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="theme-color" content="#07080d" />
+<title>平行手机 · Parallel OS</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+<style>
+:root {
+  --bg-0: #06070c;
+  --bg-1: #0f111a;
+  --glass: rgba(24, 26, 36, 0.66);
+  --glass-strong: rgba(18, 20, 30, 0.86);
+  --glass-light: rgba(255, 255, 255, 0.11);
+  --border: rgba(255, 255, 255, 0.12);
+  --text: #f5f6fa;
+  --text-2: rgba(245, 246, 250, 0.72);
+  --text-3: rgba(245, 246, 250, 0.45);
+  --accent: #0a84ff;
+  --accent-2: #5e5ce6;
+  --danger: #ff453a;
+  --green: #30d158;
+  --amber: #ff9f0a;
+  --wall-1: #171a30;
+  --wall-2: #3a1c4a;
+  --wall-3: #0b2436;
+  --safe-top: env(safe-area-inset-top, 12px);
+  --safe-bottom: env(safe-area-inset-bottom, 12px);
+}
+body.world-cyber {
+  --accent: #00e5ff;
+  --accent-2: #ff2a85;
+  --wall-1: #041926;
+  --wall-2: #24082c;
+  --wall-3: #03262e;
+}
+body.world-midnight {
+  --accent: #ff4d6d;
+  --accent-2: #9d4edd;
+  --wall-1: #160914;
+  --wall-2: #2b0d1e;
+  --wall-3: #0b0a17;
+}
+body.world-custom {
+  --accent: #c9a227;
+  --accent-2: #7b61ff;
+  --wall-1: #16141c;
+  --wall-2: #282018;
+  --wall-3: #0d1620;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+input, textarea { user-select: text; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: #000;
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Desktop outer showcase frame, edge-to-edge on mobile */
+#phone-stage {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  margin: 0 auto;
+  overflow: hidden;
+  background: var(--bg-0);
+}
+@media (min-width: 520px) {
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 20%, #171a29 0%, #05060a 70%);
+  }
+  #phone-stage {
+    width: 412px;
+    height: min(880px, 95dvh);
+    border-radius: 48px;
+    border: 1.5px solid rgba(255,255,255,0.16);
+    box-shadow: 0 32px 90px rgba(0,0,0,0.85), inset 0 0 0 1px rgba(255,255,255,0.06);
+  }
+}
+
+/* Living Mesh Wallpaper */
+#wallpaper {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(circle at 18% 22%, var(--wall-2) 0%, transparent 55%),
+    radial-gradient(circle at 82% 76%, var(--wall-3) 0%, transparent 55%),
+    radial-gradient(circle at 50% 45%, var(--wall-1) 0%, #06070c 100%);
+  transition: background 0.8s ease;
+}
+#wallpaper::after {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  background: conic-gradient(from 90deg at 50% 50%, transparent 0deg, rgba(255,255,255,0.03) 90deg, transparent 180deg, rgba(10,132,255,0.05) 270deg, transparent 360deg);
+  animation: slowSpin 38s linear infinite;
+  pointer-events: none;
+}
+@keyframes slowSpin { to { transform: rotate(360deg); } }
+
+/* Status Bar + Dynamic Island */
+#status-bar {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  z-index: 90;
+  padding: max(var(--safe-top), 10px) 20px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  pointer-events: none;
+}
+#dynamic-island {
+  position: absolute;
+  top: max(var(--safe-top), 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 112px;
+  max-width: 86%;
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: #000;
+  border: 0.5px solid rgba(255,255,255,0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #fff;
+  box-shadow: 0 6px 24px rgba(0,0,0,0.6);
+  transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: auto;
+  cursor: pointer;
+  overflow: hidden;
+  white-space: nowrap;
+}
+#dynamic-island.expanded {
+  height: 44px;
+  padding: 0 16px;
+  border-color: rgba(255,255,255,0.22);
+}
+.island-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+  flex: none;
+  animation: pulseDot 2.2s infinite;
+}
+.island-dot.busy { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+.island-dot.alert { background: var(--danger); box-shadow: 0 0 10px var(--danger); }
+@keyframes pulseDot {
+  0%,100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.8); }
+}
+
+/* ==================== LOCK SCREEN ==================== */
+#lock-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  padding: calc(max(var(--safe-top), 14px) + 44px) 20px calc(max(var(--safe-bottom), 14px) + 12px);
+  background: rgba(5, 6, 12, 0.25);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+}
+#lock-screen.unlocked {
+  transform: translateY(-100%);
+  opacity: 0;
+  pointer-events: none;
+}
+.lock-header {
+  text-align: center;
+  margin-bottom: 18px;
+}
+.lock-date {
+  font-size: 14px;
+  font-weight: 500;
+  color: rgba(255,255,255,0.82);
+  letter-spacing: 0.5px;
+}
+.lock-time {
+  font-size: 74px;
+  font-weight: 200;
+  line-height: 1.02;
+  letter-spacing: -2px;
+  margin: 2px 0 10px;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 8px 32px rgba(0,0,0,0.45);
+}
+.world-pills {
+  display: inline-flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(0,0,0,0.35);
+  border: 0.5px solid rgba(255,255,255,0.14);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  max-width: 100%;
+  overflow-x: auto;
+}
+.world-pill {
+  border: none;
+  background: transparent;
+  color: rgba(255,255,255,0.68);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+.world-pill.active {
+  background: rgba(255,255,255,0.18);
+  color: #fff;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.25);
+}
+
+.lock-notifs {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 6px 0 12px;
+  scrollbar-width: none;
+}
+.lock-notifs::-webkit-scrollbar { display: none; }
+
+.notif-card {
+  background: rgba(28, 30, 42, 0.62);
+  border: 0.5px solid rgba(255,255,255,0.16);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  border-radius: 20px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.2s ease;
+  animation: fadeUp 0.4s ease both;
+}
+.notif-card:active { transform: scale(0.98); background: rgba(45,48,66,0.75); }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.notif-icon {
+  width: 38px; height: 38px; border-radius: 11px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; color: #fff; flex: none;
+  overflow: hidden;
+  font-weight: 600;
+}
+.notif-body { flex: 1; min-width: 0; }
+.notif-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 2px; }
+.notif-title { font-size: 13.5px; font-weight: 600; color: #fff; truncate: ellipsis; overflow: hidden; white-space: nowrap; }
+.notif-time { font-size: 11px; color: var(--text-3); flex: none; }
+.notif-text { font-size: 13px; color: var(--text-2); line-height: 1.38; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+.lock-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding-top: 6px;
+}
+.lock-actions {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 14px;
+}
+.lock-circle-btn {
+  width: 48px; height: 48px; border-radius: 50%;
+  border: 0.5px solid rgba(255,255,255,0.18);
+  background: rgba(20,22,32,0.55);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: #fff;
+  font-size: 18px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  text-decoration: none;
+}
+.lock-circle-btn:active { transform: scale(0.92); }
+.unlock-btn {
+  padding: 11px 28px;
+  border-radius: 999px;
+  border: 0.5px solid rgba(255,255,255,0.28);
+  background: rgba(255,255,255,0.15);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.unlock-btn:active { transform: scale(0.96); background: rgba(255,255,255,0.24); }
+.home-bar {
+  width: 132px; height: 5px; border-radius: 999px;
+  background: rgba(255,255,255,0.5);
+}
+
+/* ==================== HOME SCREEN ==================== */
+#home-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  padding: calc(max(var(--safe-top), 14px) + 46px) 20px calc(max(var(--safe-bottom), 12px) + 10px);
+}
+
+/* World Pulse Widget */
+.world-widget {
+  background: rgba(20, 22, 34, 0.58);
+  border: 0.5px solid rgba(255,255,255,0.16);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  border-radius: 24px;
+  padding: 15px 16px;
+  margin-bottom: 20px;
+}
+.widget-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.widget-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+  background: rgba(255,255,255,0.08);
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+.widget-tension {
+  font-size: 11px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.widget-headline {
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  margin-bottom: 11px;
+  color: #fff;
+}
+.widget-btns {
+  display: flex;
+  gap: 8px;
+}
+.widget-btn {
+  flex: 1;
+  border: 0.5px solid rgba(255,255,255,0.16);
+  background: rgba(255,255,255,0.09);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 8px 10px;
+  border-radius: 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.2s;
+}
+.widget-btn.primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: #fff;
+}
+.widget-btn:active { transform: scale(0.96); }
+.widget-btn:disabled { opacity: 0.55; }
+
+/* App Grid */
+.app-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px 14px;
+  padding: 4px 2px;
+  flex: 1;
+  align-content: start;
+}
+.app-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  position: relative;
+}
+.app-icon {
+  width: 60px; height: 60px;
+  border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px; color: #fff;
+  position: relative;
+  box-shadow: 0 10px 24px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.28);
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.app-tile:active .app-icon { transform: scale(0.88); }
+.app-label {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: rgba(255,255,255,0.9);
+  text-shadow: 0 1px 4px rgba(0,0,0,0.6);
+  text-align: center;
+  white-space: nowrap;
+}
+.app-badge {
+  position: absolute;
+  top: -5px; right: -5px;
+  min-width: 20px; height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 2px 8px rgba(255,69,58,0.5);
+}
+.app-badge.hidden { display: none; }
+
+.ic-msg { background: linear-gradient(160deg, #34e869 0%, #16b84e 100%); }
+.ic-moments { background: linear-gradient(145deg, #ff7eb3 0%, #ff4d6d 50%, #7b2cbf 100%); }
+.ic-phone { background: linear-gradient(160deg, #30d158 0%, #0d9c3d 100%); }
+.ic-news { background: linear-gradient(160deg, #ff5e62 0%, #c81d4e 100%); }
+.ic-wallet { background: linear-gradient(155deg, #272b3b 0%, #0d0f17 100%); border: 0.5px solid rgba(255,255,255,0.22); }
+.ic-notes { background: linear-gradient(160deg, #ffd60a 0%, #f59e0b 100%); color: #1c1917; }
+.ic-darknet { background: linear-gradient(155deg, #1b0b2e 0%, #06060b 100%); border: 0.5px solid rgba(255,42,133,0.45); color: #ff2a85; }
+.ic-settings { background: linear-gradient(160deg, #636366 0%, #2c2c2e 100%); }
+.ic-vrm { background: linear-gradient(145deg, #00c6ff 0%, #0072ff 100%); }
+.ic-home { background: linear-gradient(145deg, #3a3d4d 0%, #1d1f2a 100%); }
+
+/* Bottom Dock */
+.dock {
+  background: rgba(255, 255, 255, 0.12);
+  border: 0.5px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: saturate(180%) blur(28px);
+  -webkit-backdrop-filter: saturate(180%) blur(28px);
+  border-radius: 28px;
+  padding: 12px 14px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.dock .app-icon { width: 54px; height: 54px; font-size: 22px; border-radius: 15px; }
+.dock .app-label { display: none; }
+
+/* ==================== APP WINDOW CONTAINER ==================== */
+.app-window {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: #0a0c12;
+  display: flex;
+  flex-direction: column;
+  transform: translateY(100%) scale(0.96);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+}
+.app-window.open {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+  pointer-events: auto;
+}
+.win-header {
+  padding: calc(max(var(--safe-top), 14px) + 38px) 16px 12px;
+  background: rgba(14, 16, 24, 0.88);
+  border-bottom: 0.5px solid var(--border);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex: none;
+}
+.win-back {
+  border: none;
+  background: rgba(255,255,255,0.08);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.win-title {
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.win-action {
+  border: none;
+  background: rgba(255,255,255,0.08);
+  color: #fff;
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  font-size: 14px;
+}
+.win-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 16px calc(max(var(--safe-bottom), 14px) + 14px);
+}
+
+/* ==================== MESSAGES APP ==================== */
+.thread-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 10px;
+  border-bottom: 0.5px solid rgba(255,255,255,0.07);
+  cursor: pointer;
+  border-radius: 14px;
+  transition: background 0.15s;
+}
+.thread-item:active { background: rgba(255,255,255,0.06); }
+.avatar {
+  width: 46px; height: 46px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 17px; color: #fff;
+  flex: none;
+  overflow: hidden;
+  background: linear-gradient(135deg, #5e5ce6, #0a84ff);
+}
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.thread-meta { flex: 1; min-width: 0; }
+.thread-row1 { display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px; }
+.thread-name { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.tag-mini {
+  font-size: 10px; font-weight: 600;
+  padding: 2px 6px; border-radius: 6px;
+  background: rgba(10,132,255,0.2); color: var(--accent);
+}
+.thread-time { font-size: 11px; color: var(--text-3); }
+.thread-preview { font-size: 13px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.unread-pill {
+  min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px;
+  background: var(--accent); color: #fff; font-size: 11px; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+
+/* Chat Room */
+#chat-messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.msg-row {
+  display: flex;
+  gap: 8px;
+  max-width: 86%;
+  animation: fadeUp 0.25s ease both;
+}
+.msg-row.me {
+  align-self: flex-end;
+  flex-direction: row-reverse;
+}
+.msg-row.sys {
+  align-self: center;
+  max-width: 92%;
+}
+.sys-pill {
+  font-size: 11.5px;
+  color: var(--text-3);
+  background: rgba(255,255,255,0.06);
+  padding: 5px 12px;
+  border-radius: 999px;
+  text-align: center;
+}
+.sys-pill.recalled {
+  cursor: pointer;
+  color: var(--amber);
+  border: 0.5px dashed rgba(255,159,10,0.4);
+}
+.msg-avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; color: #fff; flex: none; overflow: hidden;
+}
+.msg-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.msg-col { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.msg-sender { font-size: 11px; color: var(--text-3); padding-left: 4px; }
+.msg-bubble {
+  padding: 10px 13px;
+  border-radius: 18px;
+  font-size: 14.5px;
+  line-height: 1.48;
+  background: #1c1f2b;
+  color: #f4f5f9;
+  border: 0.5px solid rgba(255,255,255,0.07);
+  word-break: break-word;
+}
+.msg-row.me .msg-bubble {
+  background: var(--accent);
+  color: #fff;
+  border-color: transparent;
+}
+.msg-transfer {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%) !important;
+  color: #fff !important;
+  min-width: 190px;
+}
+.msg-audio-btn {
+  margin-top: 4px;
+  align-self: flex-start;
+  border: none;
+  background: rgba(255,255,255,0.08);
+  color: var(--text-2);
+  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.msg-audio-btn.playing { background: rgba(10,132,255,0.25); color: var(--accent); }
+
+.chat-composer {
+  flex: none;
+  padding: 10px 12px calc(max(var(--safe-bottom), 10px) + 6px);
+  background: rgba(14, 16, 24, 0.94);
+  border-top: 0.5px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.chat-composer input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  border-radius: 999px;
+  border: 0.5px solid rgba(255,255,255,0.16);
+  background: rgba(255,255,255,0.08);
+  color: #fff;
+  padding: 0 15px;
+  font-size: 16px;
+  outline: none;
+}
+.chat-composer input:focus { border-color: var(--accent); }
+.comp-btn {
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255,255,255,0.1);
+  color: #fff;
+  font-size: 15px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  flex: none;
+}
+.comp-btn.send { background: var(--accent); }
+.comp-btn:active { transform: scale(0.92); }
+
+/* ==================== MOMENTS APP ==================== */
+.moment-card {
+  background: rgba(255,255,255,0.04);
+  border: 0.5px solid var(--border);
+  border-radius: 20px;
+  padding: 14px;
+  margin-bottom: 14px;
+}
+.moment-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.moment-text { font-size: 14.5px; line-height: 1.55; margin-bottom: 10px; color: #f3f4f8; }
+.moment-photo {
+  width: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  margin-bottom: 10px;
+  background: linear-gradient(135deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+  border: 0.5px solid rgba(255,255,255,0.1);
+}
+.moment-photo img { width: 100%; display: block; max-height: 280px; object-fit: cover; }
+.moment-photo-placeholder {
+  padding: 18px 14px;
+  font-size: 12.5px;
+  color: var(--text-2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.moment-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-top: 6px;
+  border-top: 0.5px solid rgba(255,255,255,0.07);
+}
+.moment-act-btn {
+  border: none; background: transparent; color: var(--text-2);
+  font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; padding: 4px 0;
+}
+.moment-act-btn.liked { color: var(--danger); }
+.moment-comments {
+  margin-top: 10px;
+  background: rgba(255,255,255,0.04);
+  border-radius: 12px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+/* ==================== WALLET, NEWS, NOTES, DARKNET, SETTINGS ==================== */
+.black-card {
+  background: linear-gradient(135deg, #232531 0%, #0d0e15 65%, #1d1a2c 100%);
+  border: 0.5px solid rgba(255,255,255,0.22);
+  border-radius: 22px;
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 16px 40px rgba(0,0,0,0.45);
+}
+.card-label { font-size: 11px; letter-spacing: 1.5px; color: var(--text-3); text-transform: uppercase; }
+.card-balance { font-size: 34px; font-weight: 300; margin: 8px 0 14px; font-variant-numeric: tabular-nums; }
+.list-card {
+  background: rgba(255,255,255,0.04);
+  border: 0.5px solid var(--border);
+  border-radius: 16px;
+  padding: 13px 14px;
+  margin-bottom: 10px;
+}
+.darknet-card {
+  background: rgba(255, 42, 133, 0.06);
+  border: 0.5px solid rgba(255, 42, 133, 0.32);
+  border-radius: 16px;
+  padding: 13px 14px;
+  margin-bottom: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.field-label { font-size: 12px; color: var(--text-3); margin: 12px 0 6px; font-weight: 600; }
+.ios-input, .ios-textarea {
+  width: 100%;
+  border-radius: 14px;
+  border: 0.5px solid rgba(255,255,255,0.16);
+  background: rgba(255,255,255,0.07);
+  color: #fff;
+  padding: 10px 13px;
+  font-size: 15px;
+  outline: none;
+}
+.ios-btn {
+  width: 100%;
+  border: none;
+  border-radius: 14px;
+  padding: 12px 16px;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--accent);
+  cursor: pointer;
+}
+.ios-btn.secondary { background: rgba(255,255,255,0.1); }
+.ios-btn.danger { background: rgba(255,69,58,0.22); color: #ff6961; border: 0.5px solid rgba(255,69,58,0.4); }
+
+/* ==================== INCOMING / ACTIVE CALL OVERLAY ==================== */
+#call-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 80;
+  background: radial-gradient(circle at 50% 28%, rgba(28, 35, 62, 0.96) 0%, rgba(5, 6, 12, 0.98) 72%);
+  backdrop-filter: blur(30px);
+  -webkit-backdrop-filter: blur(30px);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(max(var(--safe-top), 20px) + 52px) 24px calc(max(var(--safe-bottom), 20px) + 32px);
+}
+#call-overlay.show { display: flex; }
+.call-avatar-wrap {
+  width: 108px; height: 108px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 40px; font-weight: 700; color: #fff;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  box-shadow: 0 0 0 0 rgba(10,132,255,0.45);
+  animation: callPulse 2s infinite;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.call-avatar-wrap img { width: 100%; height: 100%; object-fit: cover; }
+@keyframes callPulse {
+  0% { box-shadow: 0 0 0 0 rgba(10,132,255,0.5); }
+  70% { box-shadow: 0 0 0 26px rgba(10,132,255,0); }
+  100% { box-shadow: 0 0 0 0 rgba(10,132,255,0); }
+}
+.call-transcript {
+  width: 100%;
+  max-height: 220px;
+  overflow-y: auto;
+  background: rgba(255,255,255,0.06);
+  border: 0.5px solid rgba(255,255,255,0.12);
+  border-radius: 20px;
+  padding: 14px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: rgba(255,255,255,0.92);
+  text-align: center;
+}
+.call-controls {
+  width: 100%;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  gap: 16px;
+}
+.call-btn {
+  width: 66px; height: 66px; border-radius: 50%;
+  border: none; color: #fff; font-size: 24px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+}
+.call-btn.accept { background: var(--green); }
+.call-btn.decline { background: var(--danger); }
+.call-btn.sub { background: rgba(255,255,255,0.14); width: 54px; height: 54px; font-size: 19px; }
+
+/* Toast */
+#os-toast {
+  position: absolute;
+  top: calc(max(var(--safe-top), 14px) + 50px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-16px);
+  z-index: 120;
+  background: rgba(20, 22, 32, 0.92);
+  border: 0.5px solid rgba(255,255,255,0.2);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  color: #fff;
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.25s ease;
+  white-space: nowrap;
+  max-width: 90%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#os-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body class="world-urban">
+
+<div id="phone-stage">
+  <div id="wallpaper"></div>
+
+  <!-- Status Bar -->
+  <div id="status-bar">
+    <span id="sb-time">00:00</span>
+    <div id="dynamic-island" onclick="onIslandClick()">
+      <span class="island-dot" id="island-dot"></span>
+      <span id="island-text">平行信号已接入</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;font-size:12px;">
+      <span>5G</span>
+      <i class="fa-solid fa-signal"></i>
+      <i class="fa-solid fa-battery-three-quarters"></i>
+    </div>
+  </div>
+
+  <!-- ==================== LOCK SCREEN ==================== -->
+  <div id="lock-screen">
+    <div class="lock-header">
+      <div class="lock-date" id="lock-date">12月4日 星期四 · 平行世界</div>
+      <div class="lock-time" id="lock-time">00:00</div>
+      <div class="world-pills" id="lock-world-pills">
+        <button class="world-pill active" data-world="urban" onclick="switchWorld('urban')">都市修罗场</button>
+        <button class="world-pill" data-world="cyber" onclick="switchWorld('cyber')">赛博悬疑</button>
+        <button class="world-pill" data-world="midnight" onclick="switchWorld('midnight')">极夜秘密</button>
+        <button class="world-pill" data-world="custom" onclick="switchWorld('custom')">自定义</button>
+      </div>
+    </div>
+
+    <div class="lock-notifs" id="lock-notifs"></div>
+
+    <div class="lock-footer">
+      <div class="lock-actions">
+        <a href="index.html" class="lock-circle-btn" title="返回主站"><i class="fa-solid fa-arrow-left"></i></a>
+        <button class="unlock-btn" onclick="unlockPhone()"><i class="fa-solid fa-lock-open"></i> 解锁进入平行世界</button>
+        <button class="lock-circle-btn" onclick="triggerIncomingCall()" title="触发突发来电"><i class="fa-solid fa-phone-volume"></i></button>
+      </div>
+      <div class="home-bar"></div>
+    </div>
+  </div>
+
+  <!-- ==================== HOME SCREEN ==================== -->
+  <div id="home-screen">
+    <div class="world-widget">
+      <div class="widget-top">
+        <span class="widget-badge" id="widget-world-badge"><i class="fa-solid fa-globe"></i> 都市修罗场</span>
+        <span class="widget-tension" id="widget-tension">修罗场张力 62%</span>
+      </div>
+      <div class="widget-headline" id="widget-headline">暗流正在涌动，点击推进时间查看谁在背后提到了你。</div>
+      <div class="widget-btns">
+        <button class="widget-btn primary" id="pulse-btn" onclick="advanceParallelTime()">
+          <i class="fa-solid fa-bolt"></i> 推进时间 (+2h)
+        </button>
+        <button class="widget-btn" onclick="triggerIncomingCall()">
+          <i class="fa-solid fa-phone"></i> 突发来电
+        </button>
+      </div>
+    </div>
+
+    <div class="app-grid">
+      <div class="app-tile" onclick="openApp('messages')">
+        <div class="app-icon ic-msg">
+          <i class="fa-solid fa-comment-dots"></i>
+          <span class="app-badge hidden" id="badge-messages">0</span>
+        </div>
+        <div class="app-label">信息</div>
+      </div>
+
+      <div class="app-tile" onclick="openApp('moments')">
+        <div class="app-icon ic-moments">
+          <i class="fa-solid fa-aperture fa-compass"></i>
+          <span class="app-badge hidden" id="badge-moments">0</span>
+        </div>
+        <div class="app-label">动态广场</div>
+      </div>
+
+      <div class="app-tile" onclick="openApp('phone')">
+        <div class="app-icon ic-phone">
+          <i class="fa-solid fa-phone"></i>
+          <span class="app-badge hidden" id="badge-phone">0</span>
+        </div>
+        <div class="app-label">电话</div>
+      </div>
+
+      <div class="app-tile" onclick="openApp('news')">
+        <div class="app-icon ic-news">
+          <i class="fa-solid fa-newspaper"></i>
+        </div>
+        <div class="app-label">平行头条</div>
+      </div>
+
+      <div class="app-tile" onclick="openApp('wallet')">
+        <div class="app-icon ic-wallet">
+          <i class="fa-solid fa-credit-card"></i>
+        </div>
+        <div class="app-label">黑卡钱包</div>
+      </div>
+
+      <div class="app-tile" onclick="openApp('notes')">
+        <div class="app-icon ic-notes">
+          <i class="fa-solid fa-note-sticky"></i>
+        </div>
+        <div class="app-label">机密备忘</div>
+      </div>
+
+      <div class="app-tile" onclick="openApp('darknet')">
+        <div class="app-icon ic-darknet">
+          <i class="fa-solid fa-user-secret"></i>
+          <span class="app-badge hidden" id="badge-darknet">0</span>
+        </div>
+        <div class="app-label">暗网密道</div>
+      </div>
+
+      <div class="app-tile" onclick="openApp('settings')">
+        <div class="app-icon ic-settings">
+          <i class="fa-solid fa-sliders"></i>
+        </div>
+        <div class="app-label">世界设置</div>
+      </div>
+    </div>
+
+    <!-- Bottom Dock -->
+    <div class="dock">
+      <div class="app-tile" onclick="openApp('messages')">
+        <div class="app-icon ic-msg"><i class="fa-solid fa-comment"></i></div>
+      </div>
+      <div class="app-tile" onclick="openApp('phone')">
+        <div class="app-icon ic-phone"><i class="fa-solid fa-phone"></i></div>
+      </div>
+      <div class="app-tile" onclick="location.href='ar.html'" title="3D 数字人空间">
+        <div class="app-icon ic-vrm"><i class="fa-solid fa-cube"></i></div>
+      </div>
+      <div class="app-tile" onclick="location.href='index.html'" title="返回 VoiceForge 主站">
+        <div class="app-icon ic-home"><i class="fa-solid fa-right-from-bracket"></i></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== APP WINDOWS ==================== -->
+  <!-- 1. Messages List -->
+  <div class="app-window" id="win-messages">
+    <div class="win-header">
+      <button class="win-back" onclick="closeAllApps()"><i class="fa-solid fa-chevron-left"></i> 桌面</button>
+      <div class="win-title">信息</div>
+      <button class="win-action" onclick="advanceParallelTime()" title="刷新动态"><i class="fa-solid fa-bolt"></i></button>
+    </div>
+    <div class="win-body" id="messages-list-body"></div>
+  </div>
+
+  <!-- 1b. Chat Room -->
+  <div class="app-window" id="win-chat">
+    <div class="win-header">
+      <button class="win-back" onclick="openApp('messages')"><i class="fa-solid fa-chevron-left"></i> 信息</button>
+      <div class="win-title" id="chat-room-title">群聊</div>
+      <button class="win-action" id="chat-call-btn" onclick="callCurrentThread()" title="语音通话"><i class="fa-solid fa-phone"></i></button>
+    </div>
+    <div id="chat-messages"></div>
+    <div class="chat-composer">
+      <button class="comp-btn" onclick="sendTransferInChat()" title="发送转账"><i class="fa-solid fa-yen-sign"></i></button>
+      <input type="text" id="chat-input" placeholder="发消息..." onkeydown="if(event.key==='Enter')sendChatInput()" />
+      <button class="comp-btn send" id="chat-send-btn" onclick="sendChatInput()"><i class="fa-solid fa-arrow-up"></i></button>
+    </div>
+  </div>
+
+  <!-- 2. Moments -->
+  <div class="app-window" id="win-moments">
+    <div class="win-header">
+      <button class="win-back" onclick="closeAllApps()"><i class="fa-solid fa-chevron-left"></i> 桌面</button>
+      <div class="win-title">动态广场</div>
+      <button class="win-action" onclick="promptNewMoment()" title="发动态"><i class="fa-solid fa-plus"></i></button>
+    </div>
+    <div class="win-body" id="moments-body"></div>
+  </div>
+
+  <!-- 3. Phone & Voicemail -->
+  <div class="app-window" id="win-phone">
+    <div class="win-header">
+      <button class="win-back" onclick="closeAllApps()"><i class="fa-solid fa-chevron-left"></i> 桌面</button>
+      <div class="win-title">电话与语音信箱</div>
+      <button class="win-action" onclick="triggerIncomingCall()" title="随机来电"><i class="fa-solid fa-phone-volume"></i></button>
+    </div>
+    <div class="win-body" id="phone-body"></div>
+  </div>
+
+  <!-- 4. News -->
+  <div class="app-window" id="win-news">
+    <div class="win-header">
+      <button class="win-back" onclick="closeAllApps()"><i class="fa-solid fa-chevron-left"></i> 桌面</button>
+      <div class="win-title">平行头条</div>
+      <button class="win-action" onclick="advanceParallelTime()" title="刷新头条"><i class="fa-solid fa-rotate"></i></button>
+    </div>
+    <div class="win-body" id="news-body"></div>
+  </div>
+
+  <!-- 5. Wallet -->
+  <div class="app-window" id="win-wallet">
+    <div class="win-header">
+      <button class="win-back" onclick="closeAllApps()"><i class="fa-solid fa-chevron-left"></i> 桌面</button>
+      <div class="win-title">平行黑卡</div>
+      <button class="win-action" onclick="closeAllApps()"><i class="fa-solid fa-check"></i></button>
+    </div>
+    <div class="win-body" id="wallet-body"></div>
+  </div>
+
+  <!-- 6. Notes -->
+  <div class="app-window" id="win-notes">
+    <div class="win-header">
+      <button class="win-back" onclick="closeAllApps()"><i class="fa-solid fa-chevron-left"></i> 桌面</button>
+      <div class="win-title">机密备忘</div>
+      <button class="win-action" onclick="addUserNote()" title="新建备忘"><i class="fa-solid fa-plus"></i></button>
+    </div>
+    <div class="win-body" id="notes-body"></div>
+  </div>
+
+  <!-- 7. Darknet -->
+  <div class="app-window" id="win-darknet">
+    <div class="win-header">
+      <button class="win-back" onclick="closeAllApps()"><i class="fa-solid fa-chevron-left"></i> 桌面</button>
+      <div class="win-title" style="color:#ff2a85;">暗网密道 · 截获</div>
+      <button class="win-action" onclick="interceptBehindBack()" title="再次截获"><i class="fa-solid fa-radar fa-satellite-dish"></i></button>
+    </div>
+    <div class="win-body" id="darknet-body"></div>
+  </div>
+
+  <!-- 8. Settings -->
+  <div class="app-window" id="win-settings">
+    <div class="win-header">
+      <button class="win-back" onclick="closeAllApps()"><i class="fa-solid fa-chevron-left"></i> 桌面</button>
+      <div class="win-title">世界观与系统</div>
+      <button class="win-action" onclick="lockPhone()" title="锁屏"><i class="fa-solid fa-lock"></i></button>
+    </div>
+    <div class="win-body" id="settings-body"></div>
+  </div>
+
+  <!-- ==================== INCOMING / ACTIVE CALL OVERLAY ==================== -->
+  <div id="call-overlay">
+    <div style="text-align:center;display:flex;flex-direction:column;align-items:center;">
+      <div class="call-avatar-wrap" id="call-avatar"></div>
+      <div style="font-size:26px;font-weight:700;margin-bottom:4px;" id="call-name">未知来电</div>
+      <div style="font-size:14px;color:var(--text-2);" id="call-status">平行加密语音来电...</div>
+    </div>
+
+    <div class="call-transcript" id="call-transcript">正在建立加密语音频道...</div>
+
+    <div id="call-input-wrap" style="display:none;width:100%;gap:8px;align-items:center;">
+      <input type="text" id="call-text-input" class="ios-input" placeholder="打字或点右侧麦克风说话..." onkeydown="if(event.key==='Enter')sendCallSpeech()" />
+      <button class="comp-btn" id="call-mic-btn" onclick="startCallMic()"><i class="fa-solid fa-microphone"></i></button>
+      <button class="comp-btn send" onclick="sendCallSpeech()"><i class="fa-solid fa-arrow-up"></i></button>
+    </div>
+
+    <div class="call-controls" id="call-ring-controls">
+      <button class="call-btn decline" onclick="declineCall()"><i class="fa-solid fa-phone-slash"></i></button>
+      <button class="call-btn accept" onclick="acceptCall()"><i class="fa-solid fa-phone"></i></button>
+    </div>
+
+    <div class="call-controls" id="call-active-controls" style="display:none;">
+      <button class="call-btn sub" onclick="openCallIn3D()" title="切到 3D 视频"><i class="fa-solid fa-cube"></i></button>
+      <button class="call-btn decline" onclick="endActiveCall()"><i class="fa-solid fa-phone-slash"></i></button>
+      <button class="call-btn sub" onclick="startCallMic()" title="语音说话"><i class="fa-solid fa-microphone"></i></button>
+    </div>
+  </div>
+
+  <div id="os-toast"></div>
+</div>
+
+<script>
+// ==================== PARALLEL OS CORE ENGINE ====================
+const STORAGE_KEY = 'VF_PARALLEL_OS_V1';
+
+const WORLD_PRESETS = {
+  urban: {
+    id: 'urban',
+    name: '都市修罗场',
+    subtitle: '真实都市 · 多角暗涌 · 朋友圈阴阳',
+    prompt: '现代深夜都市背景，所有角色在同一个社交圈里彼此认识，关系暧昧而微妙，充满隐蔽的吃醋、站队、深夜撤回消息、朋友圈互相内涵和真实的日常牵绊。语气极其自然口语化，像真人在微信上发消息。',
+    defaultHeadline: '凌晨的群聊还没散场，有人刚刚撤回了一条发给你的消息。'
+  },
+  cyber: {
+    id: 'cyber',
+    name: '赛博悬疑',
+    subtitle: '霓虹暗战 · 双重身份 · 泄密危机',
+    prompt: '近未来暗黑赛博都市背景，角色们各自掌握不同阵营的机密，彼此怀疑又不得不合作。消息简短克制、充满暗号、试探、突发危机与背叛悬念。',
+    defaultHeadline: '加密频道检测到异常信号，有人在试图抹掉你昨晚的行踪记录。'
+  },
+  midnight: {
+    id: 'midnight',
+    name: '极夜秘密',
+    subtitle: '失眠雨夜 · 偏执占有 · 未说出口',
+    prompt: '凌晨三点的私密雨夜氛围，情感浓度极高，带着克制的偏执、试探、脆弱和强烈的占有欲，每一句话都藏着没说出口的潜台词。',
+    defaultHeadline: '窗外在下雨，你的备忘录里多了一条不属于你笔迹的留言。'
+  },
+  custom: {
+    id: 'custom',
+    name: '自定义剧本',
+    subtitle: '自由设定平行世界规则',
+    prompt: '一个由用户自由定义的平行世界，所有角色围绕用户的秘密身份展开多线互动。',
+    defaultHeadline: '自定义平行世界已就绪，随时推进时间触发新事件。'
+  }
+};
+
+const AVATAR_COLORS = [
+  'linear-gradient(135deg,#0a84ff,#5e5ce6)',
+  'linear-gradient(135deg,#ff375f,#ff9f0a)',
+  'linear-gradient(135deg,#30d158,#00c7be)',
+  'linear-gradient(135deg,#bf5af2,#ff2d55)',
+  'linear-gradient(135deg,#64d2ff,#0a84ff)'
+];
+
+let state = null;
+let currentThreadId = null;
+let activeAudio = null;
+let activeAudioUrl = null;
+let ringInterval = null;
+let callState = { active: false, roleId: null, history: [], reason: '' };
+let busySending = false;
+
+// ==================== LOAD ROLES FROM MAIN SITE ====================
+function loadRoster() {
+  let roles = [];
+  try {
+    const raw = JSON.parse(localStorage.getItem('ROLE_LIST') || '[]');
+    if (Array.isArray(raw)) {
+      roles = raw.map((r, i) => ({
+        id: String(r.id ?? ('r_' + i)),
+        name: r.name || ('角色' + (i + 1)),
+        desc: (r.desc || '性格鲜明、有自己主见与秘密的角色。').slice(0, 500),
+        avatar: r.avatar || '',
+        color: AVATAR_COLORS[i % AVATAR_COLORS.length],
+        fromMain: true
+      }));
+    }
+  } catch (e) {}
+
+  // Ensure at least 3 characters so multi-character group drama & moments always feel alive
+  const defaults = [
+    { id: 'os_lin', name: '林汐', desc: '表面冷静理智、实则占有欲很强的青梅竹马，擅长一眼看穿你的敷衍，经常在朋友圈发意味深长的夜景图。', avatar: '', color: AVATAR_COLORS[0] },
+    { id: 'os_shen', name: '沈夜', desc: '嘴毒心软、总在深夜出现的危险同行者，喜欢在群里跟别人唱反调，却会偷偷替你摆平麻烦。', avatar: '', color: AVATAR_COLORS[1] },
+    { id: 'os_su', name: '苏澄', desc: '看似人畜无害、情报网最广的咖啡馆老板，最爱在群里拱火看戏，手里捏着所有人不为人知的小秘密。', avatar: '', color: AVATAR_COLORS[2] }
+  ];
+  for (const d of defaults) {
+    if (roles.length >= 3) break;
+    if (!roles.some(r => r.name === d.name)) roles.push(d);
+  }
+  return roles.slice(0, 6);
+}
+
+function nowTimeStr() {
+  const d = new Date();
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
+function createInitialState(worldId = 'urban') {
+  const roles = loadRoster();
+  const r0 = roles[0], r1 = roles[1], r2 = roles[2];
+  const preset = WORLD_PRESETS[worldId] || WORLD_PRESETS.urban;
+  const t = nowTimeStr();
+
+  const threads = {
+    group: {
+      id: 'group',
+      isGroup: true,
+      name: worldId === 'cyber' ? '0号加密行动群' : (worldId === 'midnight' ? '凌晨三点不眠者' : '核心小群 (' + (roles.length + 1) + ')'),
+      unread: 2,
+      messages: [
+        { id: 'm1', senderId: r2.id, senderName: r2.name, text: worldId === 'cyber' ? '刚截获一条消息，昨晚那件事已经有人盯上我们了。' : '不是吧，刚才在楼下撞见的那个人真是你？怎么都没在群里吱一声。', time: t },
+        { id: 'm2', senderId: r0.id, senderName: r0.name, text: worldId === 'cyber' ? '别在公频说太多。你现在方便接电话吗？' : '你别瞎问了。他现在大概率刚拿起手机，等他自己解释。', time: t },
+        { id: 'm3', senderId: r1.id, senderName: r1.name, text: '哟，这么快就开始替他说话了？', time: t }
+      ]
+    }
+  };
+
+  roles.forEach((r, idx) => {
+    const msgs = [];
+    if (idx === 0) {
+      msgs.push({ id: 'dm_' + r.id + '_1', senderId: r.id, senderName: r.name, type: 'recalled', hiddenText: '其实我刚才本来想问你，你是不是打算一个人去见他们……算了，当我没问。', time: t });
+      msgs.push({ id: 'dm_' + r.id + '_2', senderId: r.id, senderName: r.name, text: worldId === 'cyber' ? '如果等下有人联系你，先别急着答应。' : '没事，手滑发错了。你今晚到底几点回来？', time: t });
+    } else if (idx === 1) {
+      msgs.push({ id: 'dm_' + r.id + '_1', senderId: r.id, senderName: r.name, text: worldId === 'cyber' ? '别全信' + r0.name + '，她手里藏了一半情报。' : '群里那句你别当真，不过你今天确实有点偏心了。', time: t });
+    } else {
+      msgs.push({ id: 'dm_' + r.id + '_1', senderId: r.id, senderName: r.name, text: '有空来找我坐坐，刚打听到一点关于' + r0.name + '的八卦。', time: t });
+    }
+    threads[r.id] = { id: r.id, isGroup: false, roleId: r.id, name: r.name, unread: idx === 0 ? 1 : 0, messages: msgs };
+  });
+
+  return {
+    world: worldId,
+    customWorldPrompt: '',
+    userName: '我',
+    tension: 62,
+    headline: preset.defaultHeadline,
+    balance: 128400,
+    autoTTS: true,
+    lastActiveAt: Date.now(),
+    threads,
+    moments: [
+      {
+        id: 'mo_1',
+        authorId: r0.id,
+        authorName: r0.name,
+        time: '12分钟前',
+        text: worldId === 'cyber' ? '霓虹雨下了一整夜，有些人的加密密钥还是没换。' : '窗外刚停雨。有些人明明在线，却连个句号都懒得回。',
+        imgPrompt: worldId === 'cyber' ? 'cyberpunk rainy neon night street view from window, cinematic moody blue and magenta lighting, realistic photography' : 'rainy midnight city window view with warm bokeh lights and coffee cup, moody aesthetic photography',
+        imgUrl: '',
+        liked: false,
+        likes: [r2.name],
+        comments: [
+          { author: r2.name, text: '这指向性也太明显了吧哈哈' },
+          { author: r1.name, text: '少发谜语，直接点名。' }
+        ]
+      },
+      {
+        id: 'mo_2',
+        authorId: r1.id,
+        authorName: r1.name,
+        time: '1小时前',
+        text: worldId === 'midnight' ? '凌晨的便利店永远只剩最后一杯热美式。' : '今晚局挺有意思，可惜某位主角还没到场。',
+        imgPrompt: 'late night minimalist convenience store glass reflection in Tokyo rain, cinematic film grain',
+        imgUrl: '',
+        liked: false,
+        likes: [],
+        comments: []
+      }
+    ],
+    voicemails: [
+      { id: 'vm_1', roleId: r0.id, roleName: r0.name, time: '刚刚', duration: '0:09', text: '你刚才没接电话……听见的话回我一声，别让我一直等。', missed: true }
+    ],
+    news: [
+      { id: 'n1', tag: '平行快讯', title: worldId === 'cyber' ? '第七区午夜短时停电，多条匿名通信记录疑似外泄' : '今夜港区起雾，多家深夜清吧临时延长营业至凌晨四点', desc: '据目击者称，数位与你关系密切的联系人今晚均在附近出现。', time: t },
+      { id: 'n2', tag: '关系简报', title: r0.name + ' 与 ' + r1.name + ' 之间的暗流张力正在升温', desc: '你的下一次站队或私聊回复，将直接改写接下来的平行世界走向。', time: t }
+    ],
+    ledger: [
+      { id: 'l1', title: '平行世界初始黑卡额度', amount: +128400, time: '今日' }
+    ],
+    notes: [
+      { id: 'nt1', title: '不要轻易相信群里每个人表面说的话', body: '在「信息」里偏向谁，另一个人都会记在心里。去「暗网密道」可以偷看他们背着你聊了什么。', time: t }
+    ],
+    darknet: [
+      { id: 'dn1', time: t, from: r0.name + ' → ' + r2.name, text: '“你别把昨晚那件事告诉他，他如果问起来，就说我早就睡了。”', unread: true }
+    ]
+  };
+}
+
+function loadState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    if (saved && saved.threads) {
+      state = saved;
+      // Sync any newly added roles from main site
+      const roles = loadRoster();
+      roles.forEach(r => {
+        if (!state.threads[r.id]) {
+          state.threads[r.id] = { id: r.id, isGroup: false, roleId: r.id, name: r.name, unread: 0, messages: [] };
+        }
+      });
+      return;
+    }
+  } catch (e) {}
+  state = createInitialState('urban');
+  saveState();
+}
+
+function saveState() {
+  state.lastActiveAt = Date.now();
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+function getRole(id) {
+  const roles = loadRoster();
+  return roles.find(r => r.id === String(id)) || roles[0];
+}
+
+// ==================== WEB AUDIO CHIMES & RINGTONE ====================
+let audioCtx = null;
+function ensureAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  return audioCtx;
+}
+function playChime(type = 'msg') {
+  try {
+    const ctx = ensureAudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    const now = ctx.currentTime;
+    if (type === 'msg') {
+      osc.frequency.setValueAtTime(880, now);
+      osc.frequency.exponentialRampToValueAtTime(1320, now + 0.08);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+    } else {
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(660, now + 0.12);
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+    }
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.36);
+  } catch (e) {}
+}
+function startRingtone() {
+  stopRingtone();
+  const ringOnce = () => {
+    try {
+      const ctx = ensureAudioCtx();
+      [587.33, 739.99, 880].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        const t = ctx.currentTime + i * 0.12;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.07, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.46);
+      });
+    } catch (e) {}
+  };
+  ringOnce();
+  ringInterval = setInterval(ringOnce, 2200);
+}
+function stopRingtone() {
+  if (ringInterval) { clearInterval(ringInterval); ringInterval = null; }
+}
+
+// ==================== REUSE MAIN SITE LLM / TTS / IMAGE APIs ====================
+async function callLLM(systemPrompt, userPrompt, maxTokens = 450) {
+  const llmKey = localStorage.getItem('LLM_KEY') || '';
+  const llmUrl = localStorage.getItem('LLM_URL') || 'https://api.deepseek.com';
+  const llmModel = localStorage.getItem('LLM_MODEL') || 'deepseek-chat';
+  if (!llmKey) return null;
+
+  const res = await fetch('/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + llmKey },
+    body: JSON.stringify({
+      baseUrl: llmUrl,
+      model: llmModel,
+      stream: false,
+      max_tokens: maxTokens,
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userPrompt }
+      ]
+    })
+  });
+  if (!res.ok) throw new Error('LLM HTTP ' + res.status);
+  const data = await res.json();
+  return (data.choices?.[0]?.message?.content || '').trim();
+}
+
+async function synthesizeAndPlay(text, btnEl) {
+  const clean = (text || '').replace(/\[.*?\]|\(.*?\)|（.*?）/g, '').trim();
+  if (!clean) return;
+  if (activeAudio) { activeAudio.pause(); activeAudio = null; }
+  if (activeAudioUrl) { URL.revokeObjectURL(activeAudioUrl); activeAudioUrl = null; }
+
+  setIsland('正在合成语音...', 'busy', true);
+  if (btnEl) btnEl.classList.add('playing');
+  try {
+    const fishKey = localStorage.getItem('FISH_KEY') || '';
+    const siliKey = localStorage.getItem('SILICONFLOW_KEY') || '';
+    const savedEngine = localStorage.getItem('TTS_ENGINE') || (fishKey ? 'fish' : 'edge');
+    let blob = null;
+
+    if (savedEngine === 'fish' && fishKey) {
+      const refId = (localStorage.getItem('FISH_VOICE_ID') || '').trim() || null;
+      const r = await fetch('/api/fish/v1/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + fishKey },
+        body: JSON.stringify({ text: clean, reference_id: refId, model: 'fish-speech-1.4', format: 'mp3', normalize_loudness: true })
+      });
+      if (r.ok) blob = await r.blob();
+    } else if (savedEngine === 'siliconflow' && siliKey) {
+      const voiceId = (localStorage.getItem('SILICONFLOW_VOICE_ID') || '').trim() || 'FunAudioLLM/CosyVoice2-0.5B';
+      const r = await fetch('/api/siliconflow/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Local-Api-Key': siliKey },
+        body: JSON.stringify({ text: clean, voiceId, format: 'mp3', speed: 1.0 })
+      });
+      if (r.ok) blob = await r.blob();
+    }
+
+    if (!blob) {
+      const voiceId = localStorage.getItem('SINGLE_CHAT_VOICE') || 'shimmer';
+      const r = await fetch('/api/edge/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: clean, voiceId, format: 'mp3', speed: 1.0 })
+      });
+      if (!r.ok) throw new Error('TTS HTTP ' + r.status);
+      blob = await r.blob();
+    }
+
+    activeAudioUrl = URL.createObjectURL(blob);
+    activeAudio = new Audio(activeAudioUrl);
+    activeAudio.onended = () => {
+      if (btnEl) btnEl.classList.remove('playing');
+      setIsland('平行信号已接入', 'ok', false);
+      if (activeAudioUrl) { URL.revokeObjectURL(activeAudioUrl); activeAudioUrl = null; }
+    };
+    activeAudio.onerror = () => {
+      if (btnEl) btnEl.classList.remove('playing');
+      setIsland('平行信号已接入', 'ok', false);
+    };
+    setIsland('正在播放语音', 'ok', true);
+    await activeAudio.play();
+  } catch (e) {
+    if (btnEl) btnEl.classList.remove('playing');
+    setIsland('平行信号已接入', 'ok', false);
+    showToast('语音播放失败，请检查主站 TTS 配置');
+  }
+}
+
+async function generateMomentImage(momentId) {
+  const m = state.moments.find(x => x.id === momentId);
+  if (!m) return;
+  showToast('正在显影平行世界现场图...');
+  setIsland('AI 显影现场图中...', 'busy', true);
+  try {
+    const model = localStorage.getItem('IMAGE_MODEL') || 'pollinations-flux';
+    const agnesKey = localStorage.getItem('AGNES_API_KEY') || '';
+    const res = await fetch('/api/image/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        prompt: m.imgPrompt || (m.text + ', moody cinematic realistic photography'),
+        model: model === 'auto' ? 'pollinations-flux' : model,
+        agnesApiKey: agnesKey,
+        ratio: '4:3'
+      })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const blob = await res.blob();
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      m.imgUrl = reader.result;
+      saveState();
+      renderMoments();
+      setIsland('现场图已显影', 'ok', false);
+    };
+    reader.readAsDataURL(blob);
+  } catch (e) {
+    setIsland('平行信号已接入', 'ok', false);
+    showToast('图片显影失败，请稍后重试');
+  }
+}
+
+// ==================== UI HELPERS ====================
+function showToast(msg) {
+  const el = document.getElementById('os-toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function setIsland(text, status = 'ok', expand = false) {
+  document.getElementById('island-text').textContent = text;
+  const dot = document.getElementById('island-dot');
+  dot.className = 'island-dot' + (status === 'busy' ? ' busy' : status === 'alert' ? ' alert' : '');
+  document.getElementById('dynamic-island').classList.toggle('expanded', !!expand);
+}
+
+function onIslandClick() {
+  if (document.getElementById('lock-screen').classList.contains('unlocked')) {
+    lockPhone();
+  } else {
+    unlockPhone();
+  }
+}
+
+function esc(str) {
+  return String(str || '').replace(/[&<>"']/g, s => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[s]));
+}
+
+function avatarHTML(role, cls = 'avatar') {
+  if (role && role.avatar) {
+    return `<div class="${cls}"><img src="${esc(role.avatar)}" alt="${esc(role.name)}" /></div>`;
+  }
+  const ch = (role?.name || '?').slice(0, 1);
+  return `<div class="${cls}" style="background:${role?.color || AVATAR_COLORS[0]}">${esc(ch)}</div>`;
+}
+
+// ==================== CLOCK & WORLD SWITCHING ====================
+function updateClock() {
+  const d = new Date();
+  const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  document.getElementById('sb-time').textContent = hm;
+  document.getElementById('lock-time').textContent = hm;
+  const days = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+  const preset = WORLD_PRESETS[state?.world || 'urban'] || WORLD_PRESETS.urban;
+  document.getElementById('lock-date').textContent = `${d.getMonth() + 1}月${d.getDate()}日 ${days[d.getDay()]} · ${preset.name}`;
+}
+
+function applyWorldTheme() {
+  document.body.className = 'world-' + (state.world || 'urban');
+  document.querySelectorAll('#lock-world-pills .world-pill').forEach(b => {
+    b.classList.toggle('active', b.dataset.world === state.world);
+  });
+  const preset = WORLD_PRESETS[state.world] || WORLD_PRESETS.urban;
+  document.getElementById('widget-world-badge').innerHTML = `<i class="fa-solid fa-globe"></i> ${esc(preset.name)}`;
+  document.getElementById('widget-tension').textContent = `局势张力 ${state.tension}%`;
+  document.getElementById('widget-headline').textContent = state.headline || preset.defaultHeadline;
+  updateClock();
+}
+
+function switchWorld(worldId) {
+  if (worldId === 'custom') {
+    const custom = prompt('输入你想进入的平行世界剧本（例如：民国上海滩谍战 / 末日避难所 / 校园悬疑修罗场）：', state.customWorldPrompt || '');
+    if (custom === null) return;
+    state.customWorldPrompt = custom.trim() || '充满未知秘密的平行都市';
+  }
+  state.world = worldId;
+  const preset = WORLD_PRESETS[worldId] || WORLD_PRESETS.urban;
+  state.headline = worldId === 'custom' ? ('自定义剧本：' + state.customWorldPrompt) : preset.defaultHeadline;
+  if (state.threads.group) {
+    state.threads.group.name = worldId === 'cyber' ? '0号加密行动群' : (worldId === 'midnight' ? '凌晨三点不眠者' : (worldId === 'custom' ? '平行秘密小群' : '核心小群'));
+  }
+  saveState();
+  applyWorldTheme();
+  renderAll();
+  showToast('已切换世界观：' + preset.name);
+}
+
+function unlockPhone() {
+  ensureAudioCtx();
+  document.getElementById('lock-screen').classList.add('unlocked');
+}
+function lockPhone() {
+  closeAllApps();
+  document.getElementById('lock-screen').classList.remove('unlocked');
+  renderLockNotifs();
+}
+
+// ==================== RENDER LOCK SCREEN & BADGES ====================
+function renderLockNotifs() {
+  const box = document.getElementById('lock-notifs');
+  const items = [];
+  const g = state.threads.group;
+  if (g && g.messages.length) {
+    const last = g.messages[g.messages.length - 1];
+    items.push({ app: 'chat:group', iconBg: 'linear-gradient(160deg,#34e869,#16b84e)', icon: 'fa-comments', title: g.name, time: last.time || '刚刚', text: `${last.senderName}: ${last.text}` });
+  }
+  Object.values(state.threads).forEach(th => {
+    if (!th.isGroup && th.messages.length) {
+      const last = th.messages[th.messages.length - 1];
+      const txt = last.type === 'recalled' ? '对方撤回了一条消息（点此进入）' : last.text;
+      items.push({ app: 'chat:' + th.id, iconBg: getRole(th.roleId).color, icon: 'fa-comment-dots', title: th.name, time: last.time || '刚刚', text: txt });
+    }
+  });
+  if (state.darknet.length) {
+    const dn = state.darknet[0];
+    items.push({ app: 'darknet', iconBg: 'linear-gradient(135deg,#24082c,#090910)', icon: 'fa-user-secret', title: '暗网密道 · 截获新片段', time: dn.time, text: `${dn.from}: ${dn.text}` });
+  }
+  if (state.news.length) {
+    items.push({ app: 'news', iconBg: 'linear-gradient(160deg,#ff5e62,#c81d4e)', icon: 'fa-newspaper', title: '平行头条', time: state.news[0].time, text: state.news[0].title });
+  }
+
+  box.innerHTML = items.slice(0, 5).map((it, idx) => `
+    <div class="notif-card" style="animation-delay:${idx * 0.06}s" onclick="openFromNotif('${esc(it.app)}')">
+      <div class="notif-icon" style="background:${it.iconBg}"><i class="fa-solid ${it.icon}"></i></div>
+      <div class="notif-body">
+        <div class="notif-top"><span class="notif-title">${esc(it.title)}</span><span class="notif-time">${esc(it.time)}</span></div>
+        <div class="notif-text">${esc(it.text)}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openFromNotif(target) {
+  unlockPhone();
+  if (target.startsWith('chat:')) {
+    openChat(target.slice(5));
+  } else {
+    openApp(target);
+  }
+}
+
+function updateBadges() {
+  const msgUnread = Object.values(state.threads).reduce((s, t) => s + (t.unread || 0), 0);
+  const vmUnread = state.voicemails.filter(v => v.missed).length;
+  const dnUnread = state.darknet.filter(d => d.unread).length;
+
+  const setB = (id, n) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = n > 99 ? '99+' : String(n);
+    el.classList.toggle('hidden', !n);
+  };
+  setB('badge-messages', msgUnread);
+  setB('badge-phone', vmUnread);
+  setB('badge-darknet', dnUnread);
+}
+
+// ==================== APP NAVIGATION ====================
+function closeAllApps() {
+  document.querySelectorAll('.app-window').forEach(w => w.classList.remove('open'));
+  currentThreadId = null;
+  updateBadges();
+}
+
+function openApp(name) {
+  closeAllApps();
+  const win = document.getElementById('win-' + name);
+  if (!win) return;
+  win.classList.add('open');
+  if (name === 'messages') renderMessagesList();
+  else if (name === 'moments') renderMoments();
+  else if (name === 'phone') renderPhoneApp();
+  else if (name === 'news') renderNewsApp();
+  else if (name === 'wallet') renderWalletApp();
+  else if (name === 'notes') renderNotesApp();
+  else if (name === 'darknet') {
+    state.darknet.forEach(d => d.unread = false);
+    saveState();
+    updateBadges();
+    renderDarknetApp();
+  } else if (name === 'settings') renderSettingsApp();
+}
+
+// ==================== 1. MESSAGES & MULTI-CHARACTER GROUP CHAT ====================
+function renderMessagesList() {
+  const body = document.getElementById('messages-list-body');
+  const list = Object.values(state.threads);
+  body.innerHTML = list.map(th => {
+    const last = th.messages[th.messages.length - 1];
+    const preview = !last ? '暂无消息' : (last.type === 'recalled' ? '[撤回了一条消息]' : (th.isGroup ? `${last.senderName}: ${last.text}` : last.text));
+    const role = th.isGroup ? { name: '群', color: 'linear-gradient(135deg,#0a84ff,#30d158)' } : getRole(th.roleId);
+    return `
+      <div class="thread-item" onclick="openChat('${esc(th.id)}')">
+        ${avatarHTML(role, 'avatar')}
+        <div class="thread-meta">
+          <div class="thread-row1">
+            <div class="thread-name">${esc(th.name)} ${th.isGroup ? '<span class="tag-mini">多角色修罗场</span>' : ''}</div>
+            <div class="thread-time">${esc(last?.time || '')}</div>
+          </div>
+          <div class="thread-row1">
+            <div class="thread-preview">${esc(preview)}</div>
+            ${th.unread ? `<span class="unread-pill">${th.unread}</span>` : ''}
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openChat(threadId) {
+  const th = state.threads[threadId];
+  if (!th) return;
+  closeAllApps();
+  currentThreadId = threadId;
+  th.unread = 0;
+  saveState();
+  updateBadges();
+  document.getElementById('chat-room-title').textContent = th.name;
+  document.getElementById('win-chat').classList.add('open');
+  renderChatMessages();
+}
+
+function renderChatMessages() {
+  const th = state.threads[currentThreadId];
+  if (!th) return;
+  const box = document.getElementById('chat-messages');
+  box.innerHTML = th.messages.map(m => {
+    if (m.type === 'recalled') {
+      return `
+        <div class="msg-row sys">
+          <div class="sys-pill recalled" onclick="peekRecalled('${esc(m.id)}')">
+            <i class="fa-solid fa-eye-slash"></i> ${esc(m.senderName)} 撤回了一条消息 · 点击偷看残影
+          </div>
+        </div>`;
+    }
+    if (m.type === 'sys') {
+      return `<div class="msg-row sys"><div class="sys-pill">${esc(m.text)}</div></div>`;
+    }
+    const isMe = m.senderId === 'me';
+    const role = isMe ? null : getRole(m.senderId);
+    const bubbleCls = m.type === 'transfer' ? 'msg-bubble msg-transfer' : 'msg-bubble';
+    return `
+      <div class="msg-row ${isMe ? 'me' : ''}">
+        ${isMe ? '' : avatarHTML(role, 'msg-avatar')}
+        <div class="msg-col">
+          ${(!isMe && th.isGroup) ? `<div class="msg-sender">${esc(m.senderName)}</div>` : ''}
+          <div class="${bubbleCls}">${esc(m.text)}</div>
+          ${(!isMe && m.type !== 'transfer') ? `<button class="msg-audio-btn" onclick="synthesizeAndPlay(${JSON.stringify(m.text)}, this)"><i class="fa-solid fa-volume-high"></i> 听语音</button>` : ''}
+        </div>
+      </div>`;
+  }).join('');
+  box.scrollTop = box.scrollHeight;
+}
+
+function peekRecalled(msgId) {
+  const th = state.threads[currentThreadId];
+  if (!th) return;
+  const m = th.messages.find(x => x.id === msgId);
+  if (!m) return;
+  alert(`【撤回残影 · ${m.senderName}】\n\n“${m.hiddenText || '本来想说的话，又被咽回去了。'}”`);
+}
+
+function getWorldContextPrompt() {
+  const preset = WORLD_PRESETS[state.world] || WORLD_PRESETS.urban;
+  const worldDesc = state.world === 'custom' ? (state.customWorldPrompt || preset.prompt) : preset.prompt;
+  const recentMoments = state.moments.slice(0, 2).map(m => `${m.authorName}发动态:"${m.text}"`).join('；');
+  return `当前平行世界观：【${preset.name}】${worldDesc}\n最近动态背景：${recentMoments || '无'}\n当前局势张力：${state.tension}%。`;
+}
+
+async function sendChatInput() {
+  const input = document.getElementById('chat-input');
+  const text = (input.value || '').trim();
+  if (!text || !currentThreadId || busySending) return;
+  input.value = '';
+  await pushUserChatMessage(text, 'text');
+}
+
+function sendTransferInChat() {
+  if (!currentThreadId || busySending) return;
+  const raw = prompt('输入要转账的金额（当前平行黑卡余额 ¥' + state.balance.toLocaleString() + '）：', '520');
+  const amt = parseInt(raw, 10);
+  if (!amt || amt <= 0) return;
+  if (amt > state.balance) { showToast('平行黑卡余额不足'); return; }
+  state.balance -= amt;
+  const th = state.threads[currentThreadId];
+  state.ledger.unshift({ id: 'l_' + Date.now(), title: '转账给 ' + th.name, amount: -amt, time: nowTimeStr() });
+  saveState();
+  pushUserChatMessage(`💳 平行黑卡转账 ¥${amt.toLocaleString()}`, 'transfer');
+}
+
+async function pushUserChatMessage(text, type = 'text') {
+  const th = state.threads[currentThreadId];
+  if (!th) return;
+  busySending = true;
+  th.messages.push({ id: 'u_' + Date.now(), senderId: 'me', senderName: state.userName, text, type, time: nowTimeStr() });
+  state.tension = Math.min(100, state.tension + 2);
+  saveState();
+  renderChatMessages();
+  setIsland(th.isGroup ? '群里正在输入...' : (th.name + ' 正在输入...'), 'busy', true);
+
+  try {
+    const roles = loadRoster();
+    const recent = th.messages.slice(-10).map(m => `${m.senderName}: ${m.text}`).join('\n');
+
+    if (th.isGroup) {
+      const rosterText = roles.map(r => `- ${r.name}（id:${r.id}）：${r.desc}`).join('\n');
+      const sys = `你是平行世界群聊模拟器。${getWorldContextPrompt()}\n群成员：\n${rosterText}\n请根据用户刚发的话，生成 2 到 3 条不同成员的真实微信群聊回复（成员之间可以互相接话、吃醋、护短或拆台），并可选生成 1 条某角色事后偷偷发给用户的私聊（dm）。严格返回纯 JSON：{"replies":[{"name":"角色名","text":"简短口语回复"}],"dm":{"name":"角色名","text":"可选私聊，没有则留空"}}`;
+      const raw = await callLLM(sys, `最近群聊记录：\n${recent}`, 500);
+      let parsed = null;
+      if (raw) {
+        const m = raw.match(/\{[\s\S]*\}/);
+        if (m) parsed = JSON.parse(m[0]);
+      }
+      const replies = parsed?.replies?.length ? parsed.replies : [
+        { name: roles[0].name, text: '你这句话说得倒是轻巧，刚才群里可都在等你解释。' },
+        { name: roles[1].name, text: '行了，他都这么说了，你还真打算揪着不放？' }
+      ];
+
+      for (let i = 0; i < replies.length; i++) {
+        await new Promise(r => setTimeout(r, 650 + i * 500));
+        const rp = replies[i];
+        const matched = roles.find(r => r.name === rp.name) || roles[i % roles.length];
+        th.messages.push({ id: 'g_' + Date.now() + '_' + i, senderId: matched.id, senderName: matched.name, text: rp.text, time: nowTimeStr() });
+        playChime('msg');
+        saveState();
+        if (currentThreadId === 'group') renderChatMessages();
+      }
+      if (parsed?.dm?.text) {
+        const dmRole = roles.find(r => r.name === parsed.dm.name) || roles[0];
+        const dmThread = state.threads[dmRole.id];
+        if (dmThread) {
+          dmThread.messages.push({ id: 'dm_' + Date.now(), senderId: dmRole.id, senderName: dmRole.name, text: parsed.dm.text, time: nowTimeStr() });
+          dmThread.unread = (dmThread.unread || 0) + 1;
+          saveState();
+          updateBadges();
+          showToast(`私聊新消息 · ${dmRole.name}: ${parsed.dm.text.slice(0, 18)}...`);
+        }
+      }
+    } else {
+      const role = getRole(th.roleId);
+      const sys = `你是${role.name}。人设：${role.desc}\n${getWorldContextPrompt()}\n你正在通过手机私聊回复用户。请用极自然、有真实情绪张力的微信口语回复（1~3句，不要写括号动作描写）。`;
+      const reply = await callLLM(sys, `最近私聊记录：\n${recent}`, 300) || '你先别转移话题，把刚才那件事说明白。';
+      th.messages.push({ id: 'a_' + Date.now(), senderId: role.id, senderName: role.name, text: reply, time: nowTimeStr() });
+      playChime('msg');
+      saveState();
+      if (currentThreadId === th.id) renderChatMessages();
+      if (state.autoTTS) synthesizeAndPlay(reply);
+    }
+  } catch (e) {
+    showToast('AI 回复失败，请检查主站 LLM API Key');
+  } finally {
+    busySending = false;
+    setIsland('平行信号已接入', 'ok', false);
+    applyWorldTheme();
+  }
+}
+
+function callCurrentThread() {
+  if (!currentThreadId) return;
+  const th = state.threads[currentThreadId];
+  const roleId = th.isGroup ? loadRoster()[0].id : th.roleId;
+  triggerIncomingCall(roleId, true);
+}
+
+// ==================== 2. MOMENTS APP ====================
+function renderMoments() {
+  const body = document.getElementById('moments-body');
+  body.innerHTML = state.moments.map(m => {
+    const role = m.authorId === 'me' ? { name: state.userName, color: 'linear-gradient(135deg,#0a84ff,#5e5ce6)' } : getRole(m.authorId);
+    return `
+      <div class="moment-card">
+        <div class="moment-head">
+          ${avatarHTML(role, 'msg-avatar')}
+          <div>
+            <div style="font-size:14px;font-weight:600;">${esc(m.authorName)}</div>
+            <div style="font-size:11px;color:var(--text-3);">${esc(m.time)}</div>
+          </div>
+        </div>
+        <div class="moment-text">${esc(m.text)}</div>
+        ${m.imgUrl ? `<div class="moment-photo"><img src="${esc(m.imgUrl)}" alt="现场图" /></div>` : (m.imgPrompt ? `
+          <div class="moment-photo">
+            <div class="moment-photo-placeholder">
+              <span><i class="fa-regular fa-image"></i> 附带一张未显影的平行世界配图</span>
+              <button class="win-back" onclick="generateMomentImage('${esc(m.id)}')">AI 显影</button>
+            </div>
+          </div>` : '')}
+        <div class="moment-actions">
+          <button class="moment-act-btn ${m.liked ? 'liked' : ''}" onclick="toggleLikeMoment('${esc(m.id)}')">
+            <i class="${m.liked ? 'fa-solid' : 'fa-regular'} fa-heart"></i> ${m.likes.length + (m.liked ? 1 : 0)}
+          </button>
+          <button class="moment-act-btn" onclick="commentMoment('${esc(m.id)}')">
+            <i class="fa-regular fa-comment"></i> 评论 (${m.comments.length})
+          </button>
+        </div>
+        ${m.comments.length ? `
+          <div class="moment-comments">
+            ${m.comments.map(c => `<div><strong style="color:var(--accent);">${esc(c.author)}：</strong>${esc(c.text)}</div>`).join('')}
+          </div>` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+function toggleLikeMoment(id) {
+  const m = state.moments.find(x => x.id === id);
+  if (!m) return;
+  m.liked = !m.liked;
+  saveState();
+  renderMoments();
+}
+
+async function commentMoment(id) {
+  const m = state.moments.find(x => x.id === id);
+  if (!m) return;
+  const txt = prompt(`评论 ${m.authorName} 的动态：`);
+  if (!txt || !txt.trim()) return;
+  m.comments.push({ author: state.userName, text: txt.trim() });
+  saveState();
+  renderMoments();
+
+  // Trigger AI author reply in comments!
+  if (m.authorId !== 'me') {
+    const role = getRole(m.authorId);
+    setIsland(role.name + ' 正在回复评论...', 'busy', true);
+    try {
+      const reply = await callLLM(
+        `你是${role.name}。${role.desc}\n${getWorldContextPrompt()}\n你发了动态：“${m.text}”，用户评论：“${txt.trim()}”。请用一句简短自然的朋友圈评论回复用户（不超过28字）。`,
+        '直接输出评论内容。',
+        120
+      ) || '终于舍得冒个泡了？私聊找我。';
+      m.comments.push({ author: role.name, text: reply });
+      saveState();
+      renderMoments();
+      playChime('msg');
+    } catch (e) {}
+    setIsland('平行信号已接入', 'ok', false);
+  }
+}
+
+async function promptNewMoment() {
+  const txt = prompt('发布一条平行世界动态（所有角色都会看见并评论）：');
+  if (!txt || !txt.trim()) return;
+  const mo = { id: 'mo_' + Date.now(), authorId: 'me', authorName: state.userName, time: '刚刚', text: txt.trim(), imgPrompt: '', imgUrl: '', liked: false, likes: [], comments: [] };
+  state.moments.unshift(mo);
+  saveState();
+  renderMoments();
+
+  const roles = loadRoster();
+  setIsland('角色们正在围观你的动态...', 'busy', true);
+  try {
+    const rList = roles.slice(0, 3).map(r => `${r.name}(${r.desc.slice(0,40)})`).join('；');
+    const raw = await callLLM(
+      `${getWorldContextPrompt()}\n角色：${rList}。\n用户在平行世界发了动态：“${txt.trim()}”。生成 2 条不同角色的评论（互相吃醋、试探或接梗）。返回 JSON 数组：[{"author":"角色名","text":"评论"}]`,
+      '生成评论',
+      260
+    );
+    let arr = null;
+    if (raw) { const m = raw.match(/\[[\s\S]*\]/); if (m) arr = JSON.parse(m[0]); }
+    if (Array.isArray(arr) && arr.length) {
+      arr.forEach(c => mo.comments.push({ author: c.author, text: c.text }));
+    } else {
+      mo.comments.push({ author: roles[0].name, text: '刚发动态就有空，怎么不先回我消息？' });
+    }
+    saveState();
+    renderMoments();
+    playChime('msg');
+  } catch (e) {}
+  setIsland('平行信号已接入', 'ok', false);
+}
+
+// ==================== 3. PHONE, INCOMING CALL & VOICEMAIL ====================
+function renderPhoneApp() {
+  const body = document.getElementById('phone-body');
+  const roles = loadRoster();
+  body.innerHTML = `
+    <div class="field-label" style="margin-top:0;">快速拨打（支持 3D 活体视频）</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;">
+      ${roles.map(r => `
+        <div class="list-card" style="text-align:center;margin:0;cursor:pointer;" onclick="triggerIncomingCall('${esc(r.id)}', true)">
+          <div style="display:flex;justify-content:center;margin-bottom:6px;">${avatarHTML(r, 'avatar')}</div>
+          <div style="font-size:13px;font-weight:600;">${esc(r.name)}</div>
+          <div style="font-size:11px;color:var(--green);margin-top:2px;"><i class="fa-solid fa-phone"></i> 呼叫</div>
+        </div>
+      `).join('')}
+    </div>
+    <div class="field-label">未接来电与语音信箱</div>
+    ${state.voicemails.map(v => `
+      <div class="list-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <strong style="color:${v.missed ? 'var(--danger)' : '#fff'}">${esc(v.roleName)} ${v.missed ? '· 未接语音留言' : ''}</strong>
+          <span style="font-size:11px;color:var(--text-3);">${esc(v.time)}</span>
+        </div>
+        <div style="font-size:13.5px;color:var(--text-2);margin-bottom:8px;">“${esc(v.text)}”</div>
+        <button class="msg-audio-btn" onclick="playVoicemail('${esc(v.id)}', this)"><i class="fa-solid fa-play"></i> 播放语音信箱 (${esc(v.duration)})</button>
+      </div>
+    `).join('')}
+  `;
+}
+
+function playVoicemail(id, btn) {
+  const v = state.voicemails.find(x => x.id === id);
+  if (!v) return;
+  v.missed = false;
+  saveState();
+  updateBadges();
+  synthesizeAndPlay(v.text, btn);
+}
+
+function triggerIncomingCall(roleId, isOutgoing = false) {
+  const roles = loadRoster();
+  const role = roleId ? getRole(roleId) : roles[Math.floor(Math.random() * roles.length)];
+  callState = { active: false, roleId: role.id, history: [], reason: '' };
+
+  const av = document.getElementById('call-avatar');
+  av.innerHTML = role.avatar ? `<img src="${esc(role.avatar)}" />` : esc(role.name.slice(0, 1));
+  document.getElementById('call-name').textContent = role.name;
+  document.getElementById('call-status').textContent = isOutgoing ? '正在呼叫对方...' : '平行加密语音来电...';
+  document.getElementById('call-transcript').textContent = isOutgoing ? '等待对方接听...' : '接听以进入实时语音通话，拒接将转入语音信箱';
+  document.getElementById('call-ring-controls').style.display = isOutgoing ? 'none' : 'flex';
+  document.getElementById('call-active-controls').style.display = isOutgoing ? 'flex' : 'none';
+  document.getElementById('call-input-wrap').style.display = isOutgoing ? 'flex' : 'none';
+  document.getElementById('call-overlay').classList.add('show');
+
+  if (isOutgoing) {
+    acceptCall();
+  } else {
+    startRingtone();
+  }
+}
+
+async function acceptCall() {
+  stopRingtone();
+  callState.active = true;
+  document.getElementById('call-ring-controls').style.display = 'none';
+  document.getElementById('call-active-controls').style.display = 'flex';
+  document.getElementById('call-input-wrap').style.display = 'flex';
+  document.getElementById('call-status').textContent = '通话中 · 实时加密音频';
+
+  const role = getRole(callState.roleId);
+  document.getElementById('call-transcript').textContent = `${role.name} 已接通，正在开口...`;
+  try {
+    const opening = await callLLM(
+      `你是${role.name}。${role.desc}\n${getWorldContextPrompt()}\n你刚刚接通了和用户的深夜私人语音电话。直接说出一句极具代入感、带情绪张力的开场白（1~2句，纯口语，不要括号）。`,
+      '开始通话开场白。',
+      150
+    ) || '喂？你终于接电话了，我现在有件很急的事想当面问你。';
+    callState.history.push({ role: 'assistant', content: opening });
+    document.getElementById('call-transcript').textContent = `${role.name}：“${opening}”`;
+    synthesizeAndPlay(opening);
+  } catch (e) {
+    document.getElementById('call-transcript').textContent = `${role.name}：“喂？听得见吗？”`;
+  }
+}
+
+function declineCall() {
+  stopRingtone();
+  const role = getRole(callState.roleId);
+  document.getElementById('call-overlay').classList.remove('show');
+  state.voicemails.unshift({
+    id: 'vm_' + Date.now(),
+    roleId: role.id,
+    roleName: role.name,
+    time: nowTimeStr(),
+    duration: '0:07',
+    text: '挂我电话？行，等你想清楚了再打给我，别后悔。',
+    missed: true
+  });
+  saveState();
+  updateBadges();
+  renderLockNotifs();
+  showToast(role.name + ' 留下了一条语音信箱');
+}
+
+function endActiveCall() {
+  stopRingtone();
+  if (activeAudio) { activeAudio.pause(); activeAudio = null; }
+  document.getElementById('call-overlay').classList.remove('show');
+  callState.active = false;
+  showToast('通话已结束');
+}
+
+function openCallIn3D() {
+  const rid = encodeURIComponent(callState.roleId || '');
+  location.href = 'ar.html' + (rid ? ('?role=' + rid) : '');
+}
+
+async function sendCallSpeech(spokenText) {
+  const input = document.getElementById('call-text-input');
+  const txt = (spokenText ?? input.value ?? '').trim();
+  if (!txt || !callState.active) return;
+  if (!spokenText) input.value = '';
+  const role = getRole(callState.roleId);
+  callState.history.push({ role: 'user', content: txt });
+  document.getElementById('call-transcript').textContent = `我：“${txt}”\n\n${role.name} 正在回应...`;
+
+  try {
+    const conv = callState.history.slice(-8).map(x => `${x.role === 'user' ? '用户' : role.name}: ${x.content}`).join('\n');
+    const reply = await callLLM(
+      `你是${role.name}。${role.desc}\n${getWorldContextPrompt()}\n你们正在实时语音通话中，请用自然简短的电话口语回复（1~2句，不要括号）。`,
+      conv,
+      180
+    ) || '你别敷衍我，我听得出来你在犹豫。';
+    callState.history.push({ role: 'assistant', content: reply });
+    document.getElementById('call-transcript').textContent = `${role.name}：“${reply}”`;
+    synthesizeAndPlay(reply);
+  } catch (e) {
+    showToast('通话回复失败');
+  }
+}
+
+function startCallMic() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { showToast('当前浏览器不支持语音识别，请直接打字'); return; }
+  const rec = new SR();
+  rec.lang = 'zh-CN';
+  rec.interimResults = false;
+  document.getElementById('call-status').textContent = '正在聆听你的声音...';
+  rec.onresult = e => {
+    const t = e.results?.[0]?.[0]?.transcript;
+    document.getElementById('call-status').textContent = '通话中 · 实时加密音频';
+    if (t) sendCallSpeech(t);
+  };
+  rec.onerror = () => { document.getElementById('call-status').textContent = '通话中 · 实时加密音频'; };
+  rec.start();
+}
+
+// ==================== 4-8. NEWS / WALLET / NOTES / DARKNET / SETTINGS ====================
+function renderNewsApp() {
+  document.getElementById('news-body').innerHTML = state.news.map(n => `
+    <div class="list-card">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+        <span class="tag-mini">${esc(n.tag)}</span>
+        <span style="font-size:11px;color:var(--text-3);">${esc(n.time)}</span>
+      </div>
+      <div style="font-size:15.5px;font-weight:700;margin-bottom:6px;line-height:1.4;">${esc(n.title)}</div>
+      <div style="font-size:13px;color:var(--text-2);line-height:1.5;">${esc(n.desc)}</div>
+    </div>
+  `).join('');
+}
+
+function renderWalletApp() {
+  document.getElementById('wallet-body').innerHTML = `
+    <div class="black-card">
+      <div class="card-label">PARALLEL WORLD · BLACK CARD</div>
+      <div class="card-balance">¥ ${state.balance.toLocaleString()}</div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-3);">
+        <span>持卡人 · ${esc(state.userName)}</span>
+        <span>•••• 0042</span>
+      </div>
+    </div>
+    <div class="field-label">平行世界账单流水</div>
+    ${state.ledger.map(l => `
+      <div class="list-card" style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div style="font-size:14px;font-weight:600;">${esc(l.title)}</div>
+          <div style="font-size:11px;color:var(--text-3);">${esc(l.time)}</div>
+        </div>
+        <div style="font-size:15px;font-weight:700;color:${l.amount >= 0 ? 'var(--green)' : '#fff'};">
+          ${l.amount >= 0 ? '+' : ''}¥${Math.abs(l.amount).toLocaleString()}
+        </div>
+      </div>
+    `).join('')}
+  `;
+}
+
+function renderNotesApp() {
+  document.getElementById('notes-body').innerHTML = state.notes.map(n => `
+    <div class="list-card">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+        <strong>${esc(n.title)}</strong>
+        <span style="font-size:11px;color:var(--text-3);">${esc(n.time)}</span>
+      </div>
+      <div style="font-size:13.5px;color:var(--text-2);line-height:1.5;white-space:pre-wrap;">${esc(n.body)}</div>
+    </div>
+  `).join('');
+}
+
+function addUserNote() {
+  const title = prompt('备忘录标题：');
+  if (!title) return;
+  const body = prompt('内容：') || '';
+  state.notes.unshift({ id: 'nt_' + Date.now(), title, body, time: nowTimeStr() });
+  saveState();
+  renderNotesApp();
+}
+
+function renderDarknetApp() {
+  document.getElementById('darknet-body').innerHTML = `
+    <div style="font-size:12px;color:rgba(255,42,133,0.85);margin-bottom:12px;line-height:1.5;">
+      // 已接入后台暗流监听：以下为你不在线时，角色们背着你私下交换的真实对话残片。
+    </div>
+    <button class="ios-btn danger" style="margin-bottom:14px;" onclick="interceptBehindBack()">
+      <i class="fa-solid fa-satellite-dish"></i> 实时截获一段背后密谈
+    </button>
+    ${state.darknet.map(d => `
+      <div class="darknet-card">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:#ff2a85;margin-bottom:6px;">
+          <span>${esc(d.from)}</span>
+          <span>${esc(d.time)}</span>
+        </div>
+        <div style="font-size:13.5px;color:#fce7f3;line-height:1.55;">${esc(d.text)}</div>
+      </div>
+    `).join('')}
+  `;
+}
+
+async function interceptBehindBack() {
+  const roles = loadRoster();
+  const a = roles[0], b = roles[1] || roles[0];
+  setIsland('正在解密背后密谈...', 'alert', true);
+  try {
+    const text = await callLLM(
+      `${getWorldContextPrompt()}\n角色A：${a.name}(${a.desc.slice(0,80)})；角色B：${b.name}(${b.desc.slice(0,80)})。\n请写一段他们背着用户私下互相发消息讨论用户的截获碎片（2~3句对话，带点秘密、试探或吃醋）。`,
+      '直接输出截获内容。',
+      220
+    ) || `“你觉得他今天说的是真话吗？”\n“不管真假，反正他现在还不知道我们早就联系过了。”`;
+    state.darknet.unshift({ id: 'dn_' + Date.now(), time: nowTimeStr(), from: `${a.name} ↔ ${b.name}`, text, unread: false });
+    state.tension = Math.min(100, state.tension + 4);
+    saveState();
+    renderDarknetApp();
+    applyWorldTheme();
+    playChime('alert');
+  } catch (e) {
+    showToast('截获失败，请检查大模型配置');
+  }
+  setIsland('平行信号已接入', 'ok', false);
+}
+
+function renderSettingsApp() {
+  const roles = loadRoster();
+  document.getElementById('settings-body').innerHTML = `
+    <div class="field-label" style="margin-top:0;">切换平行世界观</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
+      ${Object.values(WORLD_PRESETS).map(w => `
+        <button class="widget-btn ${state.world === w.id ? 'primary' : ''}" onclick="switchWorld('${w.id}');renderSettingsApp();">
+          ${esc(w.name)}
+        </button>
+      `).join('')}
+    </div>
+
+    <div class="field-label">你在平行世界的称呼</div>
+    <div style="display:flex;gap:8px;">
+      <input id="set-username" class="ios-input" value="${esc(state.userName)}" />
+      <button class="ios-btn" style="width:90px;" onclick="state.userName=document.getElementById('set-username').value.trim()||'我';saveState();showToast('称呼已更新');">保存</button>
+    </div>
+
+    <div class="field-label">已接入的角色通讯录（自动同步主站）</div>
+    <div class="list-card" style="font-size:13px;color:var(--text-2);line-height:1.6;">
+      ${roles.map(r => `<div>• <strong>${esc(r.name)}</strong> ${r.fromMain ? '<span class="tag-mini">主站角色</span>' : '<span class="tag-mini">平行原住民</span>'}</div>`).join('')}
+    </div>
+
+    <div class="field-label">语音朗读</div>
+    <button class="ios-btn secondary" style="margin-bottom:12px;" onclick="state.autoTTS=!state.autoTTS;saveState();renderSettingsApp();">
+      私聊自动语音朗读：${state.autoTTS ? '已开启' : '已关闭'}
+    </button>
+
+    <button class="ios-btn danger" onclick="resetParallelWorld()">重置当前平行世界时间线</button>
+  `;
+}
+
+function resetParallelWorld() {
+  if (!confirm('确定要重置平行世界的所有群聊、动态与暗网记录吗？（不会影响主站数据）')) return;
+  state = createInitialState(state.world);
+  saveState();
+  renderAll();
+  closeAllApps();
+  showToast('平行世界时间线已重置');
+}
+
+// ==================== AUTONOMOUS WORLD PULSE (+2h) ====================
+async function advanceParallelTime() {
+  const btn = document.getElementById('pulse-btn');
+  if (btn) btn.disabled = true;
+  setIsland('平行世界时间正在快进 (+2h)...', 'busy', true);
+
+  const roles = loadRoster();
+  try {
+    const rosterText = roles.map(r => `${r.name}(${r.desc.slice(0, 60)})`).join('；');
+    const sys = `你是平行世界时间推演引擎。${getWorldContextPrompt()}\n角色：${rosterText}\n现在过去了 2 小时，请推演这段时间里平行世界发生的新动态。严格返回纯 JSON：
+{
+  "headline": "一句话概括当前暗流局势",
+  "groupMsg": {"name": "角色名", "text": "群里刚发的一句引发修罗场或悬念的话"},
+  "moment": {"name": "角色名", "text": "刚发的朋友圈文案", "imgPrompt": "英文摄影画面提示词"},
+  "darknet": {"from": "角色A → 角色B", "text": "背着用户私下说的一句秘密"},
+  "triggerCallRole": "如果局势紧张可填一个突然打来电话的角色名，否则留空"
+}`;
+    const raw = await callLLM(sys, '推演 2 小时后的新事件。', 550);
+    let data = null;
+    if (raw) {
+      const m = raw.match(/\{[\s\S]*\}/);
+      if (m) data = JSON.parse(m[0]);
+    }
+    const t = nowTimeStr();
+    if (data) {
+      if (data.headline) state.headline = data.headline;
+      if (data.groupMsg?.text) {
+        const gr = roles.find(r => r.name === data.groupMsg.name) || roles[0];
+        state.threads.group.messages.push({ id: 'gp_' + Date.now(), senderId: gr.id, senderName: gr.name, text: data.groupMsg.text, time: t });
+        state.threads.group.unread = (state.threads.group.unread || 0) + 1;
+      }
+      if (data.moment?.text) {
+        const mr = roles.find(r => r.name === data.moment.name) || roles[1] || roles[0];
+        state.moments.unshift({ id: 'mo_' + Date.now(), authorId: mr.id, authorName: mr.name, time: '刚刚', text: data.moment.text, imgPrompt: data.moment.imgPrompt || '', imgUrl: '', liked: false, likes: [], comments: [] });
+      }
+      if (data.darknet?.text) {
+        state.darknet.unshift({ id: 'dn_' + Date.now(), time: t, from: data.darknet.from || (roles[0].name + ' → ' + roles[1].name), text: data.darknet.text, unread: true });
+      }
+      state.news.unshift({ id: 'n_' + Date.now(), tag: '时间推进', title: state.headline, desc: '过去两小时内，多条关系线同时产生了新的交汇。', time: t });
+      state.tension = Math.min(100, state.tension + 6);
+      saveState();
+      renderAll();
+      playChime('msg');
+      showToast('时间已推进 2 小时 · 收到多条新动态');
+
+      if (data.triggerCallRole) {
+        const cr = roles.find(r => r.name === data.triggerCallRole);
+        if (cr) setTimeout(() => triggerIncomingCall(cr.id, false), 1100);
+      }
+    } else {
+      // Fallback without LLM key
+      const r0 = roles[0], r1 = roles[1] || roles[0];
+      state.threads.group.messages.push({ id: 'gp_' + Date.now(), senderId: r1.id, senderName: r1.name, text: '两小时过去了，某人还是没现身，看来是真有情况。', time: t });
+      state.threads.group.unread = (state.threads.group.unread || 0) + 1;
+      state.darknet.unshift({ id: 'dn_' + Date.now(), time: t, from: `${r0.name} → ${r1.name}`, text: '“我总觉得他刚才隐瞒了什么，你帮我盯着点。”', unread: true });
+      state.tension = Math.min(100, state.tension + 5);
+      saveState();
+      renderAll();
+      playChime('msg');
+      showToast('平行世界已推进 2 小时（配置 LLM Key 后解锁全动态剧情）');
+    }
+  } catch (e) {
+    showToast('时间推演失败，请检查网络或 API Key');
+  } finally {
+    if (btn) btn.disabled = false;
+    setIsland('平行信号已接入', 'ok', false);
+  }
+}
+
+function renderAll() {
+  applyWorldTheme();
+  renderLockNotifs();
+  updateBadges();
+  if (document.getElementById('win-messages').classList.contains('open')) renderMessagesList();
+  if (document.getElementById('win-moments').classList.contains('open')) renderMoments();
+  if (document.getElementById('win-news').classList.contains('open')) renderNewsApp();
+  if (document.getElementById('win-darknet').classList.contains('open')) renderDarknetApp();
+}
+
+// ==================== BOOT ====================
+loadState();
+renderAll();
+setInterval(updateClock, 15000);
+</script>
+</body>
+</html>
