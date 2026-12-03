@@ -118,6 +118,9 @@ html, body {
 @keyframes slowSpin { to { transform: rotate(360deg); } }
 
 /* Status Bar + Dynamic Island */
+@media (max-width: 519px) {
+  #sb-time, #sb-right-icons { opacity: 0 !important; pointer-events: none !important; }
+}
 #status-bar {
   position: absolute;
   top: 0; left: 0; right: 0;
@@ -916,7 +919,7 @@ html, body {
       <span class="island-dot" id="island-dot"></span>
       <span id="island-text">平行信号已接入</span>
     </div>
-    <div style="display:flex;align-items:center;gap:6px;font-size:12px;">
+    <div id="sb-right-icons" style="display:flex;align-items:center;gap:6px;font-size:12px;">
       <span>5G</span>
       <i class="fa-solid fa-signal"></i>
       <i class="fa-solid fa-battery-three-quarters"></i>
@@ -1061,7 +1064,10 @@ html, body {
     <div class="win-header">
       <button class="win-back" onclick="openApp('messages')"><i class="fa-solid fa-chevron-left"></i> 信息</button>
       <div class="win-title" id="chat-room-title">群聊</div>
-      <button class="win-action" id="chat-call-btn" onclick="callCurrentThread()" title="语音通话"><i class="fa-solid fa-phone"></i></button>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button class="win-action" id="chat-banter-btn" onclick="triggerGroupBanter()" title="潜水看他们自己聊" style="display:none;"><i class="fa-solid fa-comments"></i></button>
+        <button class="win-action" id="chat-call-btn" onclick="callCurrentThread()" title="语音通话"><i class="fa-solid fa-phone"></i></button>
+      </div>
     </div>
     <div id="chat-messages"></div>
     <div class="chat-composer">
@@ -1766,7 +1772,15 @@ function openChat(threadId) {
   th.unread = 0;
   saveState();
   updateBadges();
-  document.getElementById('chat-room-title').textContent = th.name;
+  const banterBtn = document.getElementById('chat-banter-btn');
+  if (banterBtn) banterBtn.style.display = th.isGroup ? 'flex' : 'none';
+  if (th.isGroup) {
+    ensurePresence();
+    const onlineCnt = Object.values(state.presence || {}).filter(s => s === 'online').length;
+    document.getElementById('chat-room-title').textContent = `${th.name} · ${Math.max(1, onlineCnt)}人在线`;
+  } else {
+    document.getElementById('chat-room-title').textContent = th.name;
+  }
   document.getElementById('win-chat').classList.add('open');
   renderChatMessages();
 }
@@ -1839,64 +1853,157 @@ function sendTransferInChat() {
   pushUserChatMessage(`💳 平行黑卡转账 ¥${amt.toLocaleString()}`, 'transfer');
 }
 
+function parseLooseJSON(raw) {
+  if (!raw) return null;
+  const cleaned = raw.replace(/```json\s*/gi, '').replace(/```/g, '').trim();
+  const m = cleaned.match(/\{[\s\S]*\}/);
+  if (!m) return null;
+  try { return JSON.parse(m[0]); } catch (e) {
+    try { return JSON.parse(m[0].replace(/,\s*([}\]])/g, '$1')); } catch (e2) { return null; }
+  }
+}
+
+function ensurePresence(forceRefresh = false) {
+  const roles = loadRoster();
+  if (!state.presence) state.presence = {};
+  const now = Date.now();
+  if (!forceRefresh && state.presenceUpdatedAt && (now - state.presenceUpdatedAt < 180000)) {
+    const anyOnline = roles.some(r => state.presence[r.id] === 'online');
+    if (anyOnline) return;
+  }
+  const statuses = ['online', 'online', 'lurking', 'offline'];
+  roles.forEach((r, idx) => {
+    state.presence[r.id] = statuses[Math.floor(Math.random() * statuses.length)];
+  });
+  // Guarantee at least 1 online so group is never completely dead
+  if (!roles.some(r => state.presence[r.id] === 'online') && roles.length) {
+    state.presence[roles[Math.floor(Math.random() * roles.length)].id] = 'online';
+  }
+  state.presenceUpdatedAt = now;
+}
+
+function pickGroupSpeakers(roles, userText) {
+  ensurePresence();
+  const mentioned = roles.filter(r => userText && userText.includes(r.name));
+  const online = roles.filter(r => state.presence[r.id] === 'online');
+  const lurking = roles.filter(r => state.presence[r.id] === 'lurking');
+  const pool = [...new Set([...mentioned, ...online, ...lurking])];
+  const activePool = pool.length ? pool : [roles[0]];
+
+  // Natural distribution: ~35% only 1 person replies, ~45% 2 people banter, ~20% 3 people join
+  const roll = Math.random();
+  let count = roll < 0.35 ? 1 : (roll < 0.80 ? 2 : 3);
+  count = Math.min(count, activePool.length);
+
+  // Shuffle non-mentioned candidates for variety
+  const rest = activePool.filter(r => !mentioned.includes(r)).sort(() => Math.random() - 0.5);
+  const chosen = [...mentioned, ...rest].slice(0, count);
+  const absent = roles.filter(r => !chosen.includes(r));
+  return { chosen, absent };
+}
+
+async function runGroupConversation(userText, isUserSilent = false) {
+  const th = state.threads.group;
+  if (!th || busySending) return;
+  busySending = true;
+  const roles = loadRoster();
+  const { chosen, absent } = pickGroupSpeakers(roles, userText || '');
+
+  const onlineCnt = Math.max(chosen.length, Object.values(state.presence || {}).filter(s => s === 'online').length);
+  if (currentThreadId === 'group') {
+    document.getElementById('chat-room-title').textContent = `${th.name} · ${onlineCnt}人在线`;
+  }
+  setIsland(chosen[0].name + ' 正在输入...', 'busy', true);
+
+  try {
+    const recent = th.messages.slice(-14).map(m => `${m.senderName}: ${m.text}`).join('\n');
+    const chosenDesc = chosen.map(r => `- ${r.name}：${r.desc}`).join('\n');
+    const absentNames = absent.map(r => r.name).join('、') || '无';
+
+    const sys = `你是高度拟真的真人微信群聊引擎。${getWorldContextPrompt()}
+本轮在线并准备发言的群成员（只有这些人可以发言，其他人此时离线/潜水不回复）：
+${chosenDesc}
+本轮离线/没看手机的人（绝对不要替他们发言）：${absentNames}
+
+【极度重要的真人群聊规则】：
+1. 严禁所有人像机器人点名一样各自独立回复用户！
+2. 说话必须“看群里上一条别人发了什么”：
+   - 如果本轮有 2~3 人发言，第 1 个人可以先接用户的话（或接上面群友的话题），第 2、3 个人**必须直接看第 1 个人刚说的话**去调侃、起哄、嫌弃、拆台、开玩笑或接梗（可以直接叫对方名字互动），而不是无视前面的人也去回用户！
+   - 如果本轮只有 1 人发言，可以自然拆成 1~2 条简短微信气泡（像真人连续发两句），也可以顺手吐槽一句别人怎么都不在线。
+3. ${isUserSilent ? '用户现在正在潜水没说话，请让在线的人顺着群里最后几条消息自己继续拌嘴、开玩笑或聊下去（2~3条短消息）。' : '像真实人类在手机上打字一样口语化、有情绪、有幽默感或吐槽欲，每条尽量简短（5~30字），不要书面语、不要括弧动作描写。'}
+4. 偶尔（约25%概率）可以附带 1 条某角色事后偷偷发给用户的私聊（dm），没有就留空。
+
+严格返回纯 JSON：
+{"replies":[{"name":"角色名","text":"简短自然的微信消息"}],"dm":{"name":"","text":""}}`;
+
+    const raw = await callLLM(sys, `最近群聊记录：\n${recent}`, 750);
+    const parsed = parseLooseJSON(raw);
+    const replies = parsed?.replies?.length ? parsed.replies : [
+      { name: chosen[0].name, text: isUserSilent ? '人呢，怎么一个个都不说话了？' : '行，算你厉害，我先看看你接下来怎么圆。' }
+    ];
+
+    for (let i = 0; i < replies.length; i++) {
+      const rp = replies[i];
+      const matched = roles.find(r => r.name === rp.name) || chosen[i % chosen.length] || roles[0];
+      setIsland(matched.name + ' 正在输入...', 'busy', true);
+      await new Promise(r => setTimeout(r, 700 + Math.min(1200, (rp.text || '').length * 38)));
+      th.messages.push({ id: 'g_' + Date.now() + '_' + i, senderId: matched.id, senderName: matched.name, text: rp.text, time: nowTimeStr() });
+      playChime('msg');
+      saveState();
+      if (currentThreadId === 'group') renderChatMessages();
+    }
+
+    if (parsed?.dm?.text) {
+      const dmRole = roles.find(r => r.name === parsed.dm.name) || chosen[0];
+      const dmThread = state.threads[dmRole.id];
+      if (dmThread) {
+        dmThread.messages.push({ id: 'dm_' + Date.now(), senderId: dmRole.id, senderName: dmRole.name, text: parsed.dm.text, time: nowTimeStr() });
+        dmThread.unread = (dmThread.unread || 0) + 1;
+        saveState();
+        updateBadges();
+        showToast(`私聊新消息 · ${dmRole.name}: ${parsed.dm.text.slice(0, 18)}...`);
+      }
+    }
+  } catch (e) {
+    showToast('AI 回复失败，请检查主站 LLM API Key');
+  } finally {
+    busySending = false;
+    setIsland('平行信号已接入', 'ok', false);
+    applyWorldTheme();
+  }
+}
+
+async function triggerGroupBanter() {
+  if (currentThreadId !== 'group' || busySending) return;
+  ensurePresence(true);
+  await runGroupConversation('', true);
+}
+
 async function pushUserChatMessage(text, type = 'text') {
   const th = state.threads[currentThreadId];
-  if (!th) return;
-  busySending = true;
+  if (!th || busySending) return;
   th.messages.push({ id: 'u_' + Date.now(), senderId: 'me', senderName: state.userName, text, type, time: nowTimeStr() });
   state.tension = Math.min(100, state.tension + 2);
   saveState();
   renderChatMessages();
-  setIsland(th.isGroup ? '群里正在输入...' : (th.name + ' 正在输入...'), 'busy', true);
 
+  if (th.isGroup) {
+    await runGroupConversation(text, false);
+    return;
+  }
+
+  busySending = true;
+  setIsland(th.name + ' 正在输入...', 'busy', true);
   try {
-    const roles = loadRoster();
-    const recent = th.messages.slice(-10).map(m => `${m.senderName}: ${m.text}`).join('\n');
-
-    if (th.isGroup) {
-      const rosterText = roles.map(r => `- ${r.name}（id:${r.id}）：${r.desc}`).join('\n');
-      const sys = `你是平行世界群聊模拟器。${getWorldContextPrompt()}\n群成员：\n${rosterText}\n请根据用户刚发的话，生成 2 到 3 条不同成员的真实微信群聊回复（成员之间可以互相接话、吃醋、护短或拆台），并可选生成 1 条某角色事后偷偷发给用户的私聊（dm）。严格返回纯 JSON：{"replies":[{"name":"角色名","text":"简短口语回复"}],"dm":{"name":"角色名","text":"可选私聊，没有则留空"}}`;
-      const raw = await callLLM(sys, `最近群聊记录：\n${recent}`, 500);
-      let parsed = null;
-      if (raw) {
-        const m = raw.match(/\{[\s\S]*\}/);
-        if (m) parsed = JSON.parse(m[0]);
-      }
-      const replies = parsed?.replies?.length ? parsed.replies : [
-        { name: roles[0].name, text: '你这句话说得倒是轻巧，刚才群里可都在等你解释。' },
-        { name: roles[1].name, text: '行了，他都这么说了，你还真打算揪着不放？' }
-      ];
-
-      for (let i = 0; i < replies.length; i++) {
-        await new Promise(r => setTimeout(r, 650 + i * 500));
-        const rp = replies[i];
-        const matched = roles.find(r => r.name === rp.name) || roles[i % roles.length];
-        th.messages.push({ id: 'g_' + Date.now() + '_' + i, senderId: matched.id, senderName: matched.name, text: rp.text, time: nowTimeStr() });
-        playChime('msg');
-        saveState();
-        if (currentThreadId === 'group') renderChatMessages();
-      }
-      if (parsed?.dm?.text) {
-        const dmRole = roles.find(r => r.name === parsed.dm.name) || roles[0];
-        const dmThread = state.threads[dmRole.id];
-        if (dmThread) {
-          dmThread.messages.push({ id: 'dm_' + Date.now(), senderId: dmRole.id, senderName: dmRole.name, text: parsed.dm.text, time: nowTimeStr() });
-          dmThread.unread = (dmThread.unread || 0) + 1;
-          saveState();
-          updateBadges();
-          showToast(`私聊新消息 · ${dmRole.name}: ${parsed.dm.text.slice(0, 18)}...`);
-        }
-      }
-    } else {
-      const role = getRole(th.roleId);
-      const sys = `你是${role.name}。人设：${role.desc}\n${getWorldContextPrompt()}\n你正在通过手机私聊回复用户。请用极自然、有真实情绪张力的微信口语回复（1~3句，不要写括号动作描写）。`;
-      const reply = await callLLM(sys, `最近私聊记录：\n${recent}`, 300) || '你先别转移话题，把刚才那件事说明白。';
-      th.messages.push({ id: 'a_' + Date.now(), senderId: role.id, senderName: role.name, text: reply, time: nowTimeStr() });
-      playChime('msg');
-      saveState();
-      if (currentThreadId === th.id) renderChatMessages();
-      if (state.autoTTS) synthesizeAndPlay(reply);
-    }
+    const recent = th.messages.slice(-12).map(m => `${m.senderName}: ${m.text}`).join('\n');
+    const role = getRole(th.roleId);
+    const sys = `你是${role.name}。人设：${role.desc}\n${getWorldContextPrompt()}\n你正在通过手机私聊回复用户。请用极自然、有真实情绪张力的微信口语回复（1~3句，可以开玩笑或调侃，不要写括号动作描写）。`;
+    const reply = await callLLM(sys, `最近私聊记录：\n${recent}`, 320) || '你先别转移话题，把刚才那件事说明白。';
+    th.messages.push({ id: 'a_' + Date.now(), senderId: role.id, senderName: role.name, text: reply, time: nowTimeStr() });
+    playChime('msg');
+    saveState();
+    if (currentThreadId === th.id) renderChatMessages();
+    if (state.autoTTS) synthesizeAndPlay(reply);
   } catch (e) {
     showToast('AI 回复失败，请检查主站 LLM API Key');
   } finally {
@@ -2335,12 +2442,9 @@ async function advanceParallelTime() {
   "darknet": {"from": "角色A → 角色B", "text": "背着用户私下说的一句秘密"},
   "triggerCallRole": "如果局势紧张可填一个突然打来电话的角色名，否则留空"
 }`;
-    const raw = await callLLM(sys, '推演 2 小时后的新事件。', 550);
-    let data = null;
-    if (raw) {
-      const m = raw.match(/\{[\s\S]*\}/);
-      if (m) data = JSON.parse(m[0]);
-    }
+    const recentCtx = (state.threads.group?.messages || []).slice(-6).map(m => `${m.senderName}:${m.text}`).join(' | ');
+    const raw = await callLLM(sys, `群里最近刚发生：${recentCtx || '无'}\n请紧贴刚才的上下文，推演 2 小时后的新事件（严格输出纯JSON，不要多余文字）。`, 900);
+    const data = parseLooseJSON(raw);
     const t = nowTimeStr();
     if (data) {
       if (data.headline) state.headline = data.headline;
