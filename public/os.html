@@ -1200,9 +1200,9 @@ const WORLD_PRESETS = {
   midnight: {
     id: 'midnight',
     name: '极夜秘密',
-    subtitle: '失眠雨夜 · 偏执占有 · 未说出口',
-    prompt: '凌晨三点的私密雨夜氛围，情感浓度极高，带着克制的偏执、试探、脆弱和强烈的占有欲，每一句话都藏着没说出口的潜台词。',
-    defaultHeadline: '窗外在下雨，你的备忘录里多了一条不属于你笔迹的留言。'
+    subtitle: '失眠雨夜 · 真实倾诉 · 深夜陪伴',
+    prompt: '凌晨三点睡不着的私密雨夜微信群氛围，大家都很松弛真实，会聊深夜日常、互怼开玩笑、偶尔流露一点隐秘情绪和占有欲，但绝不说空洞的谜语或反复逼问。',
+    defaultHeadline: '窗外在下雨，凌晨的群里还有几个人没睡。'
   },
   custom: {
     id: 'custom',
@@ -1902,12 +1902,62 @@ function pickGroupSpeakers(roles, userText) {
   return { chosen, absent };
 }
 
+function getRecentGroupContext(limit = 12) {
+  const g = state.threads.group;
+  if (!g || !g.messages.length) return '暂无群聊记录';
+  return g.messages.slice(-limit).map(m => `${m.senderName}: ${m.text}`).join('\n');
+}
+
+function parseGroupLines(raw, roles, chosen) {
+  const replies = [];
+  let dm = null;
+  if (!raw) return { replies, dm };
+
+  const lines = raw.replace(/```[a-z]*\n?/gi, '').replace(/```/g, '').split('\n').map(l => l.trim()).filter(Boolean);
+  for (const line of lines) {
+    // Optional DM line: DM|角色名|内容
+    if (/^DM[|｜:：]/i.test(line)) {
+      const parts = line.split(/[|｜]/);
+      if (parts.length >= 3) {
+        const dName = parts[1].trim();
+        const dText = parts.slice(2).join(' ').trim();
+        if (dText) dm = { name: dName, text: dText };
+      }
+      continue;
+    }
+    // Standard line: 角色名|内容 or 角色名：内容
+    let sepIdx = line.indexOf('|');
+    if (sepIdx === -1) sepIdx = line.indexOf('｜');
+    if (sepIdx === -1) {
+      const m = line.match(/^([^:：]{1,12})[:：](.+)$/);
+      if (m) {
+        const name = m[1].trim().replace(/^[-*•\d.、\s]+/, '');
+        const text = m[2].trim();
+        if (roles.some(r => r.name === name) && text) {
+          replies.push({ name, text });
+        }
+      }
+      continue;
+    }
+    const name = line.slice(0, sepIdx).trim().replace(/^[-*•\d.、\s]+/, '');
+    const text = line.slice(sepIdx + 1).trim();
+    if (!text) continue;
+    const matched = roles.find(r => r.name === name || name.includes(r.name));
+    if (matched) {
+      replies.push({ name: matched.name, text });
+    } else if (chosen.length) {
+      replies.push({ name: chosen[replies.length % chosen.length].name, text });
+    }
+  }
+  return { replies: replies.slice(0, 4), dm };
+}
+
 async function runGroupConversation(userText, isUserSilent = false) {
   const th = state.threads.group;
   if (!th || busySending) return;
   busySending = true;
   const roles = loadRoster();
-  const { chosen, absent } = pickGroupSpeakers(roles, userText || '');
+  const { chosen } = pickGroupSpeakers(roles, userText || '');
 
   const onlineCnt = Math.max(chosen.length, Object.values(state.presence || {}).filter(s => s === 'online').length);
   if (currentThreadId === 'group') {
@@ -1916,44 +1966,47 @@ async function runGroupConversation(userText, isUserSilent = false) {
   setIsland(chosen[0].name + ' 正在输入...', 'busy', true);
 
   try {
-    const recent = th.messages.slice(-14).map(m => `${m.senderName}: ${m.text}`).join('\n');
+    const recent = getRecentGroupContext(14);
+    const allNames = roles.map(r => r.name).join('、');
     const chosenDesc = chosen.map(r => `- ${r.name}：${r.desc}`).join('\n');
-    const absentNames = absent.map(r => r.name).join('、') || '无';
 
-    const sys = `你是高度拟真的真人微信群聊引擎。${getWorldContextPrompt()}
-本轮在线并准备发言的群成员（只有这些人可以发言，其他人此时离线/潜水不回复）：
+    const sys = `你是高度拟真的真人微信群聊模拟器。${getWorldContextPrompt()}
+本群全部成员只有：${allNames} 和 用户(${state.userName})。
+本轮在看手机并准备发言的人：
 ${chosenDesc}
-本轮离线/没看手机的人（绝对不要替他们发言）：${absentNames}
 
-【极度重要的真人群聊规则】：
-1. 严禁所有人像机器人点名一样各自独立回复用户！
-2. 说话必须“看群里上一条别人发了什么”：
-   - 如果本轮有 2~3 人发言，第 1 个人可以先接用户的话（或接上面群友的话题），第 2、3 个人**必须直接看第 1 个人刚说的话**去调侃、起哄、嫌弃、拆台、开玩笑或接梗（可以直接叫对方名字互动），而不是无视前面的人也去回用户！
-   - 如果本轮只有 1 人发言，可以自然拆成 1~2 条简短微信气泡（像真人连续发两句），也可以顺手吐槽一句别人怎么都不在线。
-3. ${isUserSilent ? '用户现在正在潜水没说话，请让在线的人顺着群里最后几条消息自己继续拌嘴、开玩笑或聊下去（2~3条短消息）。' : '像真实人类在手机上打字一样口语化、有情绪、有幽默感或吐槽欲，每条尽量简短（5~30字），不要书面语、不要括弧动作描写。'}
-4. 偶尔（约25%概率）可以附带 1 条某角色事后偷偷发给用户的私聊（dm），没有就留空。
+【必须严格遵守的真人群聊铁律】：
+1. **禁止说谜语和复读逼问**：绝对不要反复说“把话说清楚”“别装傻”“别糊弄过去”“你心里清楚”这种空洞逼问！如果用户问“什么意思/干嘛”，必须直接给具体、有趣、落地的人话回应或开玩笑圆过去。
+2. **必须看群里上一条别人说了什么**：
+   - 本轮如果有多人发言，后面的人要顺着前面群友刚发的话去接梗、吐槽、调侃、帮腔或扯闲篇，不要每个人都机械地单独回复用户；
+   - 如果本轮只有 1 人发言，就只输出这 1 个人的 1~2 条简短自然微信消息。
+3. **严禁乱编名字与出戏**：只能使用本群真实成员名（${allNames}），严禁编造任何名单之外的人名！严禁说出“谁不在线”这种破坏代入感的系统话。
+4. **短句口语化**：像真人在微信上打字一样随性（每条 5~28 字，不要括号动作描写，不要书面语）。
+5. ${isUserSilent ? '用户现在没说话在潜水，请让发言人顺着群里最后的话自己继续聊天、开玩笑或聊点别的话题（2~3条）。' : '自然回应当前话题，推动对话往前走，不要原地打转。'}
 
-严格返回纯 JSON：
-{"replies":[{"name":"角色名","text":"简短自然的微信消息"}],"dm":{"name":"","text":""}}`;
+【输出格式（极其重要，每行一条，用竖线 | 分隔，不要输出 JSON 或多余说明）】：
+角色名|微信消息内容
+角色名|微信消息内容
+（如果某角色事后想偷偷私聊用户，可在最后多加一行：DM|角色名|私聊内容）`;
 
-    const raw = await callLLM(sys, `最近群聊记录：\n${recent}`, 750);
-    const parsed = parseLooseJSON(raw);
-    const replies = parsed?.replies?.length ? parsed.replies : [
-      { name: chosen[0].name, text: isUserSilent ? '人呢，怎么一个个都不说话了？' : '行，算你厉害，我先看看你接下来怎么圆。' }
+    const raw = await callLLM(sys, `最近群聊记录：\n${recent}`, 650);
+    const parsed = parseGroupLines(raw, roles, chosen);
+    const replies = parsed.replies.length ? parsed.replies : [
+      { name: chosen[0].name, text: isUserSilent ? '怎么突然安静了，都睡了？' : '行吧，这事翻篇了，聊点别的。' }
     ];
 
     for (let i = 0; i < replies.length; i++) {
       const rp = replies[i];
       const matched = roles.find(r => r.name === rp.name) || chosen[i % chosen.length] || roles[0];
       setIsland(matched.name + ' 正在输入...', 'busy', true);
-      await new Promise(r => setTimeout(r, 700 + Math.min(1200, (rp.text || '').length * 38)));
+      await new Promise(r => setTimeout(r, 650 + Math.min(1100, (rp.text || '').length * 36)));
       th.messages.push({ id: 'g_' + Date.now() + '_' + i, senderId: matched.id, senderName: matched.name, text: rp.text, time: nowTimeStr() });
       playChime('msg');
       saveState();
       if (currentThreadId === 'group') renderChatMessages();
     }
 
-    if (parsed?.dm?.text) {
+    if (parsed.dm?.text) {
       const dmRole = roles.find(r => r.name === parsed.dm.name) || chosen[0];
       const dmThread = state.threads[dmRole.id];
       if (dmThread) {
@@ -1995,10 +2048,20 @@ async function pushUserChatMessage(text, type = 'text') {
   busySending = true;
   setIsland(th.name + ' 正在输入...', 'busy', true);
   try {
-    const recent = th.messages.slice(-12).map(m => `${m.senderName}: ${m.text}`).join('\n');
+    const recentDM = th.messages.slice(-12).map(m => `${m.senderName}: ${m.text}`).join('\n');
+    const groupCtx = getRecentGroupContext(12);
     const role = getRole(th.roleId);
-    const sys = `你是${role.name}。人设：${role.desc}\n${getWorldContextPrompt()}\n你正在通过手机私聊回复用户。请用极自然、有真实情绪张力的微信口语回复（1~3句，可以开玩笑或调侃，不要写括号动作描写）。`;
-    const reply = await callLLM(sys, `最近私聊记录：\n${recent}`, 320) || '你先别转移话题，把刚才那件事说明白。';
+    const sys = `你是${role.name}。人设：${role.desc}
+${getWorldContextPrompt()}
+
+【你刚才在共同群聊里看到的一切（你完全知情，可以自然提起或吐槽群里刚发生的事）】：
+${groupCtx}
+
+你现在正在和用户(${state.userName}) 1对1 私聊。
+要求：
+1. 清楚记得刚才群里聊过什么，如果用户提到群里的事或别人说的话，直接自然接上；
+2. 像真人在微信私聊一样口语化、有情绪、会开玩笑或说真心话（1~3句），不要写括号动作描写，不要说空洞谜语。`;
+    const reply = await callLLM(sys, `你们的最近私聊记录：\n${recentDM}`, 350) || '刚看群里闹腾半天，你现在私聊找我是想说什么？';
     th.messages.push({ id: 'a_' + Date.now(), senderId: role.id, senderName: role.name, text: reply, time: nowTimeStr() });
     playChime('msg');
     saveState();
@@ -2198,9 +2261,9 @@ async function acceptCall() {
   document.getElementById('call-transcript').textContent = `${role.name} 已接通，正在开口...`;
   try {
     const opening = await callLLM(
-      `你是${role.name}。${role.desc}\n${getWorldContextPrompt()}\n你刚刚接通了和用户的深夜私人语音电话。直接说出一句极具代入感、带情绪张力的开场白（1~2句，纯口语，不要括号）。`,
+      `你是${role.name}。${role.desc}\n${getWorldContextPrompt()}\n你们刚才在群里聊过：\n${getRecentGroupContext(8)}\n你刚刚接通了和用户的私人语音电话。请自然结合刚才群里或私聊发生的事，说一句真实的电话开场白（1~2句，纯口语，不要括号）。`,
       '开始通话开场白。',
-      150
+      160
     ) || '喂？你终于接电话了，我现在有件很急的事想当面问你。';
     callState.history.push({ role: 'assistant', content: opening });
     document.getElementById('call-transcript').textContent = `${role.name}：“${opening}”`;
@@ -2254,9 +2317,9 @@ async function sendCallSpeech(spokenText) {
   try {
     const conv = callState.history.slice(-8).map(x => `${x.role === 'user' ? '用户' : role.name}: ${x.content}`).join('\n');
     const reply = await callLLM(
-      `你是${role.name}。${role.desc}\n${getWorldContextPrompt()}\n你们正在实时语音通话中，请用自然简短的电话口语回复（1~2句，不要括号）。`,
+      `你是${role.name}。${role.desc}\n${getWorldContextPrompt()}\n你们刚才在群里聊过：\n${getRecentGroupContext(8)}\n你们正在实时语音通话中，你清楚群里发生的一切，请用自然简短的电话口语回复（1~2句，不要括号）。`,
       conv,
-      180
+      200
     ) || '你别敷衍我，我听得出来你在犹豫。';
     callState.history.push({ role: 'assistant', content: reply });
     document.getElementById('call-transcript').textContent = `${role.name}：“${reply}”`;
