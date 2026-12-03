@@ -1195,29 +1195,33 @@ const WORLD_PRESETS = {
     id: 'urban',
     name: '都市日常群',
     subtitle: '真实都市 · 损友互怼 · 轻松日常',
-    prompt: '现代都市真实朋友圈微信群，大家彼此熟悉、关系很近，平时喜欢聊日常、约饭、互相开玩笑调侃、偶尔吃点小醋或起哄，氛围轻松自然有烟火气，绝对不要无缘无故全员阴阳怪气围攻用户。',
+    defaultIdentity: '和群里所有人关系都很熟的圈子中心人物',
+    defaultRules: '1. 现代都市真实微信群，大家住在同一座城市，彼此早就认识。\n2. 平时聊夜宵、八卦、日常吐槽、约出门玩，语气松弛自然会开玩笑。\n3. 有人偏心或发转账时会起哄吃小醋，但不无缘无故阴阳怪气围攻用户。',
     defaultHeadline: '群里正热闹着，大家刚聊到今晚去哪吃宵夜。'
   },
   cyber: {
     id: 'cyber',
     name: '赛博悬疑',
-    subtitle: '霓虹暗战 · 双重身份 · 泄密危机',
-    prompt: '近未来暗黑赛博都市背景，角色们各自掌握不同阵营的机密，彼此怀疑又不得不合作。消息简短克制、充满暗号、试探、突发危机与背叛悬念。',
-    defaultHeadline: '加密频道检测到异常信号，有人在试图抹掉你昨晚的行踪记录。'
+    subtitle: '全城宵禁 · 阵营暗战 · 寻找内鬼',
+    defaultIdentity: '掌握核心加密密钥、各方都在拉拢或试探的关键人物',
+    defaultRules: '1. 近未来雨夜都市正值全城宵禁，所有通信都可能被监控，说话克制带试探。\n2. 群里每个人都隶属不同暗线阵营，且至少有 1 人隐藏了真实目的。\n3. 涉及交易、情报、行踪时必须围绕具体线索展开，允许互相怀疑与私下结盟。',
+    defaultHeadline: '全城宵禁第 3 小时，加密频道检测到未知泄密信号。'
   },
   midnight: {
     id: 'midnight',
     name: '极夜秘密',
-    subtitle: '失眠雨夜 · 真实倾诉 · 深夜陪伴',
-    prompt: '凌晨三点睡不着的私密雨夜微信群氛围，大家都很松弛真实，会聊深夜日常、互怼开玩笑、偶尔流露一点隐秘情绪和占有欲，但绝不说空洞的谜语或反复逼问。',
+    subtitle: '凌晨失眠 · 真心话 · 隐秘暗涌',
+    defaultIdentity: '让群里每个人都放不下、深夜忍不住想联系的人',
+    defaultRules: '1. 凌晨两三点的失眠雨夜群，氛围安静私密，大家比白天更坦诚、更情绪化。\n2. 可以聊失眠心事、隐秘偏好、轻微占有欲和试探，但问到具体事情要正面说人话。\n3. 群里表面克制，私聊里会吐露不敢在群里当众说出口的真心话。',
     defaultHeadline: '窗外在下雨，凌晨的群里还有几个人没睡。'
   },
   custom: {
     id: 'custom',
     name: '自定义剧本',
-    subtitle: '自由设定平行世界规则',
-    prompt: '一个由用户自由定义的平行世界，所有角色围绕用户的秘密身份展开多线互动。',
-    defaultHeadline: '自定义平行世界已就绪，随时推进时间触发新事件。'
+    subtitle: '自由编写规则或 AI 一键生成',
+    defaultIdentity: '自定义平行世界的主角',
+    defaultRules: '在这里直接输入你的世界观规则（或只输入4个字如“末日避难所”“合租修罗场”“豪门争产”，再点下方「AI 生成规则并开局」）。',
+    defaultHeadline: '自定义平行剧本已就绪，点击设置完善规则即可开演。'
   }
 };
 
@@ -1772,14 +1776,10 @@ function applyWorldTheme() {
 }
 
 function switchWorld(worldId) {
-  if (worldId === 'custom') {
-    const custom = prompt('输入你想进入的平行世界剧本（例如：民国上海滩谍战 / 末日避难所 / 校园悬疑修罗场）：', state.customWorldPrompt || '');
-    if (custom === null) return;
-    state.customWorldPrompt = custom.trim() || '充满未知秘密的平行都市';
-  }
   state.world = worldId;
   const preset = WORLD_PRESETS[worldId] || WORLD_PRESETS.urban;
-  state.headline = worldId === 'custom' ? ('自定义剧本：' + state.customWorldPrompt) : preset.defaultHeadline;
+  const cfg = getActiveWorldConfig(worldId);
+  state.headline = worldId === 'custom' ? ('自定义剧本：' + (cfg.rules || '').slice(0, 28)) : preset.defaultHeadline;
   if (state.threads.group) {
     state.threads.group.name = worldId === 'cyber' ? '0号加密行动群' : (worldId === 'midnight' ? '凌晨三点不眠者' : (worldId === 'custom' ? '平行秘密小群' : '核心小群'));
     const hasUserSpoken = state.threads.group.messages.some(m => m.senderId === 'me');
@@ -1988,12 +1988,25 @@ function peekRecalled(msgId) {
   alert(`【撤回残影 · ${m.senderName}】\n\n“${m.hiddenText || '本来想说的话，又被咽回去了。'}”`);
 }
 
+function getActiveWorldConfig(worldId) {
+  const wid = worldId || state?.world || 'urban';
+  const preset = WORLD_PRESETS[wid] || WORLD_PRESETS.urban;
+  if (!state.worldConfigs) state.worldConfigs = {};
+  if (!state.worldConfigs[wid]) {
+    state.worldConfigs[wid] = {
+      identity: preset.defaultIdentity,
+      rules: (wid === 'custom' && state.customWorldPrompt) ? state.customWorldPrompt : preset.defaultRules
+    };
+  }
+  return state.worldConfigs[wid];
+}
+
 function getWorldContextPrompt() {
   const preset = WORLD_PRESETS[state.world] || WORLD_PRESETS.urban;
-  const worldDesc = state.world === 'custom' ? (state.customWorldPrompt || preset.prompt) : preset.prompt;
+  const cfg = getActiveWorldConfig(state.world);
   const recentMoments = state.moments.slice(0, 2).map(m => `${m.authorName}发动态:"${m.text}"`).join('；');
   const recentNotes = (state.notes || []).slice(0, 2).map(n => `${n.title}(${(n.body||'').slice(0,40)})`).join('；');
-  return `当前平行世界观：【${preset.name}】${worldDesc}\n最近动态：${recentMoments || '无'}\n用户备忘线索：${recentNotes || '无'}\n当前局势张力：${state.tension}%。`;
+  return `【当前平行世界观】：${preset.name}\n【用户(${state.userName})在本世界的身份】：${cfg.identity}\n【必须严格遵守的世界规则与剧情前提】：\n${cfg.rules}\n【最近动态背景】：${recentMoments || '无'}\n【用户备忘线索】：${recentNotes || '无'}\n【当前局势张力】：${state.tension}%。`;
 }
 
 async function sendChatInput() {
@@ -2708,9 +2721,10 @@ async function interceptBehindBack() {
 
 function renderSettingsApp() {
   const roles = loadRoster();
+  const cfg = getActiveWorldConfig(state.world);
   document.getElementById('settings-body').innerHTML = `
-    <div class="field-label" style="margin-top:0;">切换平行世界观</div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
+    <div class="field-label" style="margin-top:0;">1. 选择平行世界观</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
       ${Object.values(WORLD_PRESETS).map(w => `
         <button class="widget-btn ${state.world === w.id ? 'primary' : ''}" onclick="switchWorld('${w.id}');renderSettingsApp();">
           ${esc(w.name)}
@@ -2718,10 +2732,18 @@ function renderSettingsApp() {
       `).join('')}
     </div>
 
-    <div class="field-label">你在平行世界的称呼</div>
-    <div style="display:flex;gap:8px;">
-      <input id="set-username" class="ios-input" value="${esc(state.userName)}" />
-      <button class="ios-btn" style="width:90px;" onclick="state.userName=document.getElementById('set-username').value.trim()||'我';saveState();showToast('称呼已更新');">保存</button>
+    <div class="field-label">2. 当前世界规则与剧情前提（AI 严格执行）</div>
+    <textarea id="set-world-rules" class="ios-textarea" rows="5" style="line-height:1.5;resize:vertical;" placeholder="写下世界规则，或只输入关键词（如：末日避难所、合租修罗场、豪门争产），再点下方 AI 生成">${esc(cfg.rules)}</textarea>
+
+    <div class="field-label">3. 你在该世界的称呼 & 身份设定</div>
+    <div style="display:grid;grid-template-columns:96px 1fr;gap:8px;margin-bottom:12px;">
+      <input id="set-username" class="ios-input" value="${esc(state.userName)}" placeholder="称呼" />
+      <input id="set-user-identity" class="ios-input" value="${esc(cfg.identity)}" placeholder="你的身份（如：合租房东/卧底）" />
+    </div>
+
+    <div style="display:flex;gap:8px;margin-bottom:16px;">
+      <button class="ios-btn secondary" style="flex:1;" onclick="saveWorldRules()"><i class="fa-solid fa-floppy-disk"></i> 保存规则</button>
+      <button class="ios-btn" id="ai-world-gen-btn" style="flex:1.35;" onclick="aiGenerateWorldAndStart()"><i class="fa-solid fa-wand-magic-sparkles"></i> AI 生成规则并开局</button>
     </div>
 
     <div class="field-label">已接入的角色通讯录（自动同步主站）</div>
@@ -2729,14 +2751,99 @@ function renderSettingsApp() {
       ${roles.map(r => `<div>• <strong>${esc(r.name)}</strong> ${r.fromMain ? '<span class="tag-mini">主站角色</span>' : '<span class="tag-mini">平行原住民</span>'}</div>`).join('')}
     </div>
 
-    <div class="field-label">语音朗读</div>
-    <button class="ios-btn secondary" style="margin-bottom:12px;" onclick="state.autoTTS=!state.autoTTS;saveState();renderSettingsApp();">
+    <div class="field-label">系统操作</div>
+    <button class="ios-btn secondary" style="margin-bottom:10px;" onclick="state.autoTTS=!state.autoTTS;saveState();renderSettingsApp();">
       私聊自动语音朗读：${state.autoTTS ? '已开启' : '已关闭'}
     </button>
-
     <button class="ios-btn secondary" style="margin-bottom:10px;" onclick="clearGroupHistory()">清空群聊记录（保留其他数据）</button>
     <button class="ios-btn danger" onclick="resetParallelWorld()">重置当前平行世界时间线</button>
   `;
+}
+
+function saveWorldRules() {
+  const cfg = getActiveWorldConfig(state.world);
+  const rulesEl = document.getElementById('set-world-rules');
+  const idEl = document.getElementById('set-user-identity');
+  const nameEl = document.getElementById('set-username');
+  if (rulesEl) cfg.rules = rulesEl.value.trim() || WORLD_PRESETS[state.world].defaultRules;
+  if (idEl) cfg.identity = idEl.value.trim() || WORLD_PRESETS[state.world].defaultIdentity;
+  if (nameEl) state.userName = nameEl.value.trim() || '我';
+  state.headline = (cfg.rules.split('\n')[0] || WORLD_PRESETS[state.world].defaultHeadline).replace(/^\d+[.、\s]+/, '').slice(0, 42);
+  saveState();
+  applyWorldTheme();
+  showToast('世界规则与身份已保存，后续对话立刻生效');
+}
+
+async function aiGenerateWorldAndStart() {
+  const btn = document.getElementById('ai-world-gen-btn');
+  const rulesEl = document.getElementById('set-world-rules');
+  const idEl = document.getElementById('set-user-identity');
+  const nameEl = document.getElementById('set-username');
+  const seed = (rulesEl?.value || '').trim();
+  const preset = WORLD_PRESETS[state.world] || WORLD_PRESETS.urban;
+  const themeHint = (!seed || seed.startsWith('在这里直接输入')) ? preset.name : seed;
+
+  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 正在构建世界...'; }
+  setIsland('正在编写世界规则与第一幕...', 'busy', true);
+
+  try {
+    const roles = loadRoster();
+    const roleNames = roles.map(r => `${r.name}(${r.desc.slice(0, 40)})`).join('；');
+    const sys = `你是顶级互动剧本架构师。请根据用户给的主题，为一部“平行世界手机”设计一套**具体、好玩、有强代入感、立刻能开聊**的世界规则和群聊第一幕。
+参与角色：${roleNames}。
+严格返回纯 JSON（不要多余解释）：
+{
+  "groupName": "贴合该世界观的微信群名（不超过10字）",
+  "identity": "用户在这个世界里的具体身份（15字以内）",
+  "rules": "1. 背景设定...\n2. 核心规则或禁忌...\n3. 人物关系与当前突发状况...",
+  "headline": "一句话桌面局势头条",
+  "opening": [
+    {"name": "角色原名", "text": "第一幕开场群聊第1句（自然口语，抛具体事件）"},
+    {"name": "另一角色原名", "text": "顺着上一句接话或调侃"},
+    {"name": "第三角色原名", "text": "自然把话题引到用户身上"}
+  ]
+}`;
+    const raw = await callLLM(sys, `主题/灵感：${themeHint}`, 850);
+    const data = parseLooseJSON(raw);
+    if (!data || !data.rules) throw new Error('生成格式异常，请重试');
+
+    const cfg = getActiveWorldConfig(state.world);
+    cfg.rules = data.rules.trim();
+    cfg.identity = (data.identity || cfg.identity).trim();
+    if (nameEl) state.userName = nameEl.value.trim() || '我';
+    if (data.headline) state.headline = data.headline.trim();
+    if (data.groupName && state.threads.group) state.threads.group.name = data.groupName.trim();
+
+    if (Array.isArray(data.opening) && data.opening.length && state.threads.group) {
+      const t = nowTimeStr();
+      state.threads.group.messages = [
+        { id: 'sys_' + Date.now(), type: 'sys', senderId: 'sys', senderName: '系统', text: `已开启新剧本 · ${state.threads.group.name}`, time: t }
+      ];
+      data.opening.forEach((op, idx) => {
+        const matched = matchRoleByName(op.name, roles) || roles[idx % roles.length];
+        if (op.text) {
+          state.threads.group.messages.push({ id: 'op_' + Date.now() + '_' + idx, senderId: matched.id, senderName: matched.name, text: op.text.trim(), time: t });
+        }
+      });
+      state.threads.group.unread = data.opening.length;
+    }
+
+    if (data.headline) {
+      state.news.unshift({ id: 'n_' + Date.now(), tag: '新剧本开局', title: data.headline, desc: cfg.rules.replace(/\n/g, ' '), time: nowTimeStr() });
+    }
+
+    saveState();
+    renderAll();
+    renderSettingsApp();
+    playChime('msg');
+    showToast('新世界规则与开场已生成！正在进入群聊...');
+    setTimeout(() => openChat('group'), 700);
+  } catch (e) {
+    showToast('生成失败：' + (e.message || '请检查主站 LLM API Key'));
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> AI 生成规则并开局'; }
+    setIsland('平行信号已接入', 'ok', false);
+  }
 }
 
 function clearGroupHistory() {
