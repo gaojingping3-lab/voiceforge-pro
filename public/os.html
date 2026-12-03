@@ -286,7 +286,7 @@ html, body {
 }
 .notif-body { flex: 1; min-width: 0; }
 .notif-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 2px; }
-.notif-title { font-size: 13.5px; font-weight: 600; color: #fff; truncate: ellipsis; overflow: hidden; white-space: nowrap; }
+.notif-title { font-size: 13.5px; font-weight: 600; color: #fff; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
 .notif-time { font-size: 11px; color: var(--text-3); flex: none; }
 .notif-text { font-size: 13px; color: var(--text-2); line-height: 1.38; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
@@ -1231,11 +1231,30 @@ const AVATAR_COLORS = [
 
 let state = null;
 let currentThreadId = null;
-let activeAudio = null;
+const sharedAudio = new Audio();
+sharedAudio.playsInline = true;
 let activeAudioUrl = null;
+let audioPrimed = false;
 let ringInterval = null;
+let activeRec = null;
+let recSilenceTimer = null;
 let callState = { active: false, roleId: null, history: [], reason: '' };
 let busySending = false;
+let advancingTime = false;
+
+function primeAudioPlayer() {
+  ensureAudioCtx();
+  if (audioPrimed) return;
+  try {
+    sharedAudio.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+    const p = sharedAudio.play();
+    if (p && p.then) {
+      p.then(() => { sharedAudio.pause(); sharedAudio.currentTime = 0; audioPrimed = true; }).catch(() => {});
+    } else {
+      audioPrimed = true;
+    }
+  } catch (e) {}
+}
 
 // ==================== LOAD ROLES FROM MAIN SITE ====================
 function loadRoster() {
@@ -1368,13 +1387,21 @@ function loadState() {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
     if (saved && saved.threads) {
       state = saved;
-      // Sync any newly added roles from main site
       const roles = loadRoster();
+      const validIds = new Set(roles.map(r => r.id));
+      // Sync new roles and updated names from main site
       roles.forEach(r => {
         if (!state.threads[r.id]) {
           state.threads[r.id] = { id: r.id, isGroup: false, roleId: r.id, name: r.name, unread: 0, messages: [] };
+        } else {
+          state.threads[r.id].name = r.name;
         }
       });
+      // Remove orphaned DM threads deleted on main site
+      Object.keys(state.threads).forEach(tid => {
+        if (tid !== 'group' && !validIds.has(tid)) delete state.threads[tid];
+      });
+      saveState();
       return;
     }
   } catch (e) {}
@@ -1384,6 +1411,19 @@ function loadState() {
 
 function saveState() {
   state.lastActiveAt = Date.now();
+  // Cap history arrays to prevent localStorage bloat on iPhone Safari
+  if (state.threads) {
+    Object.values(state.threads).forEach(th => {
+      if (Array.isArray(th.messages) && th.messages.length > 100) {
+        th.messages = th.messages.slice(-100);
+      }
+    });
+  }
+  if (Array.isArray(state.moments) && state.moments.length > 30) state.moments = state.moments.slice(0, 30);
+  if (Array.isArray(state.news) && state.news.length > 30) state.news = state.news.slice(0, 30);
+  if (Array.isArray(state.darknet) && state.darknet.length > 30) state.darknet = state.darknet.slice(0, 30);
+  if (Array.isArray(state.voicemails) && state.voicemails.length > 20) state.voicemails = state.voicemails.slice(0, 20);
+  if (Array.isArray(state.ledger) && state.ledger.length > 50) state.ledger = state.ledger.slice(0, 50);
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
 }
 
@@ -1477,6 +1517,7 @@ async function callLLM(systemPrompt, userPrompt, maxTokens = 450) {
 }
 
 function playMsgAudio(msgId, btnEl) {
+  primeAudioPlayer();
   const th = state.threads[currentThreadId];
   if (!th) return;
   const m = th.messages.find(x => x.id === msgId);
@@ -1486,7 +1527,7 @@ function playMsgAudio(msgId, btnEl) {
 async function synthesizeAndPlay(text, btnEl) {
   const clean = (text || '').replace(/\[.*?\]|\(.*?\)|（.*?）/g, '').trim();
   if (!clean) return;
-  if (activeAudio) { activeAudio.pause(); activeAudio = null; }
+  try { sharedAudio.pause(); } catch (e) {}
   if (activeAudioUrl) { URL.revokeObjectURL(activeAudioUrl); activeAudioUrl = null; }
 
   setIsland('正在合成语音...', 'busy', true);
@@ -1527,18 +1568,18 @@ async function synthesizeAndPlay(text, btnEl) {
     }
 
     activeAudioUrl = URL.createObjectURL(blob);
-    activeAudio = new Audio(activeAudioUrl);
-    activeAudio.onended = () => {
+    sharedAudio.src = activeAudioUrl;
+    sharedAudio.onended = () => {
       if (btnEl) btnEl.classList.remove('playing');
       setIsland('平行信号已接入', 'ok', false);
       if (activeAudioUrl) { URL.revokeObjectURL(activeAudioUrl); activeAudioUrl = null; }
     };
-    activeAudio.onerror = () => {
+    sharedAudio.onerror = () => {
       if (btnEl) btnEl.classList.remove('playing');
       setIsland('平行信号已接入', 'ok', false);
     };
     setIsland('正在播放语音', 'ok', true);
-    await activeAudio.play();
+    await sharedAudio.play();
   } catch (e) {
     if (btnEl) btnEl.classList.remove('playing');
     setIsland('平行信号已接入', 'ok', false);
@@ -1742,7 +1783,7 @@ function switchWorld(worldId) {
 }
 
 function unlockPhone() {
-  ensureAudioCtx();
+  primeAudioPlayer();
   document.getElementById('lock-screen').classList.add('unlocked');
 }
 function lockPhone() {
@@ -1940,6 +1981,7 @@ function getWorldContextPrompt() {
 }
 
 async function sendChatInput() {
+  primeAudioPlayer();
   const input = document.getElementById('chat-input');
   const text = (input.value || '').trim();
   if (!text || !currentThreadId || busySending) return;
@@ -2366,6 +2408,7 @@ function renderPhoneApp() {
 }
 
 function playVoicemail(id, btn) {
+  primeAudioPlayer();
   const v = state.voicemails.find(x => x.id === id);
   if (!v) return;
   v.missed = false;
@@ -2397,6 +2440,7 @@ function triggerIncomingCall(roleId, isOutgoing = false) {
 }
 
 async function acceptCall() {
+  primeAudioPlayer();
   stopRingtone();
   callState.active = true;
   document.getElementById('call-ring-controls').style.display = 'none';
@@ -2441,7 +2485,9 @@ function declineCall() {
 
 function endActiveCall() {
   stopRingtone();
-  if (activeAudio) { activeAudio.pause(); activeAudio = null; }
+  clearTimeout(recSilenceTimer);
+  if (activeRec) { try { activeRec.abort(); } catch (e) {} activeRec = null; }
+  try { sharedAudio.pause(); } catch (e) {}
   document.getElementById('call-overlay').classList.remove('show');
   callState.active = false;
   showToast('通话已结束');
@@ -2477,19 +2523,69 @@ async function sendCallSpeech(spokenText) {
 }
 
 function startCallMic() {
+  primeAudioPlayer();
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { showToast('当前浏览器不支持语音识别，请直接打字'); return; }
+
+  // Tap again while listening -> stop & commit immediately
+  if (activeRec) {
+    try { activeRec.stop(); } catch (e) {}
+    return;
+  }
+
+  try { sharedAudio.pause(); } catch (e) {}
   const rec = new SR();
   rec.lang = 'zh-CN';
-  rec.interimResults = false;
-  document.getElementById('call-status').textContent = '正在聆听你的声音...';
-  rec.onresult = e => {
-    const t = e.results?.[0]?.[0]?.transcript;
+  rec.interimResults = true;
+  rec.continuous = false;
+  activeRec = rec;
+
+  let latestText = '';
+  let committed = false;
+  const commit = () => {
+    if (committed) return;
+    committed = true;
+    clearTimeout(recSilenceTimer);
+    activeRec = null;
     document.getElementById('call-status').textContent = '通话中 · 实时加密音频';
-    if (t) sendCallSpeech(t);
+    const clean = latestText.trim();
+    if (clean) sendCallSpeech(clean);
   };
-  rec.onerror = () => { document.getElementById('call-status').textContent = '通话中 · 实时加密音频'; };
-  rec.start();
+
+  document.getElementById('call-status').textContent = '正在聆听（说完停顿 1.5 秒自动发送）...';
+  rec.onresult = e => {
+    let txt = '';
+    for (let i = 0; i < e.results.length; i++) {
+      txt += e.results[i][0].transcript;
+    }
+    latestText = txt;
+    if (txt.trim()) {
+      document.getElementById('call-transcript').textContent = `我（识别中）：“${txt.trim()}”`;
+    }
+    clearTimeout(recSilenceTimer);
+    const isFinal = e.results[e.results.length - 1]?.isFinal;
+    if (isFinal) {
+      try { rec.stop(); } catch (err) {}
+      commit();
+    } else {
+      recSilenceTimer = setTimeout(() => {
+        try { rec.stop(); } catch (err) {}
+        commit();
+      }, 1500);
+    }
+  };
+  rec.onerror = () => {
+    clearTimeout(recSilenceTimer);
+    activeRec = null;
+    document.getElementById('call-status').textContent = '通话中 · 实时加密音频';
+  };
+  rec.onend = () => { commit(); };
+  try {
+    rec.start();
+  } catch (e) {
+    activeRec = null;
+    showToast('麦克风启动失败，请重试或直接打字');
+  }
 }
 
 // ==================== 4-8. NEWS / WALLET / NOTES / DARKNET / SETTINGS ====================
@@ -2648,6 +2744,8 @@ function resetParallelWorld() {
 
 // ==================== AUTONOMOUS WORLD PULSE (+2h) ====================
 async function advanceParallelTime() {
+  if (advancingTime) { showToast('平行时间正在推演中...'); return; }
+  advancingTime = true;
   const btn = document.getElementById('pulse-btn');
   if (btn) btn.disabled = true;
   setIsland('平行世界时间正在快进 (+2h)...', 'busy', true);
@@ -2707,6 +2805,7 @@ async function advanceParallelTime() {
   } catch (e) {
     showToast('时间推演失败，请检查网络或 API Key');
   } finally {
+    advancingTime = false;
     if (btn) btn.disabled = false;
     setIsland('平行信号已接入', 'ok', false);
   }
