@@ -664,21 +664,28 @@ html, body {
   color: #fff !important;
   min-width: 190px;
 }
+.msg-bubble-line {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+.msg-row.me .msg-bubble-line { flex-direction: row-reverse; }
 .msg-audio-btn {
-  margin-top: 4px;
-  align-self: flex-start;
+  width: 26px; height: 26px;
   border: none;
-  background: rgba(255,255,255,0.08);
-  color: var(--text-2);
+  background: rgba(255,255,255,0.07);
+  color: var(--text-3);
   font-size: 11px;
-  padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: 50%;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  flex: none;
+  transition: all 0.2s;
 }
-.msg-audio-btn.playing { background: rgba(10,132,255,0.25); color: var(--accent); }
+.msg-audio-btn:active { transform: scale(0.9); }
+.msg-audio-btn.playing { background: rgba(10,132,255,0.28); color: var(--accent); }
 
 .chat-composer {
   flex: none;
@@ -1065,6 +1072,7 @@ html, body {
       <button class="win-back" onclick="openApp('messages')"><i class="fa-solid fa-chevron-left"></i> 信息</button>
       <div class="win-title" id="chat-room-title">群聊</div>
       <div style="display:flex;align-items:center;gap:6px;">
+        <button class="win-action" id="chat-topic-btn" onclick="sparkFreshTopic()" title="抛个新话题" style="display:none;"><i class="fa-solid fa-wand-magic-sparkles"></i></button>
         <button class="win-action" id="chat-banter-btn" onclick="triggerGroupBanter()" title="潜水看他们自己聊" style="display:none;"><i class="fa-solid fa-comments"></i></button>
         <button class="win-action" id="chat-call-btn" onclick="callCurrentThread()" title="语音通话"><i class="fa-solid fa-phone"></i></button>
       </div>
@@ -1698,6 +1706,7 @@ function openFromNotif(target) {
 
 function updateBadges() {
   const msgUnread = Object.values(state.threads).reduce((s, t) => s + (t.unread || 0), 0);
+  const moUnread = state.moments.filter(m => m.unread).length;
   const vmUnread = state.voicemails.filter(v => v.missed).length;
   const dnUnread = state.darknet.filter(d => d.unread).length;
 
@@ -1708,6 +1717,7 @@ function updateBadges() {
     el.classList.toggle('hidden', !n);
   };
   setB('badge-messages', msgUnread);
+  setB('badge-moments', moUnread);
   setB('badge-phone', vmUnread);
   setB('badge-darknet', dnUnread);
 }
@@ -1725,7 +1735,7 @@ function openApp(name) {
   if (!win) return;
   win.classList.add('open');
   if (name === 'messages') renderMessagesList();
-  else if (name === 'moments') renderMoments();
+  else if (name === 'moments') { state.moments.forEach(m => m.unread = false); saveState(); updateBadges(); renderMoments(); }
   else if (name === 'phone') renderPhoneApp();
   else if (name === 'news') renderNewsApp();
   else if (name === 'wallet') renderWalletApp();
@@ -1774,6 +1784,8 @@ function openChat(threadId) {
   updateBadges();
   const banterBtn = document.getElementById('chat-banter-btn');
   if (banterBtn) banterBtn.style.display = th.isGroup ? 'flex' : 'none';
+  const topicBtn = document.getElementById('chat-topic-btn');
+  if (topicBtn) topicBtn.style.display = th.isGroup ? 'flex' : 'none';
   if (th.isGroup) {
     ensurePresence();
     const onlineCnt = Object.values(state.presence || {}).filter(s => s === 'online').length;
@@ -1804,13 +1816,16 @@ function renderChatMessages() {
     const isMe = m.senderId === 'me';
     const role = isMe ? null : getRole(m.senderId);
     const bubbleCls = m.type === 'transfer' ? 'msg-bubble msg-transfer' : 'msg-bubble';
+    const avClick = (!isMe && th.isGroup) ? `onclick="mentionRole('${esc(m.senderName)}')" title="点击 @${esc(m.senderName)}" style="cursor:pointer;"` : '';
     return `
       <div class="msg-row ${isMe ? 'me' : ''}">
-        ${isMe ? '' : avatarHTML(role, 'msg-avatar')}
+        ${isMe ? '' : `<div ${avClick}>${avatarHTML(role, 'msg-avatar')}</div>`}
         <div class="msg-col">
           ${(!isMe && th.isGroup) ? `<div class="msg-sender">${esc(m.senderName)}</div>` : ''}
-          <div class="${bubbleCls}">${esc(m.text)}</div>
-          ${(!isMe && m.type !== 'transfer') ? `<button class="msg-audio-btn" onclick="synthesizeAndPlay(${JSON.stringify(m.text)}, this)"><i class="fa-solid fa-volume-high"></i> 听语音</button>` : ''}
+          <div class="msg-bubble-line">
+            <div class="${bubbleCls}">${esc(m.text)}</div>
+            ${(!isMe && m.type !== 'transfer') ? `<button class="msg-audio-btn" onclick="synthesizeAndPlay(${JSON.stringify(m.text)}, this)" title="播放语音"><i class="fa-solid fa-volume-high"></i></button>` : ''}
+          </div>
         </div>
       </div>`;
   }).join('');
@@ -1829,7 +1844,8 @@ function getWorldContextPrompt() {
   const preset = WORLD_PRESETS[state.world] || WORLD_PRESETS.urban;
   const worldDesc = state.world === 'custom' ? (state.customWorldPrompt || preset.prompt) : preset.prompt;
   const recentMoments = state.moments.slice(0, 2).map(m => `${m.authorName}发动态:"${m.text}"`).join('；');
-  return `当前平行世界观：【${preset.name}】${worldDesc}\n最近动态背景：${recentMoments || '无'}\n当前局势张力：${state.tension}%。`;
+  const recentNotes = (state.notes || []).slice(0, 2).map(n => `${n.title}(${(n.body||'').slice(0,40)})`).join('；');
+  return `当前平行世界观：【${preset.name}】${worldDesc}\n最近动态：${recentMoments || '无'}\n用户备忘线索：${recentNotes || '无'}\n当前局势张力：${state.tension}%。`;
 }
 
 async function sendChatInput() {
@@ -1882,24 +1898,59 @@ function ensurePresence(forceRefresh = false) {
   state.presenceUpdatedAt = now;
 }
 
+function mentionRole(name) {
+  const inp = document.getElementById('chat-input');
+  if (!inp) return;
+  const tag = '@' + name + ' ';
+  if (!inp.value.includes(tag)) inp.value = tag + inp.value;
+  inp.focus();
+}
+
+function matchRoleByName(rawName, roles) {
+  const n = (rawName || '').trim().replace(/^[@#\-\*•\d.、\s]+/, '').replace(/[：:]+$/, '').trim();
+  if (!n) return null;
+  // 1. Exact match first (protects single-char names like 'm')
+  let found = roles.find(r => r.name.toLowerCase() === n.toLowerCase());
+  if (found) return found;
+  // 2. Fuzzy match only for names >= 2 chars (e.g. '奈奈子' <-> '佐伯奈奈子')
+  if (n.length >= 2) {
+    found = roles.find(r => r.name.length >= 2 && (r.name.includes(n) || n.includes(r.name)));
+    if (found) return found;
+  }
+  return null;
+}
+
 function pickGroupSpeakers(roles, userText) {
   ensurePresence();
-  const mentioned = roles.filter(r => userText && userText.includes(r.name));
+  const mentioned = roles.filter(r => userText && (userText.includes('@' + r.name) || (r.name.length >= 2 && userText.includes(r.name))));
   const online = roles.filter(r => state.presence[r.id] === 'online');
   const lurking = roles.filter(r => state.presence[r.id] === 'lurking');
   const pool = [...new Set([...mentioned, ...online, ...lurking])];
-  const activePool = pool.length ? pool : [roles[0]];
+  const activePool = pool.length ? pool : roles.slice(0, 2);
 
-  // Natural distribution: ~35% only 1 person replies, ~45% 2 people banter, ~20% 3 people join
+  // Prevent the exact same single character from hogging the group 2 turns in a row
+  const lastMsgs = (state.threads.group?.messages || []).slice(-3).filter(m => m.senderId !== 'me');
+  const lastSoloId = (lastMsgs.length >= 2 && lastMsgs.every(m => m.senderId === lastMsgs[0].senderId)) ? lastMsgs[0].senderId : null;
+
+  // Natural distribution: ~25% 1 speaker, ~50% 2 speakers bantering, ~25% 3 speakers
   const roll = Math.random();
-  let count = roll < 0.35 ? 1 : (roll < 0.80 ? 2 : 3);
-  count = Math.min(count, activePool.length);
+  let count = roll < 0.25 ? 1 : (roll < 0.75 ? 2 : 3);
+  count = Math.min(count, Math.max(1, activePool.length));
 
-  // Shuffle non-mentioned candidates for variety
-  const rest = activePool.filter(r => !mentioned.includes(r)).sort(() => Math.random() - 0.5);
+  const rest = activePool
+    .filter(r => !mentioned.includes(r))
+    .sort((a, b) => {
+      if (a.id === lastSoloId) return 1;
+      if (b.id === lastSoloId) return -1;
+      return Math.random() - 0.5;
+    });
   const chosen = [...mentioned, ...rest].slice(0, count);
-  const absent = roles.filter(r => !chosen.includes(r));
-  return { chosen, absent };
+  // If count===1 and that person just hogged the last turn, bring in a 2nd person to react!
+  if (chosen.length === 1 && chosen[0].id === lastSoloId && roles.length > 1) {
+    const other = roles.find(r => r.id !== lastSoloId);
+    if (other) chosen.push(other);
+  }
+  return { chosen };
 }
 
 function getRecentGroupContext(limit = 12) {
@@ -1915,7 +1966,6 @@ function parseGroupLines(raw, roles, chosen) {
 
   const lines = raw.replace(/```[a-z]*\n?/gi, '').replace(/```/g, '').split('\n').map(l => l.trim()).filter(Boolean);
   for (const line of lines) {
-    // Optional DM line: DM|角色名|内容
     if (/^DM[|｜:：]/i.test(line)) {
       const parts = line.split(/[|｜]/);
       if (parts.length >= 3) {
@@ -1925,34 +1975,29 @@ function parseGroupLines(raw, roles, chosen) {
       }
       continue;
     }
-    // Standard line: 角色名|内容 or 角色名：内容
     let sepIdx = line.indexOf('|');
     if (sepIdx === -1) sepIdx = line.indexOf('｜');
-    if (sepIdx === -1) {
+    let rawName = '', text = '';
+    if (sepIdx !== -1) {
+      rawName = line.slice(0, sepIdx).trim();
+      text = line.slice(sepIdx + 1).trim();
+    } else {
       const m = line.match(/^([^:：]{1,12})[:：](.+)$/);
-      if (m) {
-        const name = m[1].trim().replace(/^[-*•\d.、\s]+/, '');
-        const text = m[2].trim();
-        if (roles.some(r => r.name === name) && text) {
-          replies.push({ name, text });
-        }
-      }
-      continue;
+      if (m) { rawName = m[1].trim(); text = m[2].trim(); }
     }
-    const name = line.slice(0, sepIdx).trim().replace(/^[-*•\d.、\s]+/, '');
-    const text = line.slice(sepIdx + 1).trim();
     if (!text) continue;
-    const matched = roles.find(r => r.name === name || name.includes(r.name));
+    const matched = matchRoleByName(rawName, roles);
     if (matched) {
       replies.push({ name: matched.name, text });
     } else if (chosen.length) {
+      // Distribute unmatched lines across chosen speakers instead of piling all onto chosen[0]
       replies.push({ name: chosen[replies.length % chosen.length].name, text });
     }
   }
   return { replies: replies.slice(0, 4), dm };
 }
 
-async function runGroupConversation(userText, isUserSilent = false) {
+async function runGroupConversation(userText, mode = 'normal') {
   const th = state.threads.group;
   if (!th || busySending) return;
   busySending = true;
@@ -1966,40 +2011,45 @@ async function runGroupConversation(userText, isUserSilent = false) {
   setIsland(chosen[0].name + ' 正在输入...', 'busy', true);
 
   try {
-    const recent = getRecentGroupContext(14);
+    const recent = getRecentGroupContext(12);
     const allNames = roles.map(r => r.name).join('、');
     const chosenDesc = chosen.map(r => `- ${r.name}：${r.desc}`).join('\n');
 
+    let modeInstruction = '自然推进对话：如果用户问“什么意思/怎么了/讨论什么”，立刻给出具体有趣的真实事由或顺势开玩笑换话题，绝对不要原地打转。';
+    if (mode === 'silent') {
+      modeInstruction = '用户正在潜水没说话，请让发言人顺着群里最后的话互相开玩笑、吐槽或自然开启一个小日常话题（2~3条）。';
+    } else if (mode === 'fresh') {
+      modeInstruction = '请彻底翻篇旧话题！让发言人突然在群里抛出一个全新、具体、有意思的突发日常/八卦/邀约（比如刚遇到的离谱事、约宵夜、吐槽某人朋友圈等），然后另一人顺着接梗调侃（2~3条）。';
+    }
+
     const sys = `你是高度拟真的真人微信群聊模拟器。${getWorldContextPrompt()}
 本群全部成员只有：${allNames} 和 用户(${state.userName})。
-本轮在看手机并准备发言的人：
+本轮发言人（请严格使用他们的完整原名）：
 ${chosenDesc}
 
-【必须严格遵守的真人群聊铁律】：
-1. **禁止说谜语和复读逼问**：绝对不要反复说“把话说清楚”“别装傻”“别糊弄过去”“你心里清楚”这种空洞逼问！如果用户问“什么意思/干嘛”，必须直接给具体、有趣、落地的人话回应或开玩笑圆过去。
-2. **必须看群里上一条别人说了什么**：
-   - 本轮如果有多人发言，后面的人要顺着前面群友刚发的话去接梗、吐槽、调侃、帮腔或扯闲篇，不要每个人都机械地单独回复用户；
-   - 如果本轮只有 1 人发言，就只输出这 1 个人的 1~2 条简短自然微信消息。
-3. **严禁乱编名字与出戏**：只能使用本群真实成员名（${allNames}），严禁编造任何名单之外的人名！严禁说出“谁不在线”这种破坏代入感的系统话。
-4. **短句口语化**：像真人在微信上打字一样随性（每条 5~28 字，不要括号动作描写，不要书面语）。
-5. ${isUserSilent ? '用户现在没说话在潜水，请让发言人顺着群里最后的话自己继续聊天、开玩笑或聊点别的话题（2~3条）。' : '自然回应当前话题，推动对话往前走，不要原地打转。'}
+【真人群聊铁律】：
+1. **严禁原地复读纠缠**：绝对禁止揪着用户之前发的一个语气词（如“唉”“啊”“哈哈”“嗯”）反复质问超过 1 轮！绝对禁止说“把话说清楚”“别装傻”“你心虚了”这种无意义复读。
+2. **必须看懂上一条群友的话再接茬**：如果本轮有 2~3 位发言人，后面的人必须直接回应/调侃/起哄/反驳前面刚说话的那位群友，绝对不要自己跟自己说话，也不要无视群友全都机械回复用户！
+3. **名字严格一致**：每行开头的角色名必须一字不差使用名单里的原名（${allNames}），不要简称、不要编造名单外的人名、不要说“某某不在线”。
+4. **真人微信节奏**：口语化、有生活感、会开玩笑调侃（每条 5~28 字，不要括号动作描写，每人每轮最多连发 2 条）。
+5. ${modeInstruction}
 
-【输出格式（极其重要，每行一条，用竖线 | 分隔，不要输出 JSON 或多余说明）】：
-角色名|微信消息内容
-角色名|微信消息内容
-（如果某角色事后想偷偷私聊用户，可在最后多加一行：DM|角色名|私聊内容）`;
+【输出格式（每行一条，严格用竖线 | 分隔，不要 JSON）】：
+角色原名|消息内容
+角色原名|消息内容
+（偶尔可加一行私聊：DM|角色原名|私聊内容）`;
 
     const raw = await callLLM(sys, `最近群聊记录：\n${recent}`, 650);
     const parsed = parseGroupLines(raw, roles, chosen);
     const replies = parsed.replies.length ? parsed.replies : [
-      { name: chosen[0].name, text: isUserSilent ? '怎么突然安静了，都睡了？' : '行吧，这事翻篇了，聊点别的。' }
+      { name: chosen[0].name, text: '算了不扯这个了，你们今晚谁还没睡？' }
     ];
 
     for (let i = 0; i < replies.length; i++) {
       const rp = replies[i];
-      const matched = roles.find(r => r.name === rp.name) || chosen[i % chosen.length] || roles[0];
+      const matched = matchRoleByName(rp.name, roles) || chosen[i % chosen.length] || roles[0];
       setIsland(matched.name + ' 正在输入...', 'busy', true);
-      await new Promise(r => setTimeout(r, 650 + Math.min(1100, (rp.text || '').length * 36)));
+      await new Promise(r => setTimeout(r, 600 + Math.min(1000, (rp.text || '').length * 34)));
       th.messages.push({ id: 'g_' + Date.now() + '_' + i, senderId: matched.id, senderName: matched.name, text: rp.text, time: nowTimeStr() });
       playChime('msg');
       saveState();
@@ -2007,7 +2057,7 @@ ${chosenDesc}
     }
 
     if (parsed.dm?.text) {
-      const dmRole = roles.find(r => r.name === parsed.dm.name) || chosen[0];
+      const dmRole = matchRoleByName(parsed.dm.name, roles) || chosen[0];
       const dmThread = state.threads[dmRole.id];
       if (dmThread) {
         dmThread.messages.push({ id: 'dm_' + Date.now(), senderId: dmRole.id, senderName: dmRole.name, text: parsed.dm.text, time: nowTimeStr() });
@@ -2029,7 +2079,13 @@ ${chosenDesc}
 async function triggerGroupBanter() {
   if (currentThreadId !== 'group' || busySending) return;
   ensurePresence(true);
-  await runGroupConversation('', true);
+  await runGroupConversation('', 'silent');
+}
+
+async function sparkFreshTopic() {
+  if (currentThreadId !== 'group' || busySending) return;
+  ensurePresence(true);
+  await runGroupConversation('', 'fresh');
 }
 
 async function pushUserChatMessage(text, type = 'text') {
@@ -2041,7 +2097,7 @@ async function pushUserChatMessage(text, type = 'text') {
   renderChatMessages();
 
   if (th.isGroup) {
-    await runGroupConversation(text, false);
+    await runGroupConversation(text, 'normal');
     return;
   }
 
@@ -2518,7 +2574,7 @@ async function advanceParallelTime() {
       }
       if (data.moment?.text) {
         const mr = roles.find(r => r.name === data.moment.name) || roles[1] || roles[0];
-        state.moments.unshift({ id: 'mo_' + Date.now(), authorId: mr.id, authorName: mr.name, time: '刚刚', text: data.moment.text, imgPrompt: data.moment.imgPrompt || '', imgUrl: '', liked: false, likes: [], comments: [] });
+        state.moments.unshift({ id: 'mo_' + Date.now(), authorId: mr.id, authorName: mr.name, time: '刚刚', text: data.moment.text, imgPrompt: data.moment.imgPrompt || '', imgUrl: '', liked: false, likes: [], comments: [], unread: true });
       }
       if (data.darknet?.text) {
         state.darknet.unshift({ id: 'dn_' + Date.now(), time: t, from: data.darknet.from || (roles[0].name + ' → ' + roles[1].name), text: data.darknet.text, unread: true });
