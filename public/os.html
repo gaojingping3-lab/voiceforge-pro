@@ -1314,13 +1314,12 @@ function createInitialState(worldId = 'urban') {
   roles.forEach((r, idx) => {
     const msgs = [];
     if (idx === 0) {
-      msgs.push({ id: 'dm_' + r.id + '_1', senderId: r.id, senderName: r.name, type: 'recalled', hiddenText: '其实我刚才本来想问你，你是不是打算一个人去见他们……算了，当我没问。', time: t });
-      msgs.push({ id: 'dm_' + r.id + '_2', senderId: r.id, senderName: r.name, text: worldId === 'cyber' ? '如果等下有人联系你，先别急着答应。' : '没事，手滑发错了。你今晚到底几点回来？', time: t });
+      msgs.push({ id: 'dm_' + r.id + '_1', senderId: r.id, senderName: r.name, type: 'recalled', hiddenText: worldId === 'cyber' ? '别用公频回我，刚才那条信号被人盯上了。' : '其实刚想问你今晚要不要单独出来走走……算了，当我没说。', time: t });
+      msgs.push({ id: 'dm_' + r.id + '_2', senderId: r.id, senderName: r.name, text: worldId === 'cyber' ? '如果等下有人联系你，先别急着答应。' : '没事，手滑发错了。你今晚忙完早点说一声。', time: t });
     } else if (idx === 1) {
-      msgs.push({ id: 'dm_' + r.id + '_1', senderId: r.id, senderName: r.name, text: worldId === 'cyber' ? '别全信' + r0.name + '，她手里藏了一半情报。' : '群里那句你别当真，不过你今天确实有点偏心了。', time: t });
-    } else {
-      msgs.push({ id: 'dm_' + r.id + '_1', senderId: r.id, senderName: r.name, text: '有空来找我坐坐，刚打听到一点关于' + r0.name + '的八卦。', time: t });
+      msgs.push({ id: 'dm_' + r.id + '_1', senderId: r.id, senderName: r.name, text: worldId === 'cyber' ? '别全信' + r0.name + '，她手里藏了一半情报。' : '哈哈刚群里太闹腾了，你有空私聊我。', time: t });
     }
+    // idx >= 2 stay cleanly empty (like real WeChat, not everyone texts at the exact same minute!)
     threads[r.id] = { id: r.id, isGroup: false, roleId: r.id, name: r.name, unread: idx === 0 ? 1 : 0, messages: msgs };
   });
 
@@ -1397,9 +1396,17 @@ function loadState() {
           state.threads[r.id].name = r.name;
         }
       });
-      // Remove orphaned DM threads deleted on main site
+      // Remove orphaned DM threads deleted on main site & clean legacy duplicated starter lines
       Object.keys(state.threads).forEach(tid => {
-        if (tid !== 'group' && !validIds.has(tid)) delete state.threads[tid];
+        if (tid !== 'group' && !validIds.has(tid)) {
+          delete state.threads[tid];
+          return;
+        }
+        const th = state.threads[tid];
+        if (th && !th.isGroup && th.messages && th.messages.length === 1 && /^有空来找我坐坐，刚打听到一点关于/.test(th.messages[0].text || '')) {
+          th.messages = [];
+          th.unread = 0;
+        }
       });
       saveState();
       return;
@@ -1775,6 +1782,15 @@ function switchWorld(worldId) {
   state.headline = worldId === 'custom' ? ('自定义剧本：' + state.customWorldPrompt) : preset.defaultHeadline;
   if (state.threads.group) {
     state.threads.group.name = worldId === 'cyber' ? '0号加密行动群' : (worldId === 'midnight' ? '凌晨三点不眠者' : (worldId === 'custom' ? '平行秘密小群' : '核心小群'));
+    const hasUserSpoken = state.threads.group.messages.some(m => m.senderId === 'me');
+    if (!hasUserSpoken) {
+      const fresh = createInitialState(worldId);
+      state.threads.group.messages = fresh.threads.group.messages;
+      state.moments = fresh.moments;
+      state.news = fresh.news;
+    } else {
+      state.threads.group.messages.push({ id: 'sys_' + Date.now(), type: 'sys', senderId: 'sys', senderName: '系统', text: '已切换平行剧本：' + preset.name, time: nowTimeStr() });
+    }
   }
   saveState();
   applyWorldTheme();
