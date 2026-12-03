@@ -2774,10 +2774,69 @@ function saveWorldRules() {
   showToast('世界规则与身份已保存，后续对话立刻生效');
 }
 
+function parseWorldBlock(raw, roles, fallbackTheme) {
+  if (!raw || !raw.trim()) return null;
+  const cleaned = raw.replace(/```[a-z]*\n?/gi, '').replace(/```/g, '').trim();
+
+  // First try JSON in case model output valid JSON
+  const j = parseLooseJSON(cleaned);
+  if (j && j.rules) return j;
+
+  // Bulletproof labeled-section parser (immune to quotes & newlines!)
+  let groupName = '', identity = '', headline = '';
+  const ruleLines = [];
+  const opening = [];
+  let section = '';
+
+  const lines = cleaned.split('\n').map(l => l.trim()).filter(Boolean);
+  for (const line of lines) {
+    if (/^群名[:：]/.test(line)) { groupName = line.replace(/^群名[:：]/, '').trim(); section = ''; continue; }
+    if (/^身份[:：]/.test(line)) { identity = line.replace(/^身份[:：]/, '').trim(); section = ''; continue; }
+    if (/^头条[:：]/.test(line)) { headline = line.replace(/^头条[:：]/, '').trim(); section = ''; continue; }
+    if (/^规则[:：]?/.test(line)) {
+      const rest = line.replace(/^规则[:：]?/, '').trim();
+      if (rest) ruleLines.push(rest);
+      section = 'rules';
+      continue;
+    }
+    if (/^开场[:：]?/.test(line)) { section = 'opening'; continue; }
+
+    if (section === 'opening' || line.includes('|') || line.includes('｜')) {
+      const sep = line.includes('|') ? '|' : (line.includes('｜') ? '｜' : '');
+      if (sep) {
+        const idx = line.indexOf(sep);
+        const nm = line.slice(0, idx).trim();
+        const tx = line.slice(idx + 1).trim();
+        if (tx) opening.push({ name: nm, text: tx });
+        continue;
+      }
+      const m = line.match(/^([^:：]{1,12})[:：](.+)$/);
+      if (m && m[2].trim()) {
+        opening.push({ name: m[1].trim(), text: m[2].trim() });
+        continue;
+      }
+    }
+    if (section === 'rules' || /^[1-9][.、)]/.test(line)) {
+      ruleLines.push(line);
+    }
+  }
+
+  const rulesText = ruleLines.length ? ruleLines.join('\n') : cleaned.slice(0, 320);
+  return {
+    groupName: groupName || (fallbackTheme.slice(0, 8) + '群'),
+    identity: identity || '卷入这场事件的亲历者',
+    headline: headline || (fallbackTheme.slice(0, 18) + '：异象刚刚开始'),
+    rules: rulesText,
+    opening: opening.length ? opening : [
+      { name: roles[0].name, text: '先别出声，你们刚才看到那条新规矩了吗？' },
+      { name: (roles[1] || roles[0]).name, text: '看到了，今晚谁也别单独行动。' }
+    ]
+  };
+}
+
 async function aiGenerateWorldAndStart() {
   const btn = document.getElementById('ai-world-gen-btn');
   const rulesEl = document.getElementById('set-world-rules');
-  const idEl = document.getElementById('set-user-identity');
   const nameEl = document.getElementById('set-username');
   const seed = (rulesEl?.value || '').trim();
   const preset = WORLD_PRESETS[state.world] || WORLD_PRESETS.urban;
@@ -2788,24 +2847,27 @@ async function aiGenerateWorldAndStart() {
 
   try {
     const roles = loadRoster();
-    const roleNames = roles.map(r => `${r.name}(${r.desc.slice(0, 40)})`).join('；');
-    const sys = `你是顶级互动剧本架构师。请根据用户给的主题，为一部“平行世界手机”设计一套**具体、好玩、有强代入感、立刻能开聊**的世界规则和群聊第一幕。
-参与角色：${roleNames}。
-严格返回纯 JSON（不要多余解释）：
-{
-  "groupName": "贴合该世界观的微信群名（不超过10字）",
-  "identity": "用户在这个世界里的具体身份（15字以内）",
-  "rules": "1. 背景设定...\n2. 核心规则或禁忌...\n3. 人物关系与当前突发状况...",
-  "headline": "一句话桌面局势头条",
-  "opening": [
-    {"name": "角色原名", "text": "第一幕开场群聊第1句（自然口语，抛具体事件）"},
-    {"name": "另一角色原名", "text": "顺着上一句接话或调侃"},
-    {"name": "第三角色原名", "text": "自然把话题引到用户身上"}
-  ]
-}`;
-    const raw = await callLLM(sys, `主题/灵感：${themeHint}`, 850);
-    const data = parseLooseJSON(raw);
-    if (!data || !data.rules) throw new Error('生成格式异常，请重试');
+    const roleNames = roles.map(r => r.name).join('、');
+    const sys = `你是互动剧本架构师。请根据用户给的主题，为“平行世界手机”设计一套具体、好玩、有强代入感的世界规则和群聊第一幕。
+参与群聊的角色原名：${roleNames}。
+
+严格按下面纯文本标签格式输出（不要输出 JSON，不要多余开场白）：
+群名：贴合主题的群名（不超过10字）
+身份：用户在这个世界里的具体身份（15字以内）
+头条：一句话局势头条
+规则：
+1. 背景设定与核心氛围
+2. 必须遵守的铁律或禁忌
+3. 当前突发状况与人物关系
+开场：
+角色原名|第一句群聊开场（自然口语，抛具体事件）
+另一角色原名|顺着上一句接话或吐槽
+第三角色原名|把话题自然引到用户身上`;
+
+    const raw = await callLLM(sys, `主题/灵感：${themeHint}`, 900);
+    if (!raw) throw new Error('未返回内容，请检查主站 LLM API Key');
+    const data = parseWorldBlock(raw, roles, themeHint);
+    if (!data || !data.rules) throw new Error('生成失败，请重试');
 
     const cfg = getActiveWorldConfig(state.world);
     cfg.rules = data.rules.trim();
