@@ -939,7 +939,7 @@ html, body {
       <div class="lock-date" id="lock-date">12月4日 星期四 · 平行世界</div>
       <div class="lock-time" id="lock-time">00:00</div>
       <div class="world-pills" id="lock-world-pills">
-        <button class="world-pill active" data-world="urban" onclick="switchWorld('urban')">都市修罗场</button>
+        <button class="world-pill active" data-world="urban" onclick="switchWorld('urban')">都市日常群</button>
         <button class="world-pill" data-world="cyber" onclick="switchWorld('cyber')">赛博悬疑</button>
         <button class="world-pill" data-world="midnight" onclick="switchWorld('midnight')">极夜秘密</button>
         <button class="world-pill" data-world="custom" onclick="switchWorld('custom')">自定义</button>
@@ -987,7 +987,7 @@ html, body {
 
       <div class="app-tile" onclick="openApp('moments')">
         <div class="app-icon ic-moments">
-          <i class="fa-solid fa-aperture fa-compass"></i>
+          <i class="fa-solid fa-compass"></i>
           <span class="app-badge hidden" id="badge-moments">0</span>
         </div>
         <div class="app-label">动态广场</div>
@@ -1140,7 +1140,7 @@ html, body {
     <div class="win-header">
       <button class="win-back" onclick="closeAllApps()"><i class="fa-solid fa-chevron-left"></i> 桌面</button>
       <div class="win-title" style="color:#ff2a85;">暗网密道 · 截获</div>
-      <button class="win-action" onclick="interceptBehindBack()" title="再次截获"><i class="fa-solid fa-radar fa-satellite-dish"></i></button>
+      <button class="win-action" onclick="interceptBehindBack()" title="再次截获"><i class="fa-solid fa-satellite-dish"></i></button>
     </div>
     <div class="win-body" id="darknet-body"></div>
   </div>
@@ -1193,10 +1193,10 @@ const STORAGE_KEY = 'VF_PARALLEL_OS_V1';
 const WORLD_PRESETS = {
   urban: {
     id: 'urban',
-    name: '都市修罗场',
-    subtitle: '真实都市 · 多角暗涌 · 朋友圈阴阳',
-    prompt: '现代深夜都市背景，所有角色在同一个社交圈里彼此认识，关系暧昧而微妙，充满隐蔽的吃醋、站队、深夜撤回消息、朋友圈互相内涵和真实的日常牵绊。语气极其自然口语化，像真人在微信上发消息。',
-    defaultHeadline: '凌晨的群聊还没散场，有人刚刚撤回了一条发给你的消息。'
+    name: '都市日常群',
+    subtitle: '真实都市 · 损友互怼 · 轻松日常',
+    prompt: '现代都市真实朋友圈微信群，大家彼此熟悉、关系很近，平时喜欢聊日常、约饭、互相开玩笑调侃、偶尔吃点小醋或起哄，氛围轻松自然有烟火气，绝对不要无缘无故全员阴阳怪气围攻用户。',
+    defaultHeadline: '群里正热闹着，大家刚聊到今晚去哪吃宵夜。'
   },
   cyber: {
     id: 'cyber',
@@ -1285,9 +1285,9 @@ function createInitialState(worldId = 'urban') {
       name: worldId === 'cyber' ? '0号加密行动群' : (worldId === 'midnight' ? '凌晨三点不眠者' : '核心小群 (' + (roles.length + 1) + ')'),
       unread: 2,
       messages: [
-        { id: 'm1', senderId: r2.id, senderName: r2.name, text: worldId === 'cyber' ? '刚截获一条消息，昨晚那件事已经有人盯上我们了。' : '不是吧，刚才在楼下撞见的那个人真是你？怎么都没在群里吱一声。', time: t },
-        { id: 'm2', senderId: r0.id, senderName: r0.name, text: worldId === 'cyber' ? '别在公频说太多。你现在方便接电话吗？' : '你别瞎问了。他现在大概率刚拿起手机，等他自己解释。', time: t },
-        { id: 'm3', senderId: r1.id, senderName: r1.name, text: '哟，这么快就开始替他说话了？', time: t }
+        { id: 'm1', senderId: r2.id, senderName: r2.name, text: worldId === 'cyber' ? '刚收到风声，今晚九点码头那边好像有动静。' : '救命，刚路过楼下烧烤摊香死我了，有没有人一起点个夜宵？', time: t },
+        { id: 'm2', senderId: r0.id, senderName: r0.name, text: worldId === 'cyber' ? '先别在群里说全，等人都齐了再碰头。' : '这个点吃烧烤，明天脸肿了可别在群里哭。', time: t },
+        { id: 'm3', senderId: r1.id, senderName: r1.name, text: worldId === 'cyber' ? '行，那我先去查一下路线。' : '哈哈带上我一份，多加辣！', time: t }
       ]
     }
   };
@@ -1321,7 +1321,7 @@ function createInitialState(worldId = 'urban') {
         authorId: r0.id,
         authorName: r0.name,
         time: '12分钟前',
-        text: worldId === 'cyber' ? '霓虹雨下了一整夜，有些人的加密密钥还是没换。' : '窗外刚停雨。有些人明明在线，却连个句号都懒得回。',
+        text: worldId === 'cyber' ? '霓虹雨下了一整夜，街角信号塔又闪红灯了。' : '刚下完雨的街头特别舒服，顺手买了杯热美式。',
         imgPrompt: worldId === 'cyber' ? 'cyberpunk rainy neon night street view from window, cinematic moody blue and magenta lighting, realistic photography' : 'rainy midnight city window view with warm bokeh lights and coffee cup, moody aesthetic photography',
         imgUrl: '',
         liked: false,
@@ -1336,7 +1336,7 @@ function createInitialState(worldId = 'urban') {
         authorId: r1.id,
         authorName: r1.name,
         time: '1小时前',
-        text: worldId === 'midnight' ? '凌晨的便利店永远只剩最后一杯热美式。' : '今晚局挺有意思，可惜某位主角还没到场。',
+        text: worldId === 'midnight' ? '凌晨的便利店永远只剩最后一杯热美式。' : '今晚这顿夜宵吃得太爽了，下次把群里人都拉出来！',
         imgPrompt: 'late night minimalist convenience store glass reflection in Tokyo rain, cinematic film grain',
         imgUrl: '',
         liked: false,
@@ -1476,6 +1476,13 @@ async function callLLM(systemPrompt, userPrompt, maxTokens = 450) {
   return (data.choices?.[0]?.message?.content || '').trim();
 }
 
+function playMsgAudio(msgId, btnEl) {
+  const th = state.threads[currentThreadId];
+  if (!th) return;
+  const m = th.messages.find(x => x.id === msgId);
+  if (m && m.text) synthesizeAndPlay(m.text, btnEl);
+}
+
 async function synthesizeAndPlay(text, btnEl) {
   const clean = (text || '').replace(/\[.*?\]|\(.*?\)|（.*?）/g, '').trim();
   if (!clean) return;
@@ -1539,37 +1546,121 @@ async function synthesizeAndPlay(text, btnEl) {
   }
 }
 
+async function compressBlobToDataUrl(blob, maxDim = 720, quality = 0.78) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        let w = img.width, h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w >= h) { h = Math.round(h * maxDim / w); w = maxDim; }
+          else { w = Math.round(w * maxDim / h); h = maxDim; }
+        }
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL('image/jpeg', quality));
+      } catch (e) {
+        URL.revokeObjectURL(url);
+        reject(e);
+      }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('图片解码失败')); };
+    img.src = url;
+  });
+}
+
+async function fetchGPTImageBlob(prompt) {
+  const apiKey = (localStorage.getItem('GPT_IMAGE_KEY') || '').trim();
+  const baseURL = (localStorage.getItem('GPT_IMAGE_BASE_URL') || 'https://api.openai.com/v1').trim().replace(/\/+$/, '');
+  const gptModel = (localStorage.getItem('GPT_IMAGE_MODEL') || 'gpt-image-2').trim();
+  if (!apiKey) throw new Error('未配置 GPT Image API Key');
+
+  const res = await fetch(baseURL + '/images/generations', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + apiKey },
+    body: JSON.stringify({ model: gptModel, prompt, size: '1024x1024', n: 1 })
+  });
+  if (!res.ok) {
+    let msg = 'GPT Image HTTP ' + res.status;
+    try { const j = await res.json(); msg = j.error?.message || j.error || msg; } catch (e) {}
+    throw new Error(msg);
+  }
+  const data = await res.json();
+  const item = data?.data?.[0];
+  if (item?.b64_json) {
+    const bin = atob(item.b64_json);
+    const u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return new Blob([u8], { type: 'image/png' });
+  }
+  if (item?.url) {
+    const r2 = await fetch(item.url);
+    if (!r2.ok) throw new Error('图片地址下载失败');
+    return await r2.blob();
+  }
+  throw new Error('GPT Image 返回格式异常');
+}
+
 async function generateMomentImage(momentId) {
   const m = state.moments.find(x => x.id === momentId);
   if (!m) return;
   showToast('正在显影平行世界现场图...');
   setIsland('AI 显影现场图中...', 'busy', true);
+
+  const prompt = m.imgPrompt || (m.text + ', moody cinematic realistic photography');
+  const savedModel = localStorage.getItem('IMAGE_MODEL') || 'auto';
+  const gptKey = (localStorage.getItem('GPT_IMAGE_KEY') || '').trim();
+  const agnesKey = (localStorage.getItem('AGNES_API_KEY') || '').trim();
+
+  let blob = null;
+  let lastErr = '';
+
   try {
-    const model = localStorage.getItem('IMAGE_MODEL') || 'pollinations-flux';
-    const agnesKey = localStorage.getItem('AGNES_API_KEY') || '';
-    const res = await fetch('/api/image/generate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        prompt: m.imgPrompt || (m.text + ', moody cinematic realistic photography'),
-        model: model === 'auto' ? 'pollinations-flux' : model,
-        agnesApiKey: agnesKey,
-        ratio: '4:3'
-      })
-    });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const blob = await res.blob();
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      m.imgUrl = reader.result;
-      saveState();
-      renderMoments();
-      setIsland('现场图已显影', 'ok', false);
-    };
-    reader.readAsDataURL(blob);
+    // 1. Try GPT Image if selected or configured
+    if (savedModel === 'gpt-image' && gptKey) {
+      try { blob = await fetchGPTImageBlob(prompt); } catch (e) { lastErr = e.message; }
+    }
+    // 2. Try Agnes if selected & key present
+    if (!blob && savedModel.startsWith('agnes-') && agnesKey) {
+      try {
+        const r = await fetch('/api/image/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt, model: savedModel, agnesApiKey: agnesKey, ratio: '4:3' })
+        });
+        if (r.ok) blob = await r.blob();
+        else lastErr = 'Agnes HTTP ' + r.status;
+      } catch (e) { lastErr = e.message; }
+    }
+    // 3. Fallback to backend Pollinations (supported models only)
+    if (!blob) {
+      const fallbackModel = savedModel.startsWith('pollinations-') ? savedModel : 'pollinations-flux';
+      const r = await fetch('/api/image/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt, model: fallbackModel, ratio: '4:3' })
+      });
+      if (r.ok) {
+        blob = await r.blob();
+      } else {
+        let errTxt = 'HTTP ' + r.status;
+        try { const j = await r.json(); errTxt = j.error || errTxt; } catch (e) {}
+        throw new Error(lastErr ? (lastErr + ' / ' + errTxt) : errTxt);
+      }
+    }
+
+    const compressed = await compressBlobToDataUrl(blob, 720, 0.78);
+    m.imgUrl = compressed;
+    saveState();
+    renderMoments();
+    setIsland('现场图已显影', 'ok', false);
+    showToast('现场图显影完成');
   } catch (e) {
     setIsland('平行信号已接入', 'ok', false);
-    showToast('图片显影失败，请稍后重试');
+    showToast('显影失败：' + (e.message || '请检查主站生图配置'));
   }
 }
 
@@ -1824,7 +1915,7 @@ function renderChatMessages() {
           ${(!isMe && th.isGroup) ? `<div class="msg-sender">${esc(m.senderName)}</div>` : ''}
           <div class="msg-bubble-line">
             <div class="${bubbleCls}">${esc(m.text)}</div>
-            ${(!isMe && m.type !== 'transfer') ? `<button class="msg-audio-btn" onclick="synthesizeAndPlay(${JSON.stringify(m.text)}, this)" title="播放语音"><i class="fa-solid fa-volume-high"></i></button>` : ''}
+            ${(!isMe && m.type !== 'transfer') ? `<button class="msg-audio-btn" onclick="playMsgAudio('${esc(m.id)}', this)" title="播放语音"><i class="fa-solid fa-volume-high"></i></button>` : ''}
           </div>
         </div>
       </div>`;
@@ -2028,7 +2119,7 @@ async function runGroupConversation(userText, mode = 'normal') {
 ${chosenDesc}
 
 【真人群聊铁律】：
-1. **严禁原地复读纠缠**：绝对禁止揪着用户之前发的一个语气词（如“唉”“啊”“哈哈”“嗯”）反复质问超过 1 轮！绝对禁止说“把话说清楚”“别装傻”“你心虚了”这种无意义复读。
+1. **有问必答、绝不无端阴阳围攻**：如果用户问“怎么了/有事直接说/我做错什么了吗”，**必须立刻正面、清楚、正常地回答用户（或者笑着说没事刚在瞎聊）**！绝对禁止全员莫名其妙阴阳怪气、禁止说“你心虚了/别装和事佬/把话说清楚”这种毫无来由的敌意复读！
 2. **必须看懂上一条群友的话再接茬**：如果本轮有 2~3 位发言人，后面的人必须直接回应/调侃/起哄/反驳前面刚说话的那位群友，绝对不要自己跟自己说话，也不要无视群友全都机械回复用户！
 3. **名字严格一致**：每行开头的角色名必须一字不差使用名单里的原名（${allNames}），不要简称、不要编造名单外的人名、不要说“某某不在线”。
 4. **真人微信节奏**：口语化、有生活感、会开玩笑调侃（每条 5~28 字，不要括号动作描写，每人每轮最多连发 2 条）。
@@ -2531,8 +2622,19 @@ function renderSettingsApp() {
       私聊自动语音朗读：${state.autoTTS ? '已开启' : '已关闭'}
     </button>
 
+    <button class="ios-btn secondary" style="margin-bottom:10px;" onclick="clearGroupHistory()">清空群聊记录（保留其他数据）</button>
     <button class="ios-btn danger" onclick="resetParallelWorld()">重置当前平行世界时间线</button>
   `;
+}
+
+function clearGroupHistory() {
+  if (!confirm('清空当前群聊记录并开启轻松新开场？')) return;
+  const fresh = createInitialState(state.world);
+  state.threads.group.messages = fresh.threads.group.messages;
+  state.threads.group.unread = 0;
+  saveState();
+  renderAll();
+  showToast('群聊已清空，可以重新开聊了');
 }
 
 function resetParallelWorld() {
