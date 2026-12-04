@@ -4424,5 +4424,104 @@ document.addEventListener('click', function(e) {
   });
 })();
 </script>
+
+<script>
+/* Lumi 原生震动与通知桥接 */
+(function () {
+  const native = window.VoiceForgeNative;
+  if (!native || !native.isNativeApp) return;
+
+  let lastHapticAt = 0;
+  function haptic(style, minGap = 60) {
+    const now = Date.now();
+    if (now - lastHapticAt < minGap) return;
+    lastHapticAt = now;
+    try { native.haptic(style || 'light'); } catch (e) {}
+  }
+
+  function notify(title, body, delay = 1) {
+    try {
+      const clean = String(body || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+      if (!clean) return;
+      native.notify(title || 'Lumi', clean.slice(0, 60), delay);
+    } catch (e) {}
+  }
+
+  function getRoleName() {
+    const el = document.getElementById('chat-title-role') || document.getElementById('role-card-name');
+    const name = el ? el.textContent.trim() : '';
+    return name || 'Lumi';
+  }
+
+  // 1. 接管 navigator.vibrate，自动转 iOS 原生震动
+  try {
+    navigator.vibrate = function (pattern) {
+      const ms = Array.isArray(pattern) ? pattern[0] : Number(pattern || 10);
+      haptic(ms >= 30 ? 'medium' : 'light');
+      return true;
+    };
+  } catch (e) {}
+
+  // 2. 全局按钮触感反馈（心里话/通话用心跳双震，核心操作用中等震动，其余轻震）
+  const HEARTBEAT_IDS = new Set(['inner-voice-btn', 'btn-rel-evolve']);
+  const MEDIUM_IDS = new Set(['btn-generate', 'image-generate-btn', 'btn-clone', 'btn-roll-dice', 'btn-send-dice', 'call-manual-send-btn', 'moments-post-btn']);
+
+  document.addEventListener('click', function (e) {
+    const btn = e.target && e.target.closest ? e.target.closest('button, .btn, [role="button"]') : null;
+    if (!btn || btn.disabled) return;
+    const id = btn.id || '';
+    const onclick = btn.getAttribute('onclick') || '';
+    if (HEARTBEAT_IDS.has(id) || onclick.includes('toggleVoiceCallMode')) {
+      haptic('heartbeat', 120);
+    } else if (MEDIUM_IDS.has(id) || onclick.includes('sendChat') || btn.type === 'submit') {
+      haptic('medium', 80);
+    } else {
+      haptic('light', 60);
+    }
+  }, true);
+
+  // 3. 监听 AI 新回复：前台轻震提示，切到后台自动弹 iOS 系统通知
+  const bootedAt = Date.now();
+  function hookAppendChat() {
+    if (typeof window.appendChatMessage !== 'function' || window.appendChatMessage._lumiHooked) return;
+    const orig = window.appendChatMessage;
+    window.appendChatMessage = function (text, type) {
+      const res = orig.apply(this, arguments);
+      if (type === 'start' && Date.now() - bootedAt > 2500 && text) {
+        if (document.hidden) {
+          notify(getRoleName(), text, 1);
+        } else {
+          haptic('light', 800);
+        }
+      }
+      return res;
+    };
+    window.appendChatMessage._lumiHooked = true;
+  }
+
+  // 4. 生图/克隆完成提示（后台弹通知，前台成功震动）
+  function watchStatus(id, label) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    new MutationObserver(() => {
+      const txt = (el.textContent || '').trim();
+      if (!txt) return;
+      if (/完成|成功|已生成/.test(txt)) {
+        haptic('success', 500);
+        if (document.hidden) notify('Lumi', `${label}：${txt}`, 1);
+      } else if (/失败|错误/.test(txt)) {
+        haptic('error', 500);
+      }
+    }).observe(el, { childList: true, subtree: true, characterData: true });
+  }
+
+  window.addEventListener('DOMContentLoaded', function () {
+    hookAppendChat();
+    setTimeout(hookAppendChat, 1200);
+    watchStatus('image-status', '图片生成');
+    watchStatus('clone-status', '声音克隆');
+  });
+})();
+</script>
 </body>
 </html>
