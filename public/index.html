@@ -785,7 +785,64 @@
         border-bottom: 0.5px solid var(--ios-border);
         color: var(--ios-text);
       }
-    </style>
+    
+/* Parallel World Portal Dropdown */
+.pw-portal-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  width: 224px;
+  padding: 6px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 0.5px solid rgba(15, 23, 42, 0.12);
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.18);
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 9999;
+}
+body.theme-midnight .pw-portal-menu {
+  background: rgba(22, 26, 38, 0.94);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+}
+.pw-portal-menu.open { display: flex; }
+.pw-portal-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 9px;
+  border-radius: 11px;
+  text-decoration: none;
+  color: inherit;
+  transition: background 0.15s;
+}
+.pw-portal-item:active, .pw-portal-item:hover {
+  background: rgba(10, 132, 255, 0.12);
+}
+.pw-portal-ico {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.pw-portal-txt {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  min-width: 0;
+}
+.pw-portal-txt strong { font-size: 13px; font-weight: 600; }
+.pw-portal-txt small { font-size: 10.5px; opacity: 0.65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
 </head>
 <body class="theme-pearl">
 
@@ -828,10 +885,27 @@ document.addEventListener('DOMContentLoaded', () => {
                 <span id="secret-entry-avatar" class="w-6 h-6 rounded-full overflow-hidden bg-base-300 flex items-center justify-center text-xs font-semibold"></span>
                 <span>小秘密</span>
             </button>
-            <a href="os.html" class="ios-nav-pill" title="进入平行世界第二部手机" style="background:linear-gradient(135deg,rgba(10,132,255,0.16),rgba(94,92,230,0.22));border:0.5px solid rgba(94,92,230,0.42);text-decoration:none;gap:6px;flex:none;">
-                <span style="width:7px;height:7px;border-radius:999px;background:#30d158;box-shadow:0 0 8px #30d158;display:inline-block;"></span>
-                <span style="font-weight:600;">平行手机</span>
-            </a>
+            <div class="pw-portal-wrap" style="position:relative;flex:none;">
+                <button type="button" id="pw-portal-trigger" onclick="toggleParallelPortal(event)" class="ios-nav-pill" title="平行世界入口" style="background:linear-gradient(135deg,rgba(10,132,255,0.16),rgba(94,92,230,0.22));border:0.5px solid rgba(94,92,230,0.42);gap:5px;flex:none;cursor:pointer;">
+                    <span style="width:7px;height:7px;border-radius:999px;background:#30d158;box-shadow:0 0 8px #30d158;display:inline-block;"></span>
+                    <span style="font-weight:600;">平行世界</span>
+                    <i class="fa-solid fa-chevron-down" style="font-size:9px;opacity:0.7;"></i>
+                </button>
+                <div id="pw-portal-menu" class="pw-portal-menu">
+                    <a href="os.html" class="pw-portal-item">
+                        <span class="pw-portal-ico" style="background:linear-gradient(135deg,#30d158,#0a84ff);"><i class="fa-solid fa-mobile-screen-button"></i></span>
+                        <span class="pw-portal-txt"><strong>平行手机</strong><small>群聊 · 朋友圈 · 语音来电</small></span>
+                    </a>
+                    <a href="house.html" class="pw-portal-item">
+                        <span class="pw-portal-ico" style="background:linear-gradient(135deg,#38bdf8,#a855f7);"><i class="fa-solid fa-house-chimney-window"></i></span>
+                        <span class="pw-portal-txt"><strong>平行屋观察箱</strong><small>2D 房间走动 · 读心 · 搞事</small></span>
+                    </a>
+                    <a href="ar.html" class="pw-portal-item">
+                        <span class="pw-portal-ico" style="background:linear-gradient(135deg,#f59e0b,#ec4899);"><i class="fa-solid fa-cube"></i></span>
+                        <span class="pw-portal-txt"><strong>3D 活体数字人</strong><small>VRM 3D 动作 · 实时互动</small></span>
+                    </a>
+                </div>
+            </div>
         </div>
 
         <div class="flex items-center gap-1.5 flex-none">
@@ -4238,5 +4312,18 @@ document.addEventListener('DOMContentLoaded', () => {
       setTimeout(renderAutoPlayState, 120);
     })();
     </script>
+
+<script>
+function toggleParallelPortal(e) {
+  if (e) e.stopPropagation();
+  var m = document.getElementById('pw-portal-menu');
+  if (m) m.classList.toggle('open');
+}
+document.addEventListener('click', function(e) {
+  var m = document.getElementById('pw-portal-menu');
+  if (!m || !m.classList.contains('open')) return;
+  if (!e.target.closest('.pw-portal-wrap')) m.classList.remove('open');
+});
+</script>
 </body>
 </html>
