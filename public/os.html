@@ -1508,11 +1508,11 @@ function stopRingtone() {
 }
 
 // ==================== REUSE MAIN SITE LLM / TTS / IMAGE APIs ====================
-async function callLLM(systemPrompt, userPrompt, maxTokens = 450) {
-  const llmKey = localStorage.getItem('LLM_KEY') || '';
-  const llmUrl = localStorage.getItem('LLM_URL') || 'https://api.deepseek.com';
-  const llmModel = localStorage.getItem('LLM_MODEL') || 'deepseek-chat';
-  if (!llmKey) return null;
+async function callLLM(systemPrompt, userPrompt) {
+  const llmKey = (localStorage.getItem('LLM_KEY') || '').trim();
+  const llmUrl = (localStorage.getItem('LLM_URL') || 'https://api.deepseek.com').trim();
+  const llmModel = (localStorage.getItem('LLM_MODEL') || 'deepseek-chat').trim();
+  if (!llmKey) throw new Error('未检测到主站 LLM API Key');
 
   const res = await fetch('/api/chat', {
     method: 'POST',
@@ -1521,16 +1521,28 @@ async function callLLM(systemPrompt, userPrompt, maxTokens = 450) {
       baseUrl: llmUrl,
       model: llmModel,
       stream: false,
-      max_tokens: maxTokens,
       messages: [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: userPrompt }
       ]
     })
   });
-  if (!res.ok) throw new Error('LLM HTTP ' + res.status);
-  const data = await res.json();
-  return (data.choices?.[0]?.message?.content || '').trim();
+  const text = await res.text();
+  let data = null;
+  try { data = JSON.parse(text); } catch (e) {}
+  if (!res.ok) {
+    const errMsg = data?.error?.message || data?.error || ('HTTP ' + res.status);
+    throw new Error(typeof errMsg === 'string' ? errMsg.slice(0, 80) : ('HTTP ' + res.status));
+  }
+  const choice = data?.choices?.[0];
+  const content = (choice?.message?.content || '').trim();
+  if (!content) {
+    const reason = choice?.finish_reason || '';
+    if (reason === 'content_filter') throw new Error('被模型风控拦截，请换个含蓄点的说法');
+    if (reason === 'length') throw new Error('思考内容超长被截断，请重试');
+    throw new Error('模型返回为空（' + (reason || '请稍后重试') + '）');
+  }
+  return content;
 }
 
 function playMsgAudio(msgId, btnEl) {
@@ -2790,7 +2802,7 @@ async function aiDraftWorldRules() {
 2. 必须遵守的铁律或禁忌
 3. 人物关系与当前局势`;
     const raw = await callLLM(sys, `主题/灵感：${themeHint}`, 500);
-    if (!raw) throw new Error('请先在主站配置 LLM API Key');
+    if (!raw) throw new Error('模型未返回内容，请重试');
     const cleaned = raw.replace(/```[a-z]*\n?/gi, '').replace(/```/g, '').trim();
     const lines = cleaned.split('\n').map(l => l.trim()).filter(Boolean);
     let identity = '';
