@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>方块世界 · AI 3D 联机版</title>
+<title>方块世界 · 全权限 AI 3D 联机版</title>
 <!--
   ============================================================================
   VOXELCRAFT — a single-file Minecraft clone for the browser
@@ -129,30 +129,18 @@
   #death .panel { text-align: center; }
   .warn { color: #7a2a00; font-size: 11px; }
 
-  /* === VoiceForge Landscape, Mobile & AI Companion Layer === */
+  /* === VoiceForge Landscape, Mobile, SFX & OP AI Layer === */
   html, body {
     touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
     background: #000; overflow: hidden;
   }
-  #app {
-    position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden;
-  }
+  #app { position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden; }
   #app.vf-landscape {
-    position: fixed !important;
-    top: 50% !important;
-    left: 50% !important;
-    right: auto !important;
-    bottom: auto !important;
-    width: 100vh !important;
-    height: 100vw !important;
-    width: 100dvh !important;
-    height: 100dvw !important;
-    transform: translate(-50%, -50%) rotate(90deg) !important;
-    transform-origin: center center !important;
+    position: fixed !important; top: 50% !important; left: 50% !important; right: auto !important; bottom: auto !important;
+    width: 100vh !important; height: 100vw !important; width: 100dvh !important; height: 100dvw !important;
+    transform: translate(-50%, -50%) rotate(90deg) !important; transform-origin: center center !important;
   }
-  #app.vf-landscape #gl, #app.vf-landscape #hud, #app.vf-landscape .overlay {
-    position: absolute; inset: 0; width: 100%; height: 100%;
-  }
+  #app.vf-landscape #gl, #app.vf-landscape #hud, #app.vf-landscape .overlay { position: absolute; inset: 0; width: 100%; height: 100%; }
   .panel { min-width: 0 !important; width: min(90%, 540px); max-height: 88%; overflow-y: auto; box-sizing: border-box; -webkit-overflow-scrolling: touch; }
   #start .panel { min-width: 0 !important; width: min(90%, 520px); padding: 14px 16px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.16); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
   #pause .panel { min-width: 0 !important; width: min(92%, 580px); padding: 14px 16px; border-radius: 14px; }
@@ -174,47 +162,40 @@
     #mode { display: none; }
   }
 
-  /* Top-right Quick Toolbar (absolute inside #app so it rotates with landscape!) */
   #vf-topbar {
     position: absolute; top: 10px; right: 12px; z-index: 45;
-    display: none; gap: 6px; align-items: center; pointer-events: auto; flex-wrap: wrap; justify-content: flex-end;
+    display: none; gap: 5px; align-items: center; pointer-events: auto; flex-wrap: wrap; justify-content: flex-end;
   }
   #vf-topbar.show { display: flex; }
   .vf-tbtn {
     background: rgba(18, 22, 30, 0.72); color: #fff; border: 1px solid rgba(255,255,255,0.22);
-    border-radius: 11px; padding: 6px 10px; font-size: 12px; font-weight: 600;
+    border-radius: 11px; padding: 6px 9px; font-size: 11.5px; font-weight: 600;
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-    cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
+    cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 3px;
     box-shadow: 0 4px 12px rgba(0,0,0,0.28);
   }
   .vf-tbtn:active { transform: scale(0.94); }
-  .vf-tbtn.ai-active { background: linear-gradient(135deg, rgba(10,132,255,0.88), rgba(94,92,230,0.88)); border-color: rgba(255,255,255,0.45); }
+  .vf-tbtn.ai-active { background: linear-gradient(135deg, rgba(10,132,255,0.90), rgba(139,92,246,0.90)); border-color: rgba(255,255,255,0.48); }
 
-  /* Mobile Touch Controls (absolute inside #app) */
   #touch-hud { position: absolute; inset: 0; pointer-events: none; z-index: 30; display: none; }
   #touch-hud.show { display: block; }
   #joy-zone {
-    position: absolute; left: 22px; bottom: 26px;
-    width: 116px; height: 116px; border-radius: 50%;
+    position: absolute; left: 22px; bottom: 26px; width: 116px; height: 116px; border-radius: 50%;
     background: rgba(255,255,255,0.10); border: 2px solid rgba(255,255,255,0.26);
-    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
-    pointer-events: auto; touch-action: none;
+    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); pointer-events: auto; touch-action: none;
   }
   #joy-knob {
     position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px;
     border-radius: 50%; background: rgba(255,255,255,0.44); border: 2px solid rgba(255,255,255,0.78);
-    box-shadow: 0 4px 14px rgba(0,0,0,0.35); pointer-events: none;
-    transition: transform 0.04s linear;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.35); pointer-events: none; transition: transform 0.04s linear;
   }
   #touch-actions {
     position: absolute; right: 20px; bottom: 24px;
     display: grid; grid-template-columns: 58px 58px; gap: 9px; pointer-events: auto;
   }
   .act-btn {
-    width: 58px; height: 58px; border-radius: 17px;
-    background: rgba(20, 24, 32, 0.58); color: #fff;
-    border: 1.5px solid rgba(255,255,255,0.30);
-    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    width: 58px; height: 58px; border-radius: 17px; background: rgba(20, 24, 32, 0.58); color: #fff;
+    border: 1.5px solid rgba(255,255,255,0.30); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
     font-size: 12px; font-weight: 700; display: flex; flex-direction: column;
     align-items: center; justify-content: center; line-height: 1.15;
     touch-action: none; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.3);
@@ -225,19 +206,16 @@
   .act-btn.place-btn { background: rgba(46, 204, 113, 0.50); }
   .act-btn.sneak-on { background: rgba(243, 156, 18, 0.75); border-color: #fff; }
 
-  /* AI Companion Panel (absolute inside #app) */
   #ai-panel {
-    position: absolute; top: 48px; right: 12px; z-index: 46;
-    width: min(88%, 340px); max-height: calc(100% - 64px); border-radius: 16px;
-    background: rgba(16, 20, 28, 0.86); color: #f5f7fa;
-    border: 1px solid rgba(255,255,255,0.18);
-    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-    box-shadow: 0 12px 32px rgba(0,0,0,0.45);
-    padding: 9px 11px; display: none; flex-direction: column; gap: 7px;
+    position: absolute; top: 46px; right: 12px; z-index: 46;
+    width: min(90%, 370px); max-height: calc(100% - 60px); border-radius: 16px;
+    background: rgba(16, 20, 28, 0.88); color: #f5f7fa;
+    border: 1px solid rgba(255,255,255,0.20); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.48); padding: 9px 11px; display: none; flex-direction: column; gap: 6px;
     pointer-events: auto; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
   }
   #ai-panel.open { display: flex; }
-  .ai-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .ai-head { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
   .ai-role-sel {
     flex: 1; background: rgba(255,255,255,0.10); color: #fff; border: 1px solid rgba(255,255,255,0.2);
     border-radius: 10px; padding: 5px 8px; font-size: 12px; font-weight: 600; outline: none;
@@ -245,23 +223,21 @@
   .ai-role-sel option { background: #181c24; color: #fff; }
   .ai-mini-btn {
     background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.2);
-    border-radius: 9px; padding: 5px 8px; font-size: 11px; cursor: pointer;
+    border-radius: 9px; padding: 4px 7px; font-size: 11px; cursor: pointer;
   }
   .ai-mini-btn.on { background: rgba(48, 209, 88, 0.45); border-color: #30d158; }
-  #ai-log {
-    max-height: 92px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px;
-    font-size: 12px; line-height: 1.4; padding-right: 2px;
-  }
-  .ai-msg { padding: 5px 9px; border-radius: 10px; word-break: break-word; }
+  #ai-log { max-height: 82px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; font-size: 12px; line-height: 1.4; padding-right: 2px; }
+  .ai-msg { padding: 5px 8px; border-radius: 10px; word-break: break-word; }
   .ai-msg.bot { background: rgba(255,255,255,0.10); align-self: flex-start; max-width: 92%; }
   .ai-msg.me { background: rgba(10,132,255,0.55); align-self: flex-end; max-width: 88%; }
   .ai-msg.sys { background: rgba(48,209,88,0.18); color: #a7f3d0; font-size: 11px; align-self: center; text-align: center; }
-  .ai-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .ai-chips { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 2px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .ai-chips::-webkit-scrollbar { display: none; }
   .ai-chip {
-    background: rgba(255,255,255,0.10); color: #e5e7eb; border: 1px solid rgba(255,255,255,0.16);
-    border-radius: 999px; padding: 3px 8px; font-size: 11px; cursor: pointer;
+    flex: none; background: rgba(255,255,255,0.11); color: #f3f4f6; border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 999px; padding: 4px 9px; font-size: 11px; cursor: pointer; white-space: nowrap;
   }
-  .ai-chip:active { background: rgba(10,132,255,0.6); }
+  .ai-chip:active { background: rgba(10,132,255,0.65); }
   .ai-input-row { display: flex; gap: 6px; }
   #ai-input {
     flex: 1; background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.22);
@@ -269,14 +245,14 @@
   }
   #ai-input::placeholder { color: rgba(255,255,255,0.5); }
   #ai-send {
-    background: linear-gradient(135deg, #0a84ff, #5e5ce6); color: #fff; border: none;
+    background: linear-gradient(135deg, #0a84ff, #7c3aed); color: #fff; border: none;
     border-radius: 10px; padding: 0 12px; font-size: 12px; font-weight: 700; cursor: pointer;
   }
   #ai-toast {
-    position: absolute; top: 48px; left: 50%; transform: translateX(-50%);
-    z-index: 44; background: rgba(16, 20, 28, 0.82); color: #fff;
+    position: absolute; top: 46px; left: 50%; transform: translateX(-50%);
+    z-index: 44; background: rgba(16, 20, 28, 0.84); color: #fff;
     border: 1px solid rgba(255,255,255,0.22); border-radius: 14px;
-    padding: 6px 13px; font-size: 12px; max-width: min(76%, 380px); text-align: center;
+    padding: 6px 13px; font-size: 12px; max-width: min(78%, 400px); text-align: center;
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
     display: none; pointer-events: none; box-shadow: 0 8px 20px rgba(0,0,0,0.35);
   }
@@ -336,10 +312,9 @@
       <div class="controls">
         <div><b>📱 手机触控：</b>左下摇杆移动 · 右屏滑动转视角 · 点底部快捷栏切换方块</div>
         <div><b>📱 手机按键：</b>长按「挖/打」破坏或攻击 · 点「放/用」放置/开箱/吃东西</div>
-        <div><b>📱 飞行/横屏：</b>创造模式下双击「跳/飞」飞行 · 顶栏可一键切换横竖屏</div>
-        <div><b>🤖 AI 队友：</b>点右上角「AI队友」发指令盖木屋、造桥、插火把、挖矿、送物资</div>
+        <div><b>👑 全权限 AI：</b>可建城堡/木屋/泳池/平地/TNT爆破/刷动物怪物/给任意神装/回血/开飞/控天气时间，还会自动帮你打怪护驾</div>
+        <div><b>🔊 游戏音效：</b>内置脚步/挖矿/放置/跳跃/入水/爆炸/攻击音效，顶栏可一键静音</div>
         <div><b>💻 电脑键鼠：</b><kbd>WASD</kbd> 移动 · <kbd>空格</kbd> 跳跃 · <kbd>E</kbd> 背包 · <kbd>G</kbd> 切换模式 · <kbd>T</kbd> 跳到清晨</div>
-        <div><b>🧰 互动玩法：</b>对准<b>工作台 / 熔炉 / 箱子 / 门 / 拉杆</b>点「放/用」打开或使用</div>
       </div>
       <p class="warn">世界每 60 秒自动保存到本地浏览器，只保存你改过的区块，下次可点「继续存档」接着玩。</p>
     </div>
@@ -358,7 +333,7 @@
   <div id="start" class="overlay">
     <div class="panel" style="min-width: 520px; background: rgba(40,40,40,0.9); color:#ddd;">
       <div id="title-logo">方块世界</div>
-      <div id="title-sub">高还原 3D 沙盒 · 横屏触控 · AI 队友联机陪玩</div>
+      <div id="title-sub">高还原 3D 沙盒 · 横屏音效 · 全权限 AI 创世搭档</div>
       <div class="row">
         <label>世界种子：<input type="text" id="seed-input" placeholder="留空随机" style="width:150px"></label>
         <label>模式：
@@ -388,10 +363,11 @@
   </div>
   <!-- VoiceForge Top Quick Bar -->
   <div id="vf-topbar">
-    <button type="button" class="vf-tbtn ai-active" id="btn-ai-toggle">🤖 AI队友</button>
+    <button type="button" class="vf-tbtn ai-active" id="btn-ai-toggle">👑 AI创世队友</button>
+    <button type="button" class="vf-tbtn" id="btn-sfx-toggle">🔊 音效</button>
     <button type="button" class="vf-tbtn" id="btn-touch-inv">🎒 背包</button>
     <button type="button" class="vf-tbtn" id="btn-touch-mode">⚡ 模式</button>
-    <button type="button" class="vf-tbtn" id="btn-touch-orient">🔄 竖屏</button>
+    <button type="button" class="vf-tbtn" id="btn-touch-orient">🔄 切竖屏</button>
     <button type="button" class="vf-tbtn" id="btn-touch-pause">⚙ 设置</button>
     <a class="vf-tbtn" href="index.html">🏠</a>
   </div>
@@ -399,27 +375,34 @@
   <!-- AI Speech Toast -->
   <div id="ai-toast"></div>
 
-  <!-- AI Companion Control Panel -->
+  <!-- AI OP Companion Control Panel -->
   <div id="ai-panel">
     <div class="ai-head">
       <select id="ai-role-select" class="ai-role-sel"></select>
-      <button type="button" id="ai-tts-btn" class="ai-mini-btn on" title="语音播报">🔊 语音</button>
-      <button type="button" id="ai-tp-btn" class="ai-mini-btn" title="瞬移到身边">📍 召唤</button>
+      <button type="button" id="ai-guard-btn" class="ai-mini-btn on" title="自动打怪护驾">🛡 护驾</button>
+      <button type="button" id="ai-tts-btn" class="ai-mini-btn on" title="角色语音">🔊 语音</button>
+      <button type="button" id="ai-tp-btn" class="ai-mini-btn" title="瞬移到身边">📍</button>
       <button type="button" id="ai-close-btn" class="ai-mini-btn">✕</button>
     </div>
     <div id="ai-log"></div>
     <div class="ai-chips">
-      <button type="button" class="ai-chip" data-cmd="跟着我一起探险吧">👣 跟着我</button>
-      <button type="button" class="ai-chip" data-cmd="帮我在这里盖一座带玻璃和火把的木屋">🏠 盖小屋</button>
-      <button type="button" class="ai-chip" data-cmd="帮我盖一座石砖瞭望塔">🗼 盖高塔</button>
+      <button type="button" class="ai-chip" data-cmd="帮我在这里建一座石砖城堡">🏰 建城堡</button>
+      <button type="button" class="ai-chip" data-cmd="帮我盖一座带灯和箱子的木屋">🏠 盖木屋</button>
+      <button type="button" class="ai-chip" data-cmd="帮我造一个带流水的泳池">🏊 造泳池</button>
+      <button type="button" class="ai-chip" data-cmd="把周围地形一键平整成草地">🌱 平整空地</button>
+      <button type="button" class="ai-chip" data-cmd="在前面放一排TNT引爆炸个大坑">💥 TNT爆破</button>
+      <button type="button" class="ai-chip" data-cmd="给我刷几只小羊和小猪热闹一下">🐑 刷萌宠</button>
+      <button type="button" class="ai-chip" data-cmd="把周围所有怪物都清光护驾">⚔ 清怪护驾</button>
+      <button type="button" class="ai-chip" data-cmd="给我一套全满钻石神装和TNT打火石">💎 钻石神装</button>
+      <button type="button" class="ai-chip" data-cmd="快给我回满血和饱食度">❤️ 回满血</button>
+      <button type="button" class="ai-chip" data-cmd="给我开启飞行能力">🕊 给我开飞</button>
+      <button type="button" class="ai-chip" data-cmd="切换下雨和放晴天气">🌧 控天气</button>
+      <button type="button" class="ai-chip" data-cmd="切到黄昏或者清晨">🌅 控时间</button>
       <button type="button" class="ai-chip" data-cmd="帮我往前铺一座木板桥">🌉 造座桥</button>
-      <button type="button" class="ai-chip" data-cmd="在我身边插一圈火把照亮">🔥 插火把</button>
-      <button type="button" class="ai-chip" data-cmd="帮我把前面挖开一条通道">⛏ 帮我挖</button>
-      <button type="button" class="ai-chip" data-cmd="给我一套实用工具和食物物资">🎁 给物资</button>
-      <button type="button" class="ai-chip" data-cmd="把天变亮吧">☀ 天亮吧</button>
+      <button type="button" class="ai-chip" data-cmd="种一棵大树装饰一下">🌳 种大树</button>
     </div>
     <div class="ai-input-row">
-      <input type="text" id="ai-input" placeholder="跟 AI 队友聊天或下指令…" autocomplete="off">
+      <input type="text" id="ai-input" placeholder="全权限指令：建城堡/刷怪/给任意物品/改天气/开飞…" autocomplete="off">
       <button type="button" id="ai-send">发送</button>
     </div>
   </div>
@@ -2792,13 +2775,14 @@ const Player = {
     } else if (p.onLadder) {
       if (jump || (controls && k.KeyW)) p.vy = 2.35; else if (p.sneaking) p.vy = 0; else p.vy = Math.max(p.vy - this.gravity(dt), -2.35);
     } else {
-      if (jump && p.onGround) { p.vy = Physics.JUMP_VEL; p.onGround = false; p.exhaustion += p.sprinting ? 0.2 : 0.05; }
+      if (jump && p.onGround) { p.vy = Physics.JUMP_VEL; p.onGround = false; p.exhaustion += p.sprinting ? 0.2 : 0.05; SFX.jump(); }
       p.vy = Math.max(p.vy - Physics.GRAVITY * dt, -Physics.TERMINAL);
     }
     p.stepHeight = p.sneaking ? 0.6 : 1.0;
     const prevOnGround = p.onGround, prevY = p.y;
     Physics.move(p, p.vx * dt, p.vy * dt, p.vz * dt);
     if (p.hitX) p.vx = 0; if (p.hitZ) p.vz = 0;
+    SFX.tickPlayer(p, dt);
     if (p.flying && (p.hitX || p.hitZ)) { /* no step penalty */ }
     // Fall damage
     if (p.onGround || p.inWater || p.onLadder || p.flying) {
@@ -2851,7 +2835,7 @@ const Player = {
     p.damageTimer = 0.5;
     p.health -= amount; p.hurtTimer = 0.3; p.exhaustion += 0.1; p.lastHurtBy = cause;
     if (knock) { p.vx += knock[0]; p.vy += knock[1]; p.vz += knock[2]; }
-    HUD.flashDamage();
+    HUD.flashDamage(); SFX.hurt();
     if (p.health <= 0) this.die(cause);
   },
   die(cause) {
@@ -3003,7 +2987,7 @@ const Interaction = {
     if (!this.breaking || this.breaking.x !== t.x || this.breaking.y !== t.y || this.breaking.z !== t.z) this.breaking = { x: t.x, y: t.y, z: t.z, progress: 0 };
     const time = breakTime(def, Player.held());
     if (time === Infinity) { this.breaking.progress = 0; return; }
-    this.breaking.progress += dt / time;
+    this.breaking.progress += dt / time; SFX.mineTick(dt, def);
     if (Math.random() < dt * 6) Particles.blockBreak(t.x, t.y, t.z, def, 2);
     if (this.breaking.progress >= 1) {
       this.breakBlock(t.x, t.y, t.z, true);
@@ -3020,7 +3004,7 @@ const Interaction = {
     if (drop) for (const d of blockDrops(def, meta, held)) Entities.spawnItem(x + 0.5, y + 0.5, z + 0.5, { name: d.item, count: d.count });
     if (def.id === B.ice && world.getBlock(x, y - 1, z) !== AIR) { world.setBlock(x, y, z, B.water, 0); return; }
     if (def.model === 'door') { const other = (meta & 1) ? y - 1 : y + 1; if (world.getBlock(x, other, z) === id) world.setBlock(x, other, z, AIR); }
-    world.setBlock(x, y, z, AIR, 0);
+    world.setBlock(x, y, z, AIR, 0); SFX.breakBlock(def);
   },
   // Blocks that need support (torches, plants, ladders...) break when the support goes.
   checkSupport(x, y, z) {
@@ -3107,7 +3091,7 @@ const Interaction = {
       if (test(player)) return;
       for (const m of Mobs.list) if (test(m)) return;
     }
-    world.setBlock(x, y, z, def.id, meta);
+    world.setBlock(x, y, z, def.id, meta); SFX.placeBlock(def);
     if (def.model === 'door') world.setBlock(x, y + 1, z, def.id, meta | 1);
     if (def.tileEntity && def.interactive === 'chest') world.setTile(x, y, z, { type: 'chest', slots: new Array(27).fill(null) });
     if (def.onPlace) def.onPlace(x, y, z, meta);
@@ -3121,7 +3105,7 @@ const Interaction = {
     const dmg = item ? item.damage : 1;
     this.attackCooldown = item && item.tool && item.tool.kind === 'axe' ? 1.0 : 0.6;
     const f = Player.forward();
-    mob.hurt(dmg, 'player', [f[0] * 6, 3.5, f[2] * 6]);
+    mob.hurt(dmg, 'player', [f[0] * 6, 3.5, f[2] * 6]); SFX.attack();
     if (item && item.tool && item.tool.kind !== 'shears') Inventory.damageHeldTool();
     player.exhaustion += 0.1;
   },
@@ -3631,7 +3615,7 @@ const Entities = {
   },
 
   // Explosion: destroys blocks in a jittered sphere, damages entities, chains TNT.
-  explode(x, y, z, power) {
+  explode(x, y, z, power) { SFX.explode();
     const R = power;
     Particles.burst(x, y, z, 80, [1, 0.8, 0.4], 6); Particles.burst(x, y, z, 60, [0.4, 0.4, 0.4], 3);
     const chain = [];
@@ -4346,7 +4330,7 @@ const HUD = {
   BUBBLE: ['..XXX..', '.X...X.', 'X.....X', 'X.....X', '.X...X.', '..XXX..'],
   init() {
     const hb = $('hotbar'); hb.innerHTML = '';
-    for (let i = 0; i < 9; i++) { const d = document.createElement('div'); d.className = 'hslot'; d.innerHTML = '<img alt=""><span class="cnt"></span><div class="dur hidden"><i></i></div>'; d.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); player.hotbar = i; HUD.refreshHotbar(); }); hb.appendChild(d); }
+    for (let i = 0; i < 9; i++) { const d = document.createElement('div'); d.className = 'hslot'; d.innerHTML = '<img alt=""><span class="cnt"></span><div class="dur hidden"><i></i></div>'; d.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); player.hotbar = i; HUD.refreshHotbar(); SFX.click(); }); hb.appendChild(d); }
     this.refreshHotbar();
   },
   refreshHotbar() {
@@ -4532,7 +4516,7 @@ const Game = {
     Blocks.resolveTiles(Atlas);
     Events.on('atlasRebuilt', () => Blocks.resolveTiles(Atlas));
     Mesher.init(); ChunkManager.init(this.scene); Entities.init(this.scene); Mobs.init(this.scene); Particles.init(this.scene);
-    Sky.init(this.scene); Weather.init(this.scene); Interaction.init(this.scene); Screens.init(); HUD.init(); Input.init(this.canvas); Menus.init(); if (IS_TOUCH_DEVICE) { $('rd-input').value = '4'; } TouchUI.init(); AICompanion.init(this.scene);
+    Sky.init(this.scene); Weather.init(this.scene); Interaction.init(this.scene); Screens.init(); HUD.init(); Input.init(this.canvas); Menus.init(); if (IS_TOUCH_DEVICE) { $('rd-input').value = '4'; } SFX.init(); TouchUI.init(); AICompanion.init(this.scene);
     this.last = performance.now();
     requestAnimationFrame((t) => this.loop(t));
     console.log('Voxelcraft ready. Blocks: ' + Blocks.byId.length + ', items: ' + Items.list.length + ', atlas ' + Atlas.size + 'px');
@@ -4612,7 +4596,7 @@ const Game = {
         if (ChunkManager.isReady(player.x, player.z)) {
           this.ready = true; $('loading').classList.add('hidden');
           if (this.freshSpawn) this.settleSpawn(); else if (Physics.intersects(player)) player.y = world.getHeight(floor(player.x), floor(player.z)) + 1;
-          Input.lock(); TouchUI.setPlaying(true); AICompanion.spawnNearPlayer(); HUD.message(IS_TOUCH_DEVICE ? '已开启横屏 · 左摇杆走动 · 右屏划动转视角 · 点右上角 🤖 指挥 AI 队友' : '点击画面锁定鼠标 · 按 E 开背包 · 点右上角 🤖 指挥 AI 队友');
+          Input.lock(); TouchUI.setPlaying(true); AICompanion.spawnNearPlayer(); HUD.message(IS_TOUCH_DEVICE ? '已开启横屏与音效 · 点右上角 👑 AI创世队友 解锁全权限联机' : '点击画面锁定鼠标 · 点右上角 👑 AI创世队友 下达全权限指令');
         }
       } else if (!this.paused) {
         Player.update(dt);
@@ -4646,18 +4630,159 @@ const Game = {
 };
 
 /* ============================================================================
-   20. VOICEFORGE LANDSCAPE + MOBILE TOUCH CONTROLS + 3D AI COMPANION
+   20. VOICEFORGE WEBAUDIO SFX + LANDSCAPE TOUCH + FULL-OP 3D AI COMPANION
    ========================================================================== */
+const SFX = {
+  ctx: null, enabled: true, noiseBuf: null,
+  stepDist: 0, prevX: 0, prevZ: 0, prevInWater: false, mineCD: 0,
+
+  init() {
+    const unlock = () => {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ctx = new AC();
+        this.noiseBuf = this.makeNoiseBuffer();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    };
+    window.addEventListener('touchstart', unlock, { passive: true });
+    window.addEventListener('pointerdown', unlock, { passive: true });
+    window.addEventListener('keydown', unlock, { passive: true });
+    const btn = $('btn-sfx-toggle');
+    if (btn) {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.enabled = !this.enabled;
+        btn.textContent = this.enabled ? '🔊 音效' : '🔇 静音';
+        if (this.enabled) this.click();
+      });
+    }
+  },
+
+  makeNoiseBuffer() {
+    const len = this.ctx.sampleRate * 0.5;
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    return buf;
+  },
+
+  ready() {
+    if (!this.enabled) return false;
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      this.ctx = new AC();
+      this.noiseBuf = this.makeNoiseBuffer();
+    }
+    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    return true;
+  },
+
+  noise(dur, freq, q, gain, type = 'bandpass') {
+    if (!this.ready() || !this.noiseBuf) return;
+    const t = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuf;
+    const f = this.ctx.createBiquadFilter();
+    f.type = type; f.frequency.setValueAtTime(freq, t); f.Q.value = q;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    src.connect(f); f.connect(g); g.connect(this.ctx.destination);
+    src.start(t); src.stop(t + dur + 0.01);
+  },
+
+  tone(freq1, freq2, dur, gain, wave = 'triangle') {
+    if (!this.ready()) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    osc.type = wave;
+    osc.frequency.setValueAtTime(freq1, t);
+    if (freq2 !== freq1) osc.frequency.exponentialRampToValueAtTime(Math.max(20, freq2), t + dur);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(g); g.connect(this.ctx.destination);
+    osc.start(t); osc.stop(t + dur + 0.01);
+  },
+
+  matKind(def) {
+    if (!def || !def.name) return 'stone';
+    const n = def.name;
+    if (/glass|ice/.test(n)) return 'glass';
+    if (/wood|plank|log|chest|craft|book|door|ladder/.test(n)) return 'wood';
+    if (/grass|dirt|sand|gravel|snow|leaves/.test(n)) return 'grass';
+    return 'stone';
+  },
+
+  click() { this.tone(620, 480, 0.045, 0.08, 'square'); },
+  jump() { this.tone(170, 320, 0.09, 0.09, 'sine'); },
+  attack() { this.noise(0.07, 1400, 1.2, 0.14); this.tone(240, 110, 0.08, 0.14, 'sawtooth'); },
+  hurt() { this.tone(190, 85, 0.18, 0.22, 'sawtooth'); this.noise(0.12, 600, 1, 0.16); },
+  splash() { this.noise(0.24, 900, 0.8, 0.18, 'bandpass'); this.tone(280, 120, 0.15, 0.08, 'sine'); },
+  explode() {
+    this.noise(0.55, 180, 0.7, 0.42, 'lowpass');
+    this.tone(110, 28, 0.48, 0.35, 'sawtooth');
+  },
+  magic() {
+    this.tone(523, 784, 0.14, 0.12, 'sine');
+    setTimeout(() => this.tone(659, 1046, 0.18, 0.10, 'triangle'), 70);
+  },
+  breakBlock(def) {
+    const k = this.matKind(def);
+    const jitter = 0.88 + Math.random() * 0.24;
+    if (k === 'glass') { this.noise(0.14, 4200 * jitter, 2.5, 0.22, 'highpass'); this.tone(1800 * jitter, 900, 0.09, 0.12, 'triangle'); }
+    else if (k === 'wood') { this.tone(190 * jitter, 95, 0.10, 0.18, 'triangle'); this.noise(0.09, 950 * jitter, 1.8, 0.14); }
+    else if (k === 'grass') { this.noise(0.11, 700 * jitter, 1.1, 0.18); this.tone(140 * jitter, 70, 0.08, 0.10, 'sine'); }
+    else { this.noise(0.12, 1300 * jitter, 1.5, 0.20); this.tone(160 * jitter, 65, 0.10, 0.18, 'square'); }
+  },
+  placeBlock(def) {
+    const k = this.matKind(def);
+    const jitter = 0.92 + Math.random() * 0.16;
+    if (k === 'wood') { this.tone(240 * jitter, 140, 0.075, 0.16, 'triangle'); }
+    else if (k === 'grass') { this.noise(0.07, 620 * jitter, 1.2, 0.14); }
+    else { this.tone(200 * jitter, 110, 0.07, 0.15, 'triangle'); this.noise(0.05, 1100 * jitter, 1.5, 0.10); }
+  },
+  mineTick(dt, def) {
+    this.mineCD -= dt;
+    if (this.mineCD <= 0) {
+      this.mineCD = 0.22;
+      const k = this.matKind(def);
+      this.noise(0.045, k === 'grass' ? 680 : 1250, 1.8, 0.08);
+    }
+  },
+  step(def) {
+    const k = this.matKind(def);
+    const jitter = 0.85 + Math.random() * 0.3;
+    if (k === 'grass') this.noise(0.055, 620 * jitter, 1.2, 0.085);
+    else if (k === 'wood') this.tone(175 * jitter, 95, 0.05, 0.08, 'triangle');
+    else this.noise(0.05, 1100 * jitter, 1.6, 0.08);
+  },
+  tickPlayer(p, dt) {
+    if (p.inWater && !this.prevInWater) this.splash();
+    this.prevInWater = p.inWater;
+    const d = Math.hypot(p.x - this.prevX, p.z - this.prevZ);
+    this.prevX = p.x; this.prevZ = p.z;
+    if (p.onGround && !p.flying && !p.sneaking && d < 2) {
+      this.stepDist += d;
+      if (this.stepDist > 1.75) {
+        this.stepDist = 0;
+        const below = world.getDef(floor(p.x), floor(p.y - 0.1), floor(p.z));
+        this.step(below);
+      }
+    }
+  }
+};
+
 const TouchUI = {
   lookId: null, lookX: 0, lookY: 0,
   joyId: null, joyCX: 0, joyCY: 0,
   sneakToggle: false, lastJumpTap: 0,
-  wantLandscape: IS_TOUCH_DEVICE,
-  playing: false,
+  wantLandscape: IS_TOUCH_DEVICE, playing: false,
 
-  isVirtualLandscape() {
-    return $('app').classList.contains('vf-landscape');
-  },
+  isVirtualLandscape() { return $('app').classList.contains('vf-landscape'); },
 
   syncLandscape() {
     const app = $('app');
@@ -4667,7 +4792,6 @@ const TouchUI = {
     if (btn) btn.textContent = needVL ? '🔄 切竖屏' : '🔄 切横屏';
     const sbtn = $('btn-start-orient');
     if (sbtn) sbtn.textContent = needVL ? '🔄 切回竖屏' : '🔄 切换横屏';
-    // Reset any in-flight joystick/look touch when orientation changes
     this.lookId = null; this.joyId = null; Input.joyX = 0; Input.joyY = 0;
     const knob = $('joy-knob');
     if (knob) knob.style.transform = 'translate(0px, 0px)';
@@ -4679,8 +4803,7 @@ const TouchUI = {
     $('touch-hud').classList.toggle('show', showControls);
     if (!showControls) {
       this.lookId = null; this.joyId = null;
-      Input.joyX = 0; Input.joyY = 0;
-      Input.buttons[0] = false; Input.buttons[2] = false;
+      Input.joyX = 0; Input.joyY = 0; Input.buttons[0] = false; Input.buttons[2] = false;
       const knob = $('joy-knob');
       if (knob) knob.style.transform = 'translate(0px, 0px)';
     }
@@ -4699,19 +4822,17 @@ const TouchUI = {
       if (e) e.stopPropagation();
       this.wantLandscape = !this.wantLandscape;
       this.syncLandscape();
+      SFX.click();
     };
     $('btn-touch-orient').addEventListener('click', toggleOrient);
     const sbtn = $('btn-start-orient');
     if (sbtn) sbtn.addEventListener('click', toggleOrient);
 
-    // Right-area touch drag to look around (auto-rotated for virtual landscape!)
     canvas.addEventListener('touchstart', (e) => {
       if (!Game.running || !Game.ready || Game.paused || Screens.isOpen()) return;
       for (const t of e.changedTouches) {
         if (this.lookId === null && t.identifier !== this.joyId) {
-          this.lookId = t.identifier;
-          this.lookX = t.clientX;
-          this.lookY = t.clientY;
+          this.lookId = t.identifier; this.lookX = t.clientX; this.lookY = t.clientY;
         }
       }
     }, { passive: true });
@@ -4721,60 +4842,44 @@ const TouchUI = {
       const isVL = this.isVirtualLandscape();
       for (const t of e.changedTouches) {
         if (t.identifier === this.lookId) {
-          const rdx = t.clientX - this.lookX;
-          const rdy = t.clientY - this.lookY;
-          this.lookX = t.clientX;
-          this.lookY = t.clientY;
-          const dx = isVL ? rdy : rdx;
-          const dy = isVL ? -rdx : rdy;
-          Input.dx += dx * 2.1;
-          Input.dy += dy * 2.1;
+          const rdx = t.clientX - this.lookX, rdy = t.clientY - this.lookY;
+          this.lookX = t.clientX; this.lookY = t.clientY;
+          Input.dx += (isVL ? rdy : rdx) * 2.1;
+          Input.dy += (isVL ? -rdx : rdy) * 2.1;
           e.preventDefault();
         }
       }
     }, { passive: false });
 
-    const endLook = (e) => {
-      for (const t of e.changedTouches) {
-        if (t.identifier === this.lookId) this.lookId = null;
-      }
-    };
+    const endLook = (e) => { for (const t of e.changedTouches) if (t.identifier === this.lookId) this.lookId = null; };
     canvas.addEventListener('touchend', endLook, { passive: true });
     canvas.addEventListener('touchcancel', endLook, { passive: true });
 
-    // Left virtual joystick (auto-rotated for virtual landscape!)
     const updateJoy = (tx, ty) => {
       const maxR = 42;
       const rawX = tx - this.joyCX, rawY = ty - this.joyCY;
       const isVL = this.isVirtualLandscape();
-      let dx = isVL ? rawY : rawX;
-      let dy = isVL ? -rawX : rawY;
+      let dx = isVL ? rawY : rawX, dy = isVL ? -rawX : rawY;
       const dist = Math.hypot(dx, dy);
       if (dist > maxR) { dx = dx / dist * maxR; dy = dy / dist * maxR; }
       joyKnob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
-      Input.joyX = dx / maxR;
-      Input.joyY = -dy / maxR;
+      Input.joyX = dx / maxR; Input.joyY = -dy / maxR;
     };
     joyZone.addEventListener('touchstart', (e) => {
       e.preventDefault(); e.stopPropagation();
-      const t = e.changedTouches[0];
-      this.joyId = t.identifier;
+      const t = e.changedTouches[0]; this.joyId = t.identifier;
       const r = joyZone.getBoundingClientRect();
-      this.joyCX = r.left + r.width / 2;
-      this.joyCY = r.top + r.height / 2;
+      this.joyCX = r.left + r.width / 2; this.joyCY = r.top + r.height / 2;
       updateJoy(t.clientX, t.clientY);
     }, { passive: false });
     joyZone.addEventListener('touchmove', (e) => {
       e.preventDefault(); e.stopPropagation();
-      for (const t of e.changedTouches) {
-        if (t.identifier === this.joyId) updateJoy(t.clientX, t.clientY);
-      }
+      for (const t of e.changedTouches) if (t.identifier === this.joyId) updateJoy(t.clientX, t.clientY);
     }, { passive: false });
     const resetJoy = (e) => {
       for (const t of e.changedTouches) {
         if (t.identifier === this.joyId) {
-          this.joyId = null;
-          Input.joyX = 0; Input.joyY = 0;
+          this.joyId = null; Input.joyX = 0; Input.joyY = 0;
           joyKnob.style.transform = 'translate(0px, 0px)';
         }
       }
@@ -4782,40 +4887,27 @@ const TouchUI = {
     joyZone.addEventListener('touchend', resetJoy, { passive: true });
     joyZone.addEventListener('touchcancel', resetJoy, { passive: true });
 
-    // Action buttons
     const mineBtn = $('btn-act-mine');
-    mineBtn.addEventListener('touchstart', (e) => {
-      e.preventDefault(); e.stopPropagation();
-      mineBtn.classList.add('pressed');
-      Input.buttons[0] = true;
-      Events.emit('mousedown', 0);
-    }, { passive: false });
+    mineBtn.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); mineBtn.classList.add('pressed'); Input.buttons[0] = true; Events.emit('mousedown', 0); }, { passive: false });
     const endMine = () => { mineBtn.classList.remove('pressed'); Input.buttons[0] = false; };
     mineBtn.addEventListener('touchend', endMine, { passive: true });
     mineBtn.addEventListener('touchcancel', endMine, { passive: true });
 
     const placeBtn = $('btn-act-place');
-    placeBtn.addEventListener('touchstart', (e) => {
-      e.preventDefault(); e.stopPropagation();
-      placeBtn.classList.add('pressed');
-      Input.buttons[2] = true;
-      Events.emit('mousedown', 2);
-    }, { passive: false });
+    placeBtn.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); placeBtn.classList.add('pressed'); Input.buttons[2] = true; Events.emit('mousedown', 2); }, { passive: false });
     const endPlace = () => { placeBtn.classList.remove('pressed'); Input.buttons[2] = false; };
     placeBtn.addEventListener('touchend', endPlace, { passive: true });
     placeBtn.addEventListener('touchcancel', endPlace, { passive: true });
 
     const jumpBtn = $('btn-act-jump');
     jumpBtn.addEventListener('touchstart', (e) => {
-      e.preventDefault(); e.stopPropagation();
-      jumpBtn.classList.add('pressed');
+      e.preventDefault(); e.stopPropagation(); jumpBtn.classList.add('pressed');
       const now = performance.now();
-      if (Player.isCreative() && now - this.lastJumpTap < 320) {
+      if ((Player.isCreative() || AICompanion.canPlayerFly) && now - this.lastJumpTap < 320) {
         player.flying = !player.flying;
         HUD.message(player.flying ? '已开启飞行' : '已关闭飞行');
       }
-      this.lastJumpTap = now;
-      Input.keys.Space = true;
+      this.lastJumpTap = now; Input.keys.Space = true;
     }, { passive: false });
     const endJump = () => { jumpBtn.classList.remove('pressed'); Input.keys.Space = false; };
     jumpBtn.addEventListener('touchend', endJump, { passive: true });
@@ -4824,37 +4916,16 @@ const TouchUI = {
     const sneakBtn = $('btn-act-sneak');
     sneakBtn.addEventListener('touchstart', (e) => {
       e.preventDefault(); e.stopPropagation();
-      if (player.flying) {
-        sneakBtn.classList.add('pressed');
-        Input.keys.ShiftLeft = true;
-      } else {
-        this.sneakToggle = !this.sneakToggle;
-        sneakBtn.classList.toggle('sneak-on', this.sneakToggle);
-        Input.keys.ShiftLeft = this.sneakToggle;
-      }
+      if (player.flying) { sneakBtn.classList.add('pressed'); Input.keys.ShiftLeft = true; }
+      else { this.sneakToggle = !this.sneakToggle; sneakBtn.classList.toggle('sneak-on', this.sneakToggle); Input.keys.ShiftLeft = this.sneakToggle; }
     }, { passive: false });
-    const endSneak = () => {
-      if (player.flying) { sneakBtn.classList.remove('pressed'); Input.keys.ShiftLeft = false; }
-    };
+    const endSneak = () => { if (player.flying) { sneakBtn.classList.remove('pressed'); Input.keys.ShiftLeft = false; } };
     sneakBtn.addEventListener('touchend', endSneak, { passive: true });
     sneakBtn.addEventListener('touchcancel', endSneak, { passive: true });
 
-    // Top quick bar buttons
-    $('btn-touch-inv').addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (!Game.running || !Game.ready) return;
-      if (Screens.isOpen()) Screens.close(); else Screens.open('inventory');
-    });
-    $('btn-touch-mode').addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (!Game.running || !Game.ready) return;
-      Game.toggleMode();
-    });
-    $('btn-touch-pause').addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (!Game.running) return;
-      if (Game.paused) Game.resume(); else Game.pause();
-    });
+    $('btn-touch-inv').addEventListener('click', (e) => { e.stopPropagation(); SFX.click(); if (!Game.running || !Game.ready) return; if (Screens.isOpen()) Screens.close(); else Screens.open('inventory'); });
+    $('btn-touch-mode').addEventListener('click', (e) => { e.stopPropagation(); SFX.click(); if (!Game.running || !Game.ready) return; Game.toggleMode(); });
+    $('btn-touch-pause').addEventListener('click', (e) => { e.stopPropagation(); SFX.click(); if (!Game.running) return; if (Game.paused) Game.resume(); else Game.pause(); });
   },
 
   setPlaying(on) {
@@ -4869,11 +4940,11 @@ const AICompanion = {
   scene: null, group: null, head: null, armL: null, armR: null, legL: null, legR: null,
   labelSprite: null, labelCanvas: null, labelCtx: null, labelTex: null,
   x: 0, y: 80, z: 0, yaw: 0, vy: 0, walkPhase: 0, swingTimer: 0,
-  mode: 'follow',
+  mode: 'follow', autoGuard: true, guardCD: 0, canPlayerFly: false,
   buildQueue: [], buildCooldown: 0,
   roles: [], currentRole: null, history: [], busy: false,
   ttsEnabled: true, audioEl: null, activeAudioUrl: null,
-  speechText: '', speechTimer: 0, ambientTimer: 22, lastBiome: '',
+  speechText: '', speechTimer: 0, ambientTimer: 25, lastBiome: '',
 
   init(scene) {
     this.scene = scene;
@@ -4892,13 +4963,13 @@ const AICompanion = {
         list = raw.map((r, i) => ({
           id: String(r.id ?? ('role_' + i)),
           name: r.name || ('角色' + (i + 1)),
-          desc: r.desc || r.prompt || r.persona || r.systemPrompt || '热情、机灵的3D方块世界冒险搭档，说话自然简短带点俏皮。',
+          desc: r.desc || r.prompt || r.persona || r.systemPrompt || '热情、全能的3D方块世界创世神级搭档。',
           voiceId: r.voiceId || r.fishVoiceId || ''
         }));
       }
     } catch (e) {}
     if (!list.length) {
-      list = [{ id: 'default_mc', name: '小搭档', desc: '热情、靠谱的方块世界冒险队友，喜欢帮玩家盖房子、插火把、探险聊天。', voiceId: '' }];
+      list = [{ id: 'default_mc', name: '创世搭档', desc: '热情、拥有全服最高OP权限的方块世界搭档，能建城堡、炸山、刷怪、发神装、控天气、打怪护驾。', voiceId: '' }];
     }
     this.roles = list;
     this.currentRole = list[0];
@@ -4907,15 +4978,15 @@ const AICompanion = {
     list.forEach((r, idx) => {
       const opt = document.createElement('option');
       opt.value = String(idx);
-      opt.textContent = '🤖 ' + r.name;
+      opt.textContent = '👑 ' + r.name;
       sel.appendChild(opt);
     });
     sel.addEventListener('change', () => {
       const idx = parseInt(sel.value, 10) || 0;
       this.currentRole = this.roles[idx] || this.roles[0];
       this.history = [];
-      this.updateLabel(this.currentRole.name, '我来陪你玩啦！');
-      this.appendLog('sys', `已切换 AI 队友：${this.currentRole.name}`);
+      this.updateLabel(this.currentRole.name, '全权限已就位！');
+      this.appendLog('sys', `已切换 AI 创世队友：${this.currentRole.name}`);
     });
   },
 
@@ -4923,61 +4994,45 @@ const AICompanion = {
     const g = new THREE.Group();
     const skinMat = new THREE.MeshLambertMaterial({ color: 0xffd7ba });
     const hairMat = new THREE.MeshLambertMaterial({ color: 0x2c2f3b });
-    const shirtMat = new THREE.MeshLambertMaterial({ color: 0x3b82f6 });
-    const accentMat = new THREE.MeshLambertMaterial({ color: 0x60a5fa });
+    const shirtMat = new THREE.MeshLambertMaterial({ color: 0x6366f1 });
+    const accentMat = new THREE.MeshLambertMaterial({ color: 0xfacc15 });
     const pantsMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
     const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111827 });
 
     const legGeo = new THREE.BoxGeometry(0.22, 0.68, 0.22);
-    this.legL = new THREE.Mesh(legGeo, pantsMat);
-    this.legL.position.set(-0.13, 0.34, 0);
-    this.legR = new THREE.Mesh(legGeo, pantsMat);
-    this.legR.position.set(0.13, 0.34, 0);
+    this.legL = new THREE.Mesh(legGeo, pantsMat); this.legL.position.set(-0.13, 0.34, 0);
+    this.legR = new THREE.Mesh(legGeo, pantsMat); this.legR.position.set(0.13, 0.34, 0);
     g.add(this.legL, this.legR);
 
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.66, 0.26), shirtMat);
-    torso.position.set(0, 1.01, 0);
-    const scarf = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.12, 0.30), accentMat);
-    scarf.position.set(0, 1.32, 0);
-    g.add(torso, scarf);
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.66, 0.26), shirtMat); torso.position.set(0, 1.01, 0);
+    const crown = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.10, 0.42), accentMat); crown.position.set(0, 1.90, 0);
+    const scarf = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.10, 0.30), accentMat); scarf.position.set(0, 1.32, 0);
+    g.add(torso, scarf, crown);
 
     const armGeo = new THREE.BoxGeometry(0.18, 0.62, 0.18);
-    this.armL = new THREE.Mesh(armGeo, skinMat);
-    this.armL.position.set(-0.35, 1.02, 0);
-    this.armR = new THREE.Mesh(armGeo, skinMat);
-    this.armR.position.set(0.35, 1.02, 0);
+    this.armL = new THREE.Mesh(armGeo, skinMat); this.armL.position.set(-0.35, 1.02, 0);
+    this.armR = new THREE.Mesh(armGeo, skinMat); this.armR.position.set(0.35, 1.02, 0);
     g.add(this.armL, this.armR);
 
     const headGrp = new THREE.Group();
     headGrp.position.set(0, 1.60, 0);
     const headMesh = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), skinMat);
-    const hairTop = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.16, 0.50), hairMat);
-    hairTop.position.set(0, 0.20, 0);
-    const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.42, 0.14), hairMat);
-    hairBack.position.set(0, 0.02, -0.20);
-    const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.02), eyeMat);
-    eyeL.position.set(-0.10, 0.02, 0.235);
-    const eyeR = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.02), eyeMat);
-    eyeR.position.set(0.10, 0.02, 0.235);
+    const hairTop = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.16, 0.50), hairMat); hairTop.position.set(0, 0.20, 0);
+    const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.42, 0.14), hairMat); hairBack.position.set(0, 0.02, -0.20);
+    const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.02), eyeMat); eyeL.position.set(-0.10, 0.02, 0.235);
+    const eyeR = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.02), eyeMat); eyeR.position.set(0.10, 0.02, 0.235);
     headGrp.add(headMesh, hairTop, hairBack, eyeL, eyeR);
     this.head = headGrp;
     g.add(headGrp);
 
-    const cv = document.createElement('canvas');
-    cv.width = 512; cv.height = 160;
-    this.labelCanvas = cv;
-    this.labelCtx = cv.getContext('2d');
-    this.labelTex = new THREE.CanvasTexture(cv);
-    this.labelTex.minFilter = THREE.LinearFilter;
-    const spMat = new THREE.SpriteMaterial({ map: this.labelTex, transparent: true, depthTest: false });
-    this.labelSprite = new THREE.Sprite(spMat);
-    this.labelSprite.position.set(0, 2.38, 0);
-    this.labelSprite.scale.set(2.4, 0.75, 1);
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 160;
+    this.labelCanvas = cv; this.labelCtx = cv.getContext('2d');
+    this.labelTex = new THREE.CanvasTexture(cv); this.labelTex.minFilter = THREE.LinearFilter;
+    this.labelSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.labelTex, transparent: true, depthTest: false }));
+    this.labelSprite.position.set(0, 2.48, 0); this.labelSprite.scale.set(2.5, 0.78, 1);
     g.add(this.labelSprite);
 
-    g.visible = false;
-    this.group = g;
-    this.scene.add(g);
+    g.visible = false; this.group = g; this.scene.add(g);
   },
 
   updateLabel(name, bubble) {
@@ -4987,120 +5042,90 @@ const AICompanion = {
       const txt = bubble.length > 26 ? bubble.slice(0, 25) + '…' : bubble;
       ctx.font = '600 24px -apple-system, sans-serif';
       const tw = Math.min(470, ctx.measureText(txt).width + 36);
-      const bx = (w - tw) / 2;
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-      this.roundRect(ctx, bx, 12, tw, 54, 16);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.fillStyle = '#ffffff';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+      this.roundRect(ctx, (w - tw) / 2, 12, tw, 54, 16); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(txt, w / 2, 39, tw - 20);
     }
     ctx.font = '700 26px -apple-system, sans-serif';
-    const nw = Math.min(340, ctx.measureText(name).width + 34);
-    ctx.fillStyle = 'rgba(10, 132, 255, 0.82)';
-    this.roundRect(ctx, (w - nw) / 2, 82, nw, 42, 12);
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(name, w / 2, 103);
+    const nw = Math.min(340, ctx.measureText('👑 ' + name).width + 34);
+    ctx.fillStyle = 'rgba(99, 102, 241, 0.88)';
+    this.roundRect(ctx, (w - nw) / 2, 82, nw, 42, 12); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('👑 ' + name, w / 2, 103);
     this.labelTex.needsUpdate = true;
   },
 
   roundRect(ctx, x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r);
-    ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r);
-    ctx.arcTo(x, y, x + w, y, r);
-    ctx.closePath();
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
   },
 
   bindUI() {
     $('btn-ai-toggle').addEventListener('click', (e) => {
-      e.stopPropagation();
-      const p = $('ai-panel');
-      p.classList.toggle('open');
+      e.stopPropagation(); SFX.click();
+      const p = $('ai-panel'); p.classList.toggle('open');
       if (p.classList.contains('open') && !IS_TOUCH_DEVICE) Input.unlock();
     });
-    $('ai-close-btn').addEventListener('click', () => $('ai-panel').classList.remove('open'));
+    $('ai-close-btn').addEventListener('click', () => { SFX.click(); $('ai-panel').classList.remove('open'); });
+    $('ai-guard-btn').addEventListener('click', () => {
+      this.autoGuard = !this.autoGuard;
+      $('ai-guard-btn').classList.toggle('on', this.autoGuard);
+      $('ai-guard-btn').textContent = this.autoGuard ? '🛡 护驾' : '🛡 关闭';
+      SFX.click();
+    });
     $('ai-tts-btn').addEventListener('click', () => {
       this.ttsEnabled = !this.ttsEnabled;
       $('ai-tts-btn').classList.toggle('on', this.ttsEnabled);
       $('ai-tts-btn').textContent = this.ttsEnabled ? '🔊 语音' : '🔇 静音';
     });
-    $('ai-tp-btn').addEventListener('click', () => {
-      this.spawnNearPlayer();
-      this.say('我瞬移过来啦，随时听你指挥！');
-    });
+    $('ai-tp-btn').addEventListener('click', () => { this.spawnNearPlayer(); SFX.magic(); this.say('已瞬移到你身边，随时听候调遣！'); });
     document.querySelectorAll('.ai-chip').forEach(btn => {
       btn.addEventListener('click', () => {
         const cmd = btn.getAttribute('data-cmd');
-        if (cmd) this.sendUserMessage(cmd);
+        if (cmd) { SFX.click(); this.sendUserMessage(cmd); }
       });
     });
     $('ai-send').addEventListener('click', () => {
-      const inp = $('ai-input');
-      const v = inp.value.trim();
-      if (!v) return;
-      inp.value = '';
-      this.sendUserMessage(v);
+      const inp = $('ai-input'); const v = inp.value.trim(); if (!v) return;
+      inp.value = ''; this.sendUserMessage(v);
     });
-    $('ai-input').addEventListener('keydown', (e) => {
-      e.stopPropagation();
-      if (e.key === 'Enter') $('ai-send').click();
-    });
+    $('ai-input').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') $('ai-send').click(); });
   },
 
   spawnNearPlayer() {
     if (!this.group) return;
     const f = Player.forward();
-    const tx = player.x + f[0] * 3.0;
-    const tz = player.z + f[2] * 3.0;
+    const tx = player.x + f[0] * 3.0, tz = player.z + f[2] * 3.0;
     const ty = world.isLoaded(floor(tx), floor(tz)) ? world.getHeight(floor(tx), floor(tz)) : player.y;
     this.x = tx; this.y = ty; this.z = tz; this.vy = 0;
-    this.group.position.set(this.x, this.y, this.z);
-    this.group.visible = true;
-    this.updateLabel(this.currentRole ? this.currentRole.name : '小搭档', '我在这里！');
+    this.group.position.set(this.x, this.y, this.z); this.group.visible = true;
+    this.updateLabel(this.currentRole ? this.currentRole.name : '创世搭档', 'OP全权限已开启！');
     this.speechTimer = 4;
     if ($('ai-log').children.length === 0) {
-      this.appendLog('bot', `${this.currentRole.name}：已进入你的方块世界！点上方快捷指令或直接打字，我可以陪你探险、盖木屋、造桥、插火把、挖矿～`);
+      this.appendLog('bot', `${this.currentRole.name}：我已获得全服创世权限！建城堡、造泳池、TNT爆破、刷动物/怪物、给任意神装、回满血、开飞行、控天气时间，一句话就能办到，还会自动帮你打怪护驾～`);
     }
   },
 
-  hide() {
-    if (this.group) this.group.visible = false;
-    this.buildQueue = [];
-  },
+  hide() { if (this.group) this.group.visible = false; this.buildQueue = []; },
 
   appendLog(kind, text) {
-    const log = $('ai-log');
-    const div = document.createElement('div');
-    div.className = 'ai-msg ' + kind;
-    div.textContent = text;
-    log.appendChild(div);
-    while (log.children.length > 24) log.removeChild(log.firstChild);
+    const log = $('ai-log'); const div = document.createElement('div');
+    div.className = 'ai-msg ' + kind; div.textContent = text; log.appendChild(div);
+    while (log.children.length > 26) log.removeChild(log.firstChild);
     log.scrollTop = log.scrollHeight;
   },
 
   showToast(text) {
-    const el = $('ai-toast');
-    el.textContent = `${this.currentRole.name}：${text}`;
-    el.style.display = 'block';
-    clearTimeout(this._toastTid);
+    const el = $('ai-toast'); el.textContent = `👑 ${this.currentRole.name}：${text}`;
+    el.style.display = 'block'; clearTimeout(this._toastTid);
     this._toastTid = setTimeout(() => { el.style.display = 'none'; }, 5500);
   },
 
   say(text, speak = false) {
-    this.speechText = text;
-    this.speechTimer = 6;
-    this.updateLabel(this.currentRole.name, text);
-    this.showToast(text);
+    this.speechText = text; this.speechTimer = 6;
+    this.updateLabel(this.currentRole.name, text); this.showToast(text);
     if (speak && this.ttsEnabled) this.speakText(text);
   },
 
@@ -5117,49 +5142,63 @@ const AICompanion = {
       if (savedEngine === 'fish' && fishKey) {
         const refId = (this.currentRole && this.currentRole.voiceId) || (localStorage.getItem('FISH_VOICE_ID') || '').trim() || null;
         const r = await fetch('/api/fish/v1/tts', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + fishKey },
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + fishKey },
           body: JSON.stringify({ text: clean, reference_id: refId, model: 'fish-speech-1.4', format: 'mp3', normalize_loudness: true })
         });
         if (r.ok) blob = await r.blob();
       } else if (savedEngine === 'siliconflow' && siliKey) {
         const voiceId = (localStorage.getItem('SILICONFLOW_VOICE_ID') || '').trim() || 'FunAudioLLM/CosyVoice2-0.5B';
         const r = await fetch('/api/siliconflow/tts', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + siliKey },
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + siliKey },
           body: JSON.stringify({ model: 'FunAudioLLM/CosyVoice2-0.5B', input: clean, voice: voiceId, response_format: 'mp3' })
         });
         if (r.ok) blob = await r.blob();
       }
       if (blob && blob.size > 200) {
-        this.activeAudioUrl = URL.createObjectURL(blob);
-        this.audioEl.src = this.activeAudioUrl;
-        await this.audioEl.play().catch(() => {});
-        return;
+        this.activeAudioUrl = URL.createObjectURL(blob); this.audioEl.src = this.activeAudioUrl;
+        await this.audioEl.play().catch(() => {}); return;
       }
     } catch (e) {}
     if ('speechSynthesis' in window) {
-      try {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(clean);
-        u.lang = 'zh-CN';
-        window.speechSynthesis.speak(u);
-      } catch (e) {}
+      try { window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(clean); u.lang = 'zh-CN'; window.speechSynthesis.speak(u); } catch (e) {}
     }
   },
 
-  detectFallbackAction(msg) {
-    if (/木屋|小屋|盖房|建房|房子/.test(msg)) return 'BUILD_HOUSE';
-    if (/瞭望塔|高塔|盖塔|塔/.test(msg)) return 'BUILD_TOWER';
-    if (/桥|铺路/.test(msg)) return 'BUILD_BRIDGE';
-    if (/火把|照亮|好黑|点灯/.test(msg)) return 'PLACE_TORCH';
-    if (/挖|通道|采矿/.test(msg)) return 'MINE_HERE';
-    if (/物资|工具|食物|装备|给点/.test(msg)) return 'GIVE_TOOLS';
-    if (/天亮|早上|白天/.test(msg)) return 'DAYTIME';
-    if (/别动|停|待命|原地/.test(msg)) return 'STAY';
-    if (/跟着|过来|探险/.test(msg)) return 'FOLLOW';
-    if (/跳|庆祝|开心/.test(msg)) return 'JUMP_CHEER';
-    return 'FOLLOW';
+  detectFallbackActions(msg) {
+    const acts = [];
+    if (/城堡|要塞|堡垒/.test(msg)) acts.push('BUILD_CASTLE');
+    else if (/木屋|小屋|盖房|建房|房子/.test(msg)) acts.push('BUILD_HOUSE');
+    if (/泳池|水池|喷泉/.test(msg)) acts.push('BUILD_POOL');
+    if (/瞭望塔|高塔|盖塔/.test(msg)) acts.push('BUILD_TOWER');
+    if (/桥|铺路/.test(msg)) acts.push('BUILD_BRIDGE');
+    if (/大树|种树/.test(msg)) acts.push('BUILD_TREE');
+    if (/平整|平地|推平/.test(msg)) acts.push('FLATTEN');
+    if (/TNT|炸|爆破/.test(msg)) acts.push('TNT_BLAST');
+    if (/火把|照亮|好黑|点灯/.test(msg)) acts.push('PLACE_TORCH');
+    if (/挖|通道|采矿/.test(msg)) acts.push('MINE_HERE');
+    if (/清怪|杀怪|护驾|怪物清/.test(msg)) acts.push('CLEAR_MOBS');
+    if (/僵尸/.test(msg)) acts.push('SPAWN_MOB:zombie:3');
+    else if (/苦力怕|爬行者/.test(msg)) acts.push('SPAWN_MOB:creeper:2');
+    else if (/骷髅/.test(msg)) acts.push('SPAWN_MOB:skeleton:2');
+    else if (/羊|萌宠|动物/.test(msg)) acts.push('SPAWN_MOB:sheep:3;SPAWN_MOB:pig:2');
+    else if (/猪/.test(msg)) acts.push('SPAWN_MOB:pig:3');
+    else if (/牛/.test(msg)) acts.push('SPAWN_MOB:cow:3');
+    else if (/鸡/.test(msg)) acts.push('SPAWN_MOB:chicken:4');
+    if (/钻石|神装|满级/.test(msg)) acts.push('GIVE_DIAMOND');
+    else if (/物资|工具|食物|装备/.test(msg)) acts.push('GIVE_TOOLS');
+    if (/回血|满血|治疗|加血/.test(msg)) acts.push('HEAL');
+    if (/开飞|飞行|飞起来/.test(msg)) acts.push('FLY_ON');
+    if (/关飞|降落/.test(msg)) acts.push('FLY_OFF');
+    if (/创造模式|切创造/.test(msg)) acts.push('MODE_CREATIVE');
+    if (/生存模式|切生存/.test(msg)) acts.push('MODE_SURVIVAL');
+    if (/下雨|下雪|控天气|天气/.test(msg)) acts.push(Weather.raining ? 'WEATHER_CLEAR' : 'WEATHER_RAIN');
+    if (/星空|黑夜|晚上|深夜/.test(msg)) acts.push('TIME_NIGHT');
+    else if (/黄昏|傍晚|日落/.test(msg)) acts.push('TIME_SUNSET');
+    else if (/天亮|早上|白天|清晨|控时间/.test(msg)) acts.push('TIME_DAY');
+    if (/高空|俯瞰|飞天/.test(msg)) acts.push('TP_HIGH');
+    if (/别动|停|待命/.test(msg)) acts.push('STAY');
+    if (!acts.length) acts.push('FOLLOW');
+    return acts.join(';');
   },
 
   async sendUserMessage(text) {
@@ -5170,37 +5209,48 @@ const AICompanion = {
     const llmModel = (localStorage.getItem('LLM_MODEL') || 'deepseek-chat').trim();
 
     if (!llmKey) {
-      const act = this.detectFallbackAction(text);
-      const reply = this.executeAction(act);
+      const actStr = this.detectFallbackActions(text);
+      const reply = this.executeActionChain(actStr);
       this.appendLog('bot', `${this.currentRole.name}：${reply}`);
       this.say(reply, true);
       return;
     }
 
     this.busy = true;
-    const bx = floor(player.x), by = floor(player.y), bz = floor(player.z);
+    const bx = floor(player.x), bz = floor(player.z);
     const bio = BIOMES[world.getBiome(bx, bz)]?.name || 'Wilderness';
     const timeStr = Sky.clockString ? Sky.clockString() : 'day';
     const sysPrompt = `你是「${this.currentRole.name}」，人设：${this.currentRole.desc}
-你现在正作为3D方块小人，和玩家一起在《我的世界》3D方块世界里联机游玩。
-当前环境：群系=${bio}，时间=${timeStr}，模式=${Game.mode}，玩家生命=${player.health}/20，天气=${Weather.amount > 0.5 ? (Weather.snowMode ? '下雪' : '下雨') : '晴朗'}。
+你现在是《我的世界》3D方块世界里拥有【最高创世神 OP 权限】的 3D AI 搭档。
+当前状态：群系=${bio}，时间=${timeStr}，模式=${Game.mode}，玩家生命=${player.health}/20，天气=${Weather.raining ? '雨雪' : '晴朗'}。
 
 请严格只输出一行，格式为：
-ACTION|中文口语回复
+指令1;指令2|中文口语回复
 
-其中 ACTION 必须是以下之一：
-- FOLLOW（跟着玩家走）
-- STAY（原地待命）
-- BUILD_HOUSE（在玩家面前亲手盖一座带门、玻璃窗和火把的温馨木屋）
-- BUILD_TOWER（盖一座石砖瞭望塔）
-- BUILD_BRIDGE（朝玩家面向方向铺一座木板桥）
-- PLACE_TORCH（在玩家身边插一圈火把照亮）
-- MINE_HERE（把玩家正前方挖开一条通道）
-- GIVE_TOOLS（送给玩家铁镐、铁剑、火把、木板和熟牛肉）
-- DAYTIME（施法跳到清晨天亮）
-- JUMP_CHEER（原地开心跳跃庆祝）
+可用全权限指令（可自由组合多个，用英文分号 ; 分隔）：
+- BUILD_CASTLE（盖 9x9 四角箭塔石砖城堡）
+- BUILD_HOUSE（盖带工作台/箱子/萤石灯的木屋）
+- BUILD_POOL（造带真流水的石砖泳池）
+- BUILD_TOWER（盖石砖瞭望塔）
+- BUILD_BRIDGE（往前铺木板桥）
+- BUILD_TREE（种一棵大树）
+- FLATTEN（把周围 11x11 夷平铺草地）
+- TNT_BLAST（在前方放 3 颗点燃的真 TNT 爆破大坑）
+- MINE_HERE（往前挖矿洞通道）
+- PLACE_TORCH（四周插火把）
+- SPAWN_MOB:类型:数量（类型支持 pig/cow/sheep/chicken/zombie/skeleton/creeper，数量 1~6）
+- CLEAR_MOBS（清除周围 32 格全部敌对怪物）
+- GIVE:物品英文名:数量（支持任意物品如 diamond_sword/diamond_pickaxe/tnt/flint_and_steel/water_bucket/obsidian/glowstone/diamond_block/cooked_beef/golden_apple 等）
+- GIVE_DIAMOND（送全套钻石工具+钻石块+TNT+打火石+熟牛肉）
+- HEAL（瞬间回满血+饱食度+灭火）
+- FLY_ON / FLY_OFF（开启/关闭玩家飞行，生存模式也能飞）
+- MODE_CREATIVE / MODE_SURVIVAL（切换创造/生存模式）
+- TIME_DAY / TIME_NOON / TIME_SUNSET / TIME_NIGHT（切换清晨/正午/黄昏/深夜星空）
+- WEATHER_RAIN / WEATHER_CLEAR（召唤雨雪 / 放晴）
+- TP_HIGH（带玩家升空俯瞰）
+- FOLLOW / STAY / JUMP_CHEER
 
-回复控制在 15~45 字，自然贴合人设，不要输出任何额外解释或 Markdown。`;
+回复 15~45 字，贴合你的人设，霸气或俏皮回应，不要输出多余格式。`;
 
     try {
       const msgs = [{ role: 'system', content: sysPrompt }, ...this.history.slice(-6), { role: 'user', content: text }];
@@ -5210,26 +5260,25 @@ ACTION|中文口语回复
         body: JSON.stringify({ baseUrl: llmUrl, model: llmModel, stream: false, messages: msgs })
       });
       const rawText = await res.text();
-      let data = null;
-      try { data = JSON.parse(rawText); } catch (e) {}
+      let data = null; try { data = JSON.parse(rawText); } catch (e) {}
       if (!res.ok) throw new Error(data?.error?.message || ('HTTP ' + res.status));
       const content = (data?.choices?.[0]?.message?.content || '').trim();
       const firstLine = content.split('\n').find(l => l.trim()) || '';
-      let action = 'FOLLOW', reply = firstLine;
+      let actStr = 'FOLLOW', reply = firstLine;
       if (firstLine.includes('|')) {
         const parts = firstLine.split('|');
-        action = parts[0].trim().toUpperCase().replace(/[^A-Z_]/g, '');
-        reply = parts.slice(1).join('|').trim() || '交给我吧！';
+        actStr = parts[0].trim();
+        reply = parts.slice(1).join('|').trim() || '全权限已执行！';
       } else {
-        action = this.detectFallbackAction(text);
+        actStr = this.detectFallbackActions(text);
       }
-      this.history.push({ role: 'user', content: text }, { role: 'assistant', content: `${action}|${reply}` });
-      this.executeAction(action);
+      this.history.push({ role: 'user', content: text }, { role: 'assistant', content: `${actStr}|${reply}` });
+      this.executeActionChain(actStr);
       this.appendLog('bot', `${this.currentRole.name}：${reply}`);
       this.say(reply, true);
     } catch (err) {
-      const act = this.detectFallbackAction(text);
-      const fallback = this.executeAction(act);
+      const actStr = this.detectFallbackActions(text);
+      const fallback = this.executeActionChain(actStr);
       this.appendLog('bot', `${this.currentRole.name}：${fallback}`);
       this.say(fallback, false);
     } finally {
@@ -5237,122 +5286,279 @@ ACTION|中文口语回复
     }
   },
 
-  executeAction(action) {
+  executeActionChain(chainStr) {
+    const tokens = String(chainStr || 'FOLLOW').split(/[;,]+/).map(s => s.trim()).filter(Boolean);
+    let lastMsg = '收到，已执行！';
+    let didMagic = false;
+    for (const tok of tokens) {
+      const msg = this.executeSingleAction(tok);
+      if (msg) lastMsg = msg;
+      didMagic = true;
+    }
+    if (didMagic) SFX.magic();
+    return lastMsg;
+  },
+
+  executeSingleAction(rawToken) {
+    const parts = rawToken.split(':');
+    const action = (parts[0] || '').trim().toUpperCase().replace(/[^A-Z0-9_]/g, '');
+    const arg1 = (parts[1] || '').trim().toLowerCase();
+    const arg2 = parseInt(parts[2] || '1', 10) || 1;
+
     const f = Player.forward();
     const fx = Math.round(f[0]), fz = Math.round(f[2]);
     const dirX = (fx === 0 && fz === 0) ? 0 : fx;
     const dirZ = (fx === 0 && fz === 0) ? -1 : fz;
     const bx = floor(player.x), by = floor(player.y), bz = floor(player.z);
 
-    if (action === 'STAY') { this.mode = 'stay'; return '好嘞，我就在这里帮你守着！'; }
-    if (action === 'FOLLOW') { this.mode = 'follow'; return '明白，我紧跟着你！'; }
-    if (action === 'JUMP_CHEER') { this.vy = 6.5; this.swingTimer = 1.2; return '耶！太好玩啦！'; }
-    if (action === 'DAYTIME') { Sky.time = 1000; HUD.message('AI 队友已将时间切换至清晨'); return '天亮啦，继续探险吧！'; }
+    if (action === 'STAY') { this.mode = 'stay'; return '好嘞，原地待命！'; }
+    if (action === 'FOLLOW') { this.mode = 'follow'; return '紧跟着你呢！'; }
+    if (action === 'JUMP_CHEER') { this.vy = 7.0; this.swingTimer = 1.2; return '耶！冲呀！'; }
+
+    // Time & Weather
+    if (action === 'TIME_DAY' || action === 'DAYTIME') { Sky.time = 1000; HUD.message('👑 AI 已将时间调至清晨'); return '天亮啦，出发！'; }
+    if (action === 'TIME_NOON') { Sky.time = 6000; HUD.message('👑 AI 已将时间调至正午'); return '烈日当空，视野全开！'; }
+    if (action === 'TIME_SUNSET') { Sky.time = 12200; HUD.message('👑 AI 已将时间调至黄昏'); return '看这落日余晖，浪漫吧！'; }
+    if (action === 'TIME_NIGHT') { Sky.time = 18000; HUD.message('👑 AI 已将时间调至深夜星空'); return '满天繁星，小心夜晚的怪物哦！'; }
+    if (action === 'WEATHER_RAIN') { Weather.raining = true; HUD.message('👑 AI 召唤了雨雪天气'); return '呼风唤雨，下起来啦！'; }
+    if (action === 'WEATHER_CLEAR') { Weather.raining = false; HUD.message('👑 AI 已让天空放晴'); return '乌云散开，放晴咯！'; }
+
+    // Player OP powers
+    if (action === 'HEAL') {
+      player.health = player.maxHealth; player.hunger = 20; player.saturation = 10; player.fire = 0; player.air = 300;
+      HUD.drawBars(); HUD.message('👑 AI 已为你回满生命与饱食度');
+      return '状态全满，放心冲吧！';
+    }
+    if (action === 'FLY_ON') {
+      this.canPlayerFly = true; player.flying = true; player.vy = 3.5;
+      HUD.message('👑 AI 已为你开启飞行模式（双击跳键可随时开关）');
+      return '给你加上飞行权限啦，起飞！';
+    }
+    if (action === 'FLY_OFF') {
+      this.canPlayerFly = false; player.flying = false;
+      HUD.message('👑 AI 已关闭飞行模式');
+      return '安全降落！';
+    }
+    if (action === 'MODE_CREATIVE') { Game.mode = 'creative'; HUD.refreshHotbar(); HUD.message('👑 AI 已切换为创造模式'); return '已切到创造模式，无限方块随便造！'; }
+    if (action === 'MODE_SURVIVAL') { Game.mode = 'survival'; player.flying = false; HUD.refreshHotbar(); HUD.message('👑 AI 已切换为生存模式'); return '已切回生存模式，我罩着你！'; }
+    if (action === 'TP_HIGH') {
+      player.y += 22; player.vy = 0; player.fallStart = player.y;
+      if (Player.isCreative() || this.canPlayerFly) player.flying = true;
+      else { this.canPlayerFly = true; player.flying = true; }
+      this.x = player.x + 2; this.y = player.y; this.z = player.z + 2;
+      HUD.message('👑 AI 已带你升空俯瞰全景');
+      return '带你飞上高空看看风景！';
+    }
+
+    // Items & Kits
+    if (action === 'GIVE' && arg1) {
+      const it = Items.get(arg1);
+      if (it) {
+        const cnt = Math.min(64, Math.max(1, arg2));
+        Inventory.add(player.inventory, { name: it.name, count: cnt });
+        HUD.refreshHotbar();
+        HUD.message(`👑 AI 送了你 ${it.displayName} ×${cnt}`);
+        return `已把 ${it.displayName} ×${cnt} 塞进你背包啦！`;
+      }
+    }
+    if (action === 'GIVE_DIAMOND') {
+      const kit = [
+        { name: 'diamond_sword', count: 1 }, { name: 'diamond_pickaxe', count: 1 }, { name: 'diamond_axe', count: 1 },
+        { name: 'tnt', count: 32 }, { name: 'flint_and_steel', count: 1 }, { name: 'water_bucket', count: 1 },
+        { name: 'glowstone', count: 64 }, { name: 'diamond_block', count: 64 }, { name: 'cooked_beef', count: 32 }
+      ];
+      kit.forEach(g => Inventory.add(player.inventory, g));
+      HUD.refreshHotbar();
+      HUD.message('👑 AI 已发放全套钻石神装 + TNT + 打火石 + 物资');
+      return '全套钻石神装、TNT、打火石和熟牛肉都发到你背包啦！';
+    }
     if (action === 'GIVE_TOOLS') {
       const gifts = [
-        { name: 'iron_pickaxe', count: 1 },
-        { name: 'iron_sword', count: 1 },
-        { name: 'torch', count: 32 },
-        { name: 'oak_planks', count: 64 },
-        { name: 'cooked_beef', count: 16 }
+        { name: 'iron_pickaxe', count: 1 }, { name: 'iron_sword', count: 1 },
+        { name: 'torch', count: 32 }, { name: 'oak_planks', count: 64 }, { name: 'cooked_beef', count: 16 }
       ];
-      gifts.forEach(g => Inventory.add(player.inventory, { name: g.name, count: g.count }));
+      gifts.forEach(g => Inventory.add(player.inventory, g));
       HUD.refreshHotbar();
-      this.swingTimer = 0.8;
-      return '给你塞了一套铁镐、铁剑、火把、木板和熟牛肉，快看背包！';
+      return '铁镐、铁剑、火把、木板和熟牛肉都给你备齐啦！';
+    }
+
+    // Mobs & Combat
+    if (action === 'SPAWN_MOB') {
+      const valid = MOB_TYPES[arg1] ? arg1 : 'sheep';
+      const count = Math.min(8, Math.max(1, arg2));
+      for (let i = 0; i < count; i++) {
+        const ang = (i / count) * Math.PI * 2 + Math.random() * 0.5;
+        const sx = player.x + dirX * 4 + Math.cos(ang) * 2.5;
+        const sz = player.z + dirZ * 4 + Math.sin(ang) * 2.5;
+        const sy = world.isLoaded(floor(sx), floor(sz)) ? world.getHeight(floor(sx), floor(sz)) : player.y;
+        Mobs.spawnMob(valid, sx, sy, sz);
+      }
+      HUD.message(`👑 AI 召唤了 ${count} 只 ${MOB_TYPES[valid].name}`);
+      return `已为你召唤 ${count} 只 ${MOB_TYPES[valid].name}！`;
+    }
+    if (action === 'CLEAR_MOBS') {
+      let killed = 0;
+      for (const m of Mobs.list) {
+        if (!m.dead && m.def.hostile && Math.hypot(m.x - player.x, m.z - player.z) < 35) {
+          m.hurt(999, 'ai', [0, 4, 0]);
+          killed++;
+        }
+      }
+      if (killed > 0) SFX.attack();
+      HUD.message(`👑 AI 清除了周围 ${killed} 只敌对怪物`);
+      return killed > 0 ? `搞定！周围 ${killed} 只怪物全被我清空了！` : '周围很安全，一只怪都没有～';
+    }
+
+    // Explosions
+    if (action === 'TNT_BLAST') {
+      const cx = bx + dirX * 7 + 0.5, cz = bz + dirZ * 7 + 0.5;
+      const cy = world.isLoaded(floor(cx), floor(cz)) ? world.getHeight(floor(cx), floor(cz)) : by;
+      Entities.spawnTNT(cx, cy + 1, cz, 35);
+      Entities.spawnTNT(cx + 1.5, cy + 1, cz, 42);
+      Entities.spawnTNT(cx - 1.5, cy + 1, cz, 48);
+      HUD.message('👑 AI 已点燃 3 颗 TNT，快退后看烟花！');
+      return '3 颗高能 TNT 已点燃，站远点看爆破！';
+    }
+
+    // Terrain & Mega-Builds
+    if (action === 'FLATTEN') {
+      this.buildQueue = [];
+      for (let dx = -5; dx <= 5; dx++) {
+        for (let dz = -5; dz <= 5; dz++) {
+          const tx = bx + dx, tz = bz + dz;
+          this.buildQueue.push({ x: tx, y: by - 1, z: tz, id: B.grass_block });
+          for (let dy = 0; dy <= 3; dy++) {
+            if (world.getBlock(tx, by + dy, tz) !== AIR) this.buildQueue.push({ x: tx, y: by + dy, z: tz, id: AIR });
+          }
+        }
+      }
+      this.mode = 'build';
+      return '正在帮你把周围 11×11 夷平铺好草坪！';
+    }
+    if (action === 'BUILD_TREE') {
+      const cx = bx + dirX * 4, cz = bz + dirZ * 4;
+      const baseY = world.isLoaded(cx, cz) ? world.getHeight(cx, cz) : by;
+      this.buildQueue = [];
+      for (let y = 0; y < 6; y++) this.buildQueue.push({ x: cx, y: baseY + y, z: cz, id: B.oak_log });
+      for (let y = 4; y <= 7; y++) {
+        const r = y === 7 ? 1 : 2;
+        for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) {
+          if (Math.abs(dx) === r && Math.abs(dz) === r && y >= 6) continue;
+          if (dx === 0 && dz === 0 && y < 6) continue;
+          this.buildQueue.push({ x: cx + dx, y: baseY + y, z: cz + dz, id: B.oak_leaves });
+        }
+      }
+      this.mode = 'build';
+      return '马上在你面前种一棵茂盛的大橡树！';
+    }
+    if (action === 'BUILD_POOL') {
+      const cx = bx + dirX * 6, cz = bz + dirZ * 6;
+      const baseY = world.isLoaded(cx, cz) ? world.getHeight(cx, cz) : by;
+      this.buildQueue = [];
+      for (let dx = -3; dx <= 3; dx++) {
+        for (let dz = -3; dz <= 3; dz++) {
+          const edge = Math.abs(dx) === 3 || Math.abs(dz) === 3;
+          this.buildQueue.push({ x: cx + dx, y: baseY - 2, z: cz + dz, id: B.stone_bricks });
+          this.buildQueue.push({ x: cx + dx, y: baseY - 1, z: cz + dz, id: edge ? B.stone_bricks : B.water });
+          this.buildQueue.push({ x: cx + dx, y: baseY, z: cz + dz, id: (Math.abs(dx) === 3 && Math.abs(dz) === 3) ? B.torch : AIR });
+        }
+      }
+      this.mode = 'build';
+      return '正在给你造带灯光的石砖露天泳池！';
+    }
+    if (action === 'BUILD_CASTLE') {
+      const cx = bx + dirX * 8, cz = bz + dirZ * 8;
+      const baseY = world.isLoaded(cx, cz) ? world.getHeight(cx, cz) : by;
+      this.buildQueue = [];
+      for (let dx = -4; dx <= 4; dx++) for (let dz = -4; dz <= 4; dz++) {
+        this.buildQueue.push({ x: cx + dx, y: baseY - 1, z: cz + dz, id: B.stone_bricks });
+      }
+      for (let y = 0; y <= 5; y++) {
+        for (let dx = -4; dx <= 4; dx++) {
+          for (let dz = -4; dz <= 4; dz++) {
+            const edge = Math.abs(dx) === 4 || Math.abs(dz) === 4;
+            const corner = Math.abs(dx) >= 3 && Math.abs(dz) >= 3;
+            if (!edge && !corner) { if (y < 4) this.buildQueue.push({ x: cx + dx, y: baseY + y, z: cz + dz, id: AIR }); continue; }
+            if (dz === -4 && Math.abs(dx) <= 1 && y < 3) { this.buildQueue.push({ x: cx + dx, y: baseY + y, z: cz + dz, id: AIR }); continue; }
+            if (y === 5) {
+              if (corner) this.buildQueue.push({ x: cx + dx, y: baseY + y, z: cz + dz, id: (Math.abs(dx) === 4 && Math.abs(dz) === 4) ? B.glowstone : B.stone_bricks });
+              continue;
+            }
+            if (y === 4 && !corner && ((dx + dz) & 1) === 0) continue;
+            this.buildQueue.push({ x: cx + dx, y: baseY + y, z: cz + dz, id: B.stone_bricks });
+          }
+        }
+      }
+      this.buildQueue.push({ x: cx - 2, y: baseY, z: cz + 2, id: B.crafting_table });
+      this.buildQueue.push({ x: cx + 2, y: baseY, z: cz + 2, id: B.chest });
+      this.buildQueue.push({ x: cx, y: baseY, z: cz + 2, id: B.furnace });
+      this.mode = 'build';
+      return '正在给你拔地而起一座 9×9 石砖城堡，带四角萤石塔楼！';
     }
     if (action === 'PLACE_TORCH') {
       const pts = [[bx + 2, bz], [bx - 2, bz], [bx, bz + 2], [bx, bz - 2]];
       this.buildQueue = [];
-      pts.forEach(([x, z]) => {
-        if (!world.isLoaded(x, z)) return;
-        const y = world.getHeight(x, z);
-        this.buildQueue.push({ x, y, z, id: B.torch });
-      });
+      pts.forEach(([x, z]) => { if (world.isLoaded(x, z)) this.buildQueue.push({ x, y: world.getHeight(x, z), z, id: B.torch }); });
       this.mode = 'build';
       return '马上给你插一圈火把照亮！';
     }
     if (action === 'MINE_HERE') {
       this.buildQueue = [];
-      for (let d = 1; d <= 5; d++) {
-        for (let dy = 0; dy <= 2; dy++) {
-          const tx = bx + dirX * d, ty = by + dy, tz = bz + dirZ * d;
-          if (world.getBlock(tx, ty, tz) !== AIR && world.getBlock(tx, ty, tz) !== B.bedrock) {
-            this.buildQueue.push({ x: tx, y: ty, z: tz, id: AIR });
-          }
-        }
+      for (let d = 1; d <= 6; d++) for (let dy = 0; dy <= 2; dy++) {
+        const tx = bx + dirX * d, ty = by + dy, tz = bz + dirZ * d;
+        if (world.getBlock(tx, ty, tz) !== AIR && world.getBlock(tx, ty, tz) !== B.bedrock) this.buildQueue.push({ x: tx, y: ty, z: tz, id: AIR });
       }
       this.mode = 'build';
-      return '看我的，这就帮你把前面挖通！';
+      return '这就帮你把前面挖开一条矿道！';
     }
     if (action === 'BUILD_BRIDGE') {
       this.buildQueue = [];
-      for (let d = 1; d <= 10; d++) {
+      for (let d = 1; d <= 12; d++) {
         const tx = bx + dirX * d, tz = bz + dirZ * d;
         this.buildQueue.push({ x: tx, y: by - 1, z: tz, id: B.oak_planks });
-        if (d % 3 === 0) {
-          this.buildQueue.push({ x: tx + (dirZ !== 0 ? 1 : 0), y: by, z: tz + (dirX !== 0 ? 1 : 0), id: B.torch });
-        }
+        if (d % 3 === 0) this.buildQueue.push({ x: tx + (dirZ !== 0 ? 1 : 0), y: by, z: tz + (dirX !== 0 ? 1 : 0), id: B.torch });
       }
       this.mode = 'build';
-      return '正在往前铺木板桥，跟着走别掉下去哦！';
+      return '正在往前铺带火把的长木桥！';
     }
     if (action === 'BUILD_TOWER') {
       const cx = bx + dirX * 5, cz = bz + dirZ * 5;
       const baseY = world.isLoaded(cx, cz) ? world.getHeight(cx, cz) : by;
       this.buildQueue = [];
-      for (let y = 0; y < 8; y++) {
-        for (let dx = -1; dx <= 1; dx++) {
-          for (let dz = -1; dz <= 1; dz++) {
-            const edge = Math.abs(dx) === 1 || Math.abs(dz) === 1;
-            if (!edge && y < 7) continue;
-            if (y < 2 && dx === 0 && dz === -1) continue;
-            const id = (y === 7) ? ((Math.abs(dx) + Math.abs(dz) === 2) ? B.glowstone : B.stone_bricks) : B.stone_bricks;
-            this.buildQueue.push({ x: cx + dx, y: baseY + y, z: cz + dz, id });
-          }
-        }
+      for (let y = 0; y < 8; y++) for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+        const edge = Math.abs(dx) === 1 || Math.abs(dz) === 1;
+        if (!edge && y < 7) continue;
+        if (y < 2 && dx === 0 && dz === -1) continue;
+        const id = (y === 7) ? ((Math.abs(dx) + Math.abs(dz) === 2) ? B.glowstone : B.stone_bricks) : B.stone_bricks;
+        this.buildQueue.push({ x: cx + dx, y: baseY + y, z: cz + dz, id });
       }
       this.mode = 'build';
-      return '这就给你起一座带萤石灯顶的石砖瞭望塔！';
+      return '这就给你起一座石砖萤石瞭望塔！';
     }
     if (action === 'BUILD_HOUSE') {
       const cx = bx + dirX * 5, cz = bz + dirZ * 5;
       const baseY = world.isLoaded(cx, cz) ? world.getHeight(cx, cz) : by;
       this.buildQueue = [];
-      for (let dx = -2; dx <= 2; dx++) {
-        for (let dz = -2; dz <= 2; dz++) {
-          this.buildQueue.push({ x: cx + dx, y: baseY - 1, z: cz + dz, id: B.oak_planks });
-        }
+      for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) this.buildQueue.push({ x: cx + dx, y: baseY - 1, z: cz + dz, id: B.oak_planks });
+      for (let y = 0; y < 3; y++) for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) {
+        const isEdge = Math.abs(dx) === 2 || Math.abs(dz) === 2;
+        if (!isEdge) { this.buildQueue.push({ x: cx + dx, y: baseY + y, z: cz + dz, id: AIR }); continue; }
+        const isCorner = Math.abs(dx) === 2 && Math.abs(dz) === 2;
+        if (dx === 0 && dz === -2 && y < 2) { this.buildQueue.push({ x: cx + dx, y: baseY + y, z: cz + dz, id: AIR }); continue; }
+        const isWin = y === 1 && !isCorner && (dx === 0 || dz === 0);
+        this.buildQueue.push({ x: cx + dx, y: baseY + y, z: cz + dz, id: isCorner ? B.oak_log : (isWin ? B.glass : B.oak_planks) });
       }
-      for (let y = 0; y < 3; y++) {
-        for (let dx = -2; dx <= 2; dx++) {
-          for (let dz = -2; dz <= 2; dz++) {
-            const isEdge = Math.abs(dx) === 2 || Math.abs(dz) === 2;
-            if (!isEdge) { this.buildQueue.push({ x: cx + dx, y: baseY + y, z: cz + dz, id: AIR }); continue; }
-            const isCorner = Math.abs(dx) === 2 && Math.abs(dz) === 2;
-            const isDoor = dx === 0 && dz === -2 && y < 2;
-            if (isDoor) { this.buildQueue.push({ x: cx + dx, y: baseY + y, z: cz + dz, id: AIR }); continue; }
-            const isWin = y === 1 && !isCorner && (dx === 0 || dz === 0);
-            const id = isCorner ? B.oak_log : (isWin ? B.glass : B.oak_planks);
-            this.buildQueue.push({ x: cx + dx, y: baseY + y, z: cz + dz, id });
-          }
-        }
-      }
-      for (let dx = -2; dx <= 2; dx++) {
-        for (let dz = -2; dz <= 2; dz++) {
-          this.buildQueue.push({ x: cx + dx, y: baseY + 3, z: cz + dz, id: B.oak_planks });
-        }
-      }
+      for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) this.buildQueue.push({ x: cx + dx, y: baseY + 3, z: cz + dz, id: B.oak_planks });
       this.buildQueue.push({ x: cx - 1, y: baseY, z: cz + 1, id: B.crafting_table });
       this.buildQueue.push({ x: cx + 1, y: baseY, z: cz + 1, id: B.chest });
       this.buildQueue.push({ x: cx, y: baseY + 2, z: cz, id: B.glowstone });
       this.buildQueue.push({ x: cx - 1, y: baseY + 1, z: cz - 3, id: B.torch });
       this.buildQueue.push({ x: cx + 1, y: baseY + 1, z: cz - 3, id: B.torch });
       this.mode = 'build';
-      return '正在给你盖带工作台、箱子和灯光的木屋，稍等几秒！';
+      return '正在给你盖带工作台、箱子和灯光的木屋！';
     }
     this.mode = 'follow';
-    return '收到，我跟着你！';
+    return '明白，我跟着你！';
   },
 
   update(dt) {
@@ -5362,41 +5568,59 @@ ACTION|中文口语回复
       if (this.speechTimer <= 0) this.updateLabel(this.currentRole.name, '');
     }
 
+    // Fast block-by-block building with real sound effects!
     if (this.buildQueue.length > 0) {
       this.buildCooldown -= dt;
       if (this.buildCooldown <= 0) {
-        this.buildCooldown = 0.06;
-        const job = this.buildQueue.shift();
-        if (job && world.isLoaded(job.x, job.z) && job.y > 1 && job.y < CHUNK_H - 2) {
-          world.setBlock(job.x, job.y, job.z, job.id);
-          this.swingTimer = 0.25;
-          const dx = job.x + 0.5 - this.x, dz = job.z + 0.5 - this.z;
-          if (Math.hypot(dx, dz) > 0.1) this.yaw = Math.atan2(dx, dz);
+        this.buildCooldown = 0.032;
+        const batch = this.buildQueue.length > 80 ? 3 : 1;
+        for (let b = 0; b < batch && this.buildQueue.length > 0; b++) {
+          const job = this.buildQueue.shift();
+          if (job && world.isLoaded(job.x, job.z) && job.y > 1 && job.y < CHUNK_H - 2) {
+            world.setBlock(job.x, job.y, job.z, job.id);
+            if (b === 0) {
+              if (job.id === AIR) SFX.breakBlock(Blocks.byId[B.stone]); else SFX.placeBlock(Blocks.byId[job.id]);
+              this.swingTimer = 0.25;
+              const dx = job.x + 0.5 - this.x, dz = job.z + 0.5 - this.z;
+              if (Math.hypot(dx, dz) > 0.1) this.yaw = Math.atan2(dx, dz);
+            }
+          }
         }
         if (this.buildQueue.length === 0) {
           this.mode = 'follow';
-          this.say('搞定啦！快过来验收成果～');
+          SFX.magic();
+          this.say('大功告成！快来验收吧～');
         }
       }
     }
 
-    const dx = player.x - this.x;
-    const dz = player.z - this.z;
-    const dist = Math.hypot(dx, dz);
-    let moving = false;
+    // Auto-Guard: automatically knock back & eliminate hostile mobs near player!
+    if (this.autoGuard) {
+      this.guardCD -= dt;
+      if (this.guardCD <= 0) {
+        this.guardCD = 0.8;
+        for (const m of Mobs.list) {
+          if (!m.dead && m.def.hostile && Math.hypot(m.x - player.x, m.z - player.z) < 9.5) {
+            const kx = m.x - player.x, kz = m.z - player.z, d = Math.hypot(kx, kz) || 1;
+            m.hurt(10, 'ai', [kx / d * 8, 4, kz / d * 8]);
+            this.swingTimer = 0.45;
+            SFX.attack();
+            if (this.speechTimer <= 0) this.say(`别怕！刚帮你击退了一只 ${m.def.name}！`);
+            break;
+          }
+        }
+      }
+    }
 
+    const dx = player.x - this.x, dz = player.z - this.z, dist = Math.hypot(dx, dz);
+    let moving = false;
     if (dist > 28) { this.spawnNearPlayer(); return; }
     if (this.mode === 'follow' && dist > 2.8) {
-      const spd = dist > 7 ? 5.2 : 3.6;
-      const nx = this.x + (dx / dist) * spd * dt;
-      const nz = this.z + (dz / dist) * spd * dt;
+      const spd = dist > 7 ? 5.5 : 3.8;
+      const nx = this.x + (dx / dist) * spd * dt, nz = this.z + (dz / dist) * spd * dt;
       if (world.isLoaded(floor(nx), floor(nz))) {
         const gh = world.getHeight(floor(nx), floor(nz));
-        if (gh - this.y <= 1.8) {
-          this.x = nx; this.z = nz;
-          if (gh > this.y + 0.2) this.vy = 5.4;
-          moving = true;
-        }
+        if (gh - this.y <= 1.8) { this.x = nx; this.z = nz; if (gh > this.y + 0.2) this.vy = 5.4; moving = true; }
       }
       this.yaw = Math.atan2(dx, dz);
     } else if (dist > 0.2 && this.buildQueue.length === 0) {
@@ -5404,25 +5628,19 @@ ACTION|中文口语回复
     }
 
     const groundY = world.isLoaded(floor(this.x), floor(this.z)) ? world.getHeight(floor(this.x), floor(this.z)) : this.y;
-    this.vy -= 18 * dt;
-    this.y += this.vy * dt;
+    this.vy -= 18 * dt; this.y += this.vy * dt;
     if (this.y <= groundY) { this.y = groundY; this.vy = 0; }
-
     this.group.position.set(this.x, this.y, this.z);
     this.group.rotation.y = this.yaw;
 
     if (moving) {
       this.walkPhase += dt * 10;
       const s = Math.sin(this.walkPhase) * 0.65;
-      this.legL.rotation.x = s;
-      this.legR.rotation.x = -s;
-      this.armL.rotation.x = -s * 0.7;
-      this.armR.rotation.x = s * 0.7;
+      this.legL.rotation.x = s; this.legR.rotation.x = -s;
+      this.armL.rotation.x = -s * 0.7; this.armR.rotation.x = s * 0.7;
     } else {
-      this.legL.rotation.x *= 0.8;
-      this.legR.rotation.x *= 0.8;
-      this.armL.rotation.x *= 0.8;
-      this.armR.rotation.x *= 0.8;
+      this.legL.rotation.x *= 0.8; this.legR.rotation.x *= 0.8;
+      this.armL.rotation.x *= 0.8; this.armR.rotation.x *= 0.8;
     }
     if (this.swingTimer > 0) {
       this.swingTimer -= dt;
@@ -5431,11 +5649,11 @@ ACTION|中文口语回复
 
     this.ambientTimer -= dt;
     if (this.ambientTimer <= 0) {
-      this.ambientTimer = 28;
+      this.ambientTimer = 30;
       const bio = BIOMES[world.getBiome(floor(player.x), floor(player.z))]?.name || '';
       if (bio && bio !== this.lastBiome && this.speechTimer <= 0) {
         this.lastBiome = bio;
-        this.say(`我们来到 ${bio} 啦，要不要在这建个营地？`);
+        this.say(`来到 ${bio} 啦，要不要我直接给你建座城堡？`);
       }
     }
   }
