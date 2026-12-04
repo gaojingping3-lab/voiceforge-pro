@@ -3000,12 +3000,23 @@ function clearGroupHistory() {
 }
 
 function resetParallelWorld() {
-  if (!confirm('确定要重置平行世界的所有群聊、动态与暗网记录吗？（不会影响主站数据）')) return;
-  state = createInitialState(state.world);
+  if (!confirm('确定要重置平行世界的群聊、动态、暗网与账单吗？（会保留你写好的世界规则、身份和称呼，不影响主站数据）')) return;
+  const savedConfigs = state.worldConfigs ? JSON.parse(JSON.stringify(state.worldConfigs)) : {};
+  const savedUserName = state.userName || '我';
+  const savedAutoTTS = state.autoTTS;
+  const savedWorld = state.world || 'urban';
+  state = createInitialState(savedWorld);
+  state.worldConfigs = savedConfigs;
+  state.userName = savedUserName;
+  state.autoTTS = savedAutoTTS;
+  const cfg = getActiveWorldConfig(savedWorld);
+  if (cfg.rules) {
+    state.headline = (cfg.rules.split('\n')[0] || state.headline).replace(/^\d+[.、\s]+/, '').slice(0, 38);
+  }
   saveState();
   renderAll();
-  closeAllApps();
-  showToast('平行世界时间线已重置');
+  renderSettingsApp();
+  showToast('时间线已重置（已保留你写的世界规则与身份）');
 }
 
 // ==================== AUTONOMOUS WORLD PULSE (+2h) ====================
