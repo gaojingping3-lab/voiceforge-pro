@@ -1129,7 +1129,6 @@ function syncModalInputs() {
     if (typingToggle) {
         typingToggle.checked = localStorage.getItem('TYPING_SENSOR') === '1';
     }
-    // 顺手补齐离线主动来信开关、时间滑块与群聊开关的回显同步
     const offlineToggle = document.getElementById('offline-inbox-toggle');
     if (offlineToggle) {
         offlineToggle.checked = localStorage.getItem('OFFLINE_INBOX_ENABLED') !== '0';
@@ -4641,6 +4640,34 @@ async function sendChatMessage() {
             }
         }
 
+        // 心里话模式强提醒：拼在最后一条用户消息的拷贝末尾（不污染chatHistory），防止长人设/强约束淹没指令
+        {
+            const lastIdx = messages.length - 1;
+            const lastMsg = messages[lastIdx];
+            if (lastMsg && lastMsg.role === 'user') {
+                let ivDirective = '';
+                if (innerVoiceEnabled) {
+                    ivDirective = '【心里话模式已开启，务必遵守】回复的第一行必须单独起一行，以 💭 开头写一句简短的真实内心独白（嘴硬背后的真实想法，不要加引号或括号，换行后再写正常的动作和台词）。';
+                } else {
+                    const recentHasCloud = chatHistory.slice(-6).some(m => m && m.role === 'assistant' && typeof m.content === 'string' && m.content.includes('💭'));
+                    if (recentHasCloud) {
+                        ivDirective = '【心里话模式已关闭】本次回复严禁输出 💭 云朵或任何内心独白，只输出正常的动作和台词。';
+                    }
+                }
+                if (ivDirective) {
+                    const patched = { ...lastMsg };
+                    if (Array.isArray(lastMsg.content)) {
+                        patched.content = lastMsg.content.map(b =>
+                            b.type === 'text' ? { type: 'text', text: b.text + '\n\n' + ivDirective } : b
+                        );
+                    } else {
+                        patched.content = lastMsg.content + '\n\n' + ivDirective;
+                    }
+                    messages[lastIdx] = patched;
+                }
+            }
+        }
+
         // 通过 Cloudflare Pages Functions 同源中转，规避浏览器 CORS 预检挂起问题
         // 带自动重试的请求（失败时重试一次，应对网络波动和临时限流）
         const reasoningLevel = localStorage.getItem('LLM_REASONING') || 'off';
@@ -4956,6 +4983,10 @@ function createChatAvatar(name, isUser) {
         inner.appendChild(img);
     } else {
         inner.style.background = avatarData.gradient;
+        inner.style.display = 'flex';
+        inner.style.alignItems = 'center';
+        inner.style.justifyContent = 'center';
+        inner.style.lineHeight = '1';
         inner.innerText = avatarData.char;
     }
     wrap.appendChild(inner);
@@ -6006,33 +6037,42 @@ function formatChatTime(ts) {
 const DIALOG_COLOR = '#fb923c';
 function formatChatText(text) {
     if (!text) return '';
-    // 净化：删除对显示无意义、却会干扰心里话识别的零宽字符（保留ZWJ组合符和FE0F变体符，不破坏❤️等emoji）
-    text = text.replace(/[​‌⁠﻿᠎]/g, '');
-    // 心里话模式：先把全角括号（）格式的心里话统一"翻译"成💭格式，后续逻辑完全不变
+    // 净化：删除零宽字符（保留ZWJ和FE0F，不破坏emoji）
+    text = text.replace(/[\u200B\u200C\u2060\uFEFF\u180E]/g, '');
+    // 统一把 💭 后紧跟的括号心里话合并成同一行，防止换行/括号拆断
+    text = text.replace(/💭[\uFE0F\u200D]*\s*[（(]([\s\S]*?)[）)]/g, '💭 $1');
+    // 开启心里话模式时，把行首单独的（心里话）也兼容转成 💭
     if (innerVoiceEnabled) {
-        // 情况1：💭后面（同行/空格/换行均可）跟一组（心里话）→ 合并成 💭心里话
-        // 容忍emoji变体符(U+FE0F/U+200D)、任意空白(同行/空格/换行/全角空格/不间断空格)，零宽字符已在上方清洗剔除
-        text = text.replace(/💭[\uFE0F\u200D]*\s*（([\s\S]*?)）/g, '💭$1');
-        // 情况2：行首单独的（心里话）→ 💭心里话（只匹配行首，不碰动作描述里的括号）
-        text = text.replace(/(^|\n)[ \t \u00A0\u3000]*（([^）]*)）/g, '$1💭$2');
+        text = text.replace(/(^|\n)[ \t\u00A0\u3000]*（([^）\n]+)）(?=\s*(?:\n|$))/g, '$1💭 $2');
     }
-    // 按括号分割，括号内的保持原色，括号外的台词上色
-    // 同时支持中英文括号：【】[]（）()**
-    const parts = text.split(/(【[^】]*】|\[[^\]]*\]|（[^）]*）|\([^)]*\)|\*[^*]*\*)/g);
-    let result = parts.map(part => {
-        if (!part) return '';
-        // 括号包裹的内容（动作/心理描写）保持原色
-        if (/^【.*】$|^\[.*\]$|^（.*）$|^\(.*\)$|^\*.*\*$/.test(part)) {
-            return escapeHtml(part);
+
+    const lines = text.split('\n');
+    const htmlParts = [];
+    for (let i = 0; i < lines.length; i++) {
+        const rawLine = lines[i];
+        const trimmed = rawLine.trim();
+        // 只要行首是 💭，无论当前开关是开是关，整行都稳定渲染为灰色斜体心里话（保留 font-size:0.85em 供TTS自动过滤）
+        if (trimmed.startsWith('💭')) {
+            const cleanThought = trimmed.replace(/^💭[\uFE0F\u200D]*\s*/, '💭 ');
+            htmlParts.push(`<span class="vf-inner-voice" style="display:block;color:#999;font-size:0.85em;font-style:italic;margin-bottom:4px;line-height:1.45;">${escapeHtml(cleanThought)}</span>`);
+            continue;
         }
-        // 台词部分上色
-        return `<span style="color:${DIALOG_COLOR}">${escapeHtml(part)}</span>`;
-    }).join('');
-    // 心里话模式：把💭开头的那一行变成灰色小字，不影响任何原有间距
-    if (innerVoiceEnabled) {
-        result = result.replace(/💭[^<]*/g, m => `<span style="color:#999;font-size:0.85em;font-style:italic;">${m}</span><br>`);
+        // 普通行：按括号分割，括号内保持原色，括号外台词上橙色
+        const parts = rawLine.split(/(【[^】]*】|\[[^\]]*\]|（[^）]*）|\([^)]*\)|\*[^*]*\*)/g);
+        const renderedLine = parts.map(part => {
+            if (!part) return '';
+            if (/^【.*】$|^\[.*\]$|^（.*）$|^\(.*\)$|^\*.*\*$/.test(part)) {
+                return escapeHtml(part);
+            }
+            return `<span style="color:${DIALOG_COLOR}">${escapeHtml(part)}</span>`;
+        }).join('');
+        // 如果上一项不是 display:block 的心里话，则保留换行
+        if (htmlParts.length > 0 && !htmlParts[htmlParts.length - 1].includes('vf-inner-voice')) {
+            htmlParts.push('\n');
+        }
+        htmlParts.push(renderedLine);
     }
-    return result;
+    return htmlParts.join('');
 }
 
 // ============================================
