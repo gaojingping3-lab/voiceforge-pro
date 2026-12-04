@@ -1218,10 +1218,10 @@ const WORLD_PRESETS = {
   custom: {
     id: 'custom',
     name: '自定义剧本',
-    subtitle: '自由编写规则或 AI 一键生成',
-    defaultIdentity: '自定义平行世界的主角',
-    defaultRules: '在这里直接输入你的世界观规则（或只输入4个字如“末日避难所”“合租修罗场”“豪门争产”，再点下方「AI 生成规则并开局」）。',
-    defaultHeadline: '自定义平行剧本已就绪，点击设置完善规则即可开演。'
+    subtitle: '自由编写规则或 AI 帮写',
+    defaultIdentity: '',
+    defaultRules: '',
+    defaultHeadline: '自定义平行剧本已就绪，点击设置编写规则后保存应用。'
   }
 };
 
@@ -1412,6 +1412,12 @@ function loadState() {
           th.unread = 0;
         }
       });
+      if (state.worldConfigs?.custom?.rules && state.worldConfigs.custom.rules.startsWith('在这里直接输入')) {
+        state.worldConfigs.custom.rules = '';
+      }
+      if (state.worldConfigs?.custom?.identity === '自定义平行世界的主角') {
+        state.worldConfigs.custom.identity = '';
+      }
       saveState();
       return;
     }
@@ -2732,18 +2738,21 @@ function renderSettingsApp() {
       `).join('')}
     </div>
 
-    <div class="field-label">2. 当前世界规则与剧情前提（AI 严格执行）</div>
-    <textarea id="set-world-rules" class="ios-textarea" rows="5" style="line-height:1.5;resize:vertical;" placeholder="写下世界规则，或只输入关键词（如：末日避难所、合租修罗场、豪门争产），再点下方 AI 生成">${esc(cfg.rules)}</textarea>
+    <div class="field-label" style="display:flex;justify-content:space-between;align-items:center;">
+      <span>2. 当前世界规则与剧情前提（AI 严格执行）</span>
+      <button style="border:none;background:transparent;color:var(--text-3);font-size:12px;cursor:pointer;" onclick="document.getElementById('set-world-rules').value='';document.getElementById('set-world-rules').focus();">清空</button>
+    </div>
+    <textarea id="set-world-rules" class="ios-textarea" rows="5" style="line-height:1.5;resize:vertical;" placeholder="直接输入你想玩的剧情或几个关键词（如：校园怪谈规则、末日避难所、豪门争产），也可以点下方「AI 帮写规则」先草拟再修改">${esc(cfg.rules || '')}</textarea>
 
     <div class="field-label">3. 你在该世界的称呼 & 身份设定</div>
     <div style="display:grid;grid-template-columns:96px 1fr;gap:8px;margin-bottom:12px;">
       <input id="set-username" class="ios-input" value="${esc(state.userName)}" placeholder="称呼" />
-      <input id="set-user-identity" class="ios-input" value="${esc(cfg.identity)}" placeholder="你的身份（如：合租房东/卧底）" />
+      <input id="set-user-identity" class="ios-input" value="${esc(cfg.identity || '')}" placeholder="你的身份（如：转校生/卧底/房东）" />
     </div>
 
     <div style="display:flex;gap:8px;margin-bottom:16px;">
-      <button class="ios-btn secondary" style="flex:1;" onclick="saveWorldRules()"><i class="fa-solid fa-floppy-disk"></i> 保存规则</button>
-      <button class="ios-btn" id="ai-world-gen-btn" style="flex:1.35;" onclick="aiGenerateWorldAndStart()"><i class="fa-solid fa-wand-magic-sparkles"></i> AI 生成规则并开局</button>
+      <button class="ios-btn secondary" id="ai-draft-btn" style="flex:1;" onclick="aiDraftWorldRules()"><i class="fa-solid fa-wand-magic-sparkles"></i> AI 帮写规则</button>
+      <button class="ios-btn" id="save-apply-btn" style="flex:1.35;" onclick="saveAndApplyWorldRules()"><i class="fa-solid fa-floppy-disk"></i> 保存并同步全手机</button>
     </div>
 
     <div class="field-label">已接入的角色通讯录（自动同步主站）</div>
@@ -2760,150 +2769,210 @@ function renderSettingsApp() {
   `;
 }
 
-function saveWorldRules() {
-  const cfg = getActiveWorldConfig(state.world);
+// Step A: AI drafts rules & identity into the inputs ONLY (no forced launch, user can freely edit!)
+async function aiDraftWorldRules() {
+  const btn = document.getElementById('ai-draft-btn');
   const rulesEl = document.getElementById('set-world-rules');
   const idEl = document.getElementById('set-user-identity');
-  const nameEl = document.getElementById('set-username');
-  if (rulesEl) cfg.rules = rulesEl.value.trim() || WORLD_PRESETS[state.world].defaultRules;
-  if (idEl) cfg.identity = idEl.value.trim() || WORLD_PRESETS[state.world].defaultIdentity;
-  if (nameEl) state.userName = nameEl.value.trim() || '我';
-  state.headline = (cfg.rules.split('\n')[0] || WORLD_PRESETS[state.world].defaultHeadline).replace(/^\d+[.、\s]+/, '').slice(0, 42);
-  saveState();
-  applyWorldTheme();
-  showToast('世界规则与身份已保存，后续对话立刻生效');
-}
-
-function parseWorldBlock(raw, roles, fallbackTheme) {
-  if (!raw || !raw.trim()) return null;
-  const cleaned = raw.replace(/```[a-z]*\n?/gi, '').replace(/```/g, '').trim();
-
-  // First try JSON in case model output valid JSON
-  const j = parseLooseJSON(cleaned);
-  if (j && j.rules) return j;
-
-  // Bulletproof labeled-section parser (immune to quotes & newlines!)
-  let groupName = '', identity = '', headline = '';
-  const ruleLines = [];
-  const opening = [];
-  let section = '';
-
-  const lines = cleaned.split('\n').map(l => l.trim()).filter(Boolean);
-  for (const line of lines) {
-    if (/^群名[:：]/.test(line)) { groupName = line.replace(/^群名[:：]/, '').trim(); section = ''; continue; }
-    if (/^身份[:：]/.test(line)) { identity = line.replace(/^身份[:：]/, '').trim(); section = ''; continue; }
-    if (/^头条[:：]/.test(line)) { headline = line.replace(/^头条[:：]/, '').trim(); section = ''; continue; }
-    if (/^规则[:：]?/.test(line)) {
-      const rest = line.replace(/^规则[:：]?/, '').trim();
-      if (rest) ruleLines.push(rest);
-      section = 'rules';
-      continue;
-    }
-    if (/^开场[:：]?/.test(line)) { section = 'opening'; continue; }
-
-    if (section === 'opening' || line.includes('|') || line.includes('｜')) {
-      const sep = line.includes('|') ? '|' : (line.includes('｜') ? '｜' : '');
-      if (sep) {
-        const idx = line.indexOf(sep);
-        const nm = line.slice(0, idx).trim();
-        const tx = line.slice(idx + 1).trim();
-        if (tx) opening.push({ name: nm, text: tx });
-        continue;
-      }
-      const m = line.match(/^([^:：]{1,12})[:：](.+)$/);
-      if (m && m[2].trim()) {
-        opening.push({ name: m[1].trim(), text: m[2].trim() });
-        continue;
-      }
-    }
-    if (section === 'rules' || /^[1-9][.、)]/.test(line)) {
-      ruleLines.push(line);
-    }
-  }
-
-  const rulesText = ruleLines.length ? ruleLines.join('\n') : cleaned.slice(0, 320);
-  return {
-    groupName: groupName || (fallbackTheme.slice(0, 8) + '群'),
-    identity: identity || '卷入这场事件的亲历者',
-    headline: headline || (fallbackTheme.slice(0, 18) + '：异象刚刚开始'),
-    rules: rulesText,
-    opening: opening.length ? opening : [
-      { name: roles[0].name, text: '先别出声，你们刚才看到那条新规矩了吗？' },
-      { name: (roles[1] || roles[0]).name, text: '看到了，今晚谁也别单独行动。' }
-    ]
-  };
-}
-
-async function aiGenerateWorldAndStart() {
-  const btn = document.getElementById('ai-world-gen-btn');
-  const rulesEl = document.getElementById('set-world-rules');
-  const nameEl = document.getElementById('set-username');
   const seed = (rulesEl?.value || '').trim();
   const preset = WORLD_PRESETS[state.world] || WORLD_PRESETS.urban;
-  const themeHint = (!seed || seed.startsWith('在这里直接输入')) ? preset.name : seed;
+  const themeHint = seed || preset.name;
 
-  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 正在构建世界...'; }
-  setIsland('正在编写世界规则与第一幕...', 'busy', true);
+  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 正在生成...'; }
+  setIsland('正在草拟世界规则...', 'busy', true);
 
   try {
-    const roles = loadRoster();
-    const roleNames = roles.map(r => r.name).join('、');
-    const sys = `你是互动剧本架构师。请根据用户给的主题，为“平行世界手机”设计一套具体、好玩、有强代入感的世界规则和群聊第一幕。
-参与群聊的角色原名：${roleNames}。
-
-严格按下面纯文本标签格式输出（不要输出 JSON，不要多余开场白）：
-群名：贴合主题的群名（不超过10字）
-身份：用户在这个世界里的具体身份（15字以内）
-头条：一句话局势头条
+    const sys = `你是互动剧本策划。请根据主题写一套清晰、具体、好玩、有强代入感的世界观规则和用户身份。
+严格按下面纯文本格式输出（不要 JSON，不要多余开场白）：
+身份：用户在该世界的具体身份（15字以内）
 规则：
 1. 背景设定与核心氛围
 2. 必须遵守的铁律或禁忌
-3. 当前突发状况与人物关系
-开场：
-角色原名|第一句群聊开场（自然口语，抛具体事件）
-另一角色原名|顺着上一句接话或吐槽
-第三角色原名|把话题自然引到用户身上`;
-
-    const raw = await callLLM(sys, `主题/灵感：${themeHint}`, 900);
-    if (!raw) throw new Error('未返回内容，请检查主站 LLM API Key');
-    const data = parseWorldBlock(raw, roles, themeHint);
-    if (!data || !data.rules) throw new Error('生成失败，请重试');
-
-    const cfg = getActiveWorldConfig(state.world);
-    cfg.rules = data.rules.trim();
-    cfg.identity = (data.identity || cfg.identity).trim();
-    if (nameEl) state.userName = nameEl.value.trim() || '我';
-    if (data.headline) state.headline = data.headline.trim();
-    if (data.groupName && state.threads.group) state.threads.group.name = data.groupName.trim();
-
-    if (Array.isArray(data.opening) && data.opening.length && state.threads.group) {
-      const t = nowTimeStr();
-      state.threads.group.messages = [
-        { id: 'sys_' + Date.now(), type: 'sys', senderId: 'sys', senderName: '系统', text: `已开启新剧本 · ${state.threads.group.name}`, time: t }
-      ];
-      data.opening.forEach((op, idx) => {
-        const matched = matchRoleByName(op.name, roles) || roles[idx % roles.length];
-        if (op.text) {
-          state.threads.group.messages.push({ id: 'op_' + Date.now() + '_' + idx, senderId: matched.id, senderName: matched.name, text: op.text.trim(), time: t });
-        }
-      });
-      state.threads.group.unread = data.opening.length;
+3. 人物关系与当前局势`;
+    const raw = await callLLM(sys, `主题/灵感：${themeHint}`, 500);
+    if (!raw) throw new Error('请先在主站配置 LLM API Key');
+    const cleaned = raw.replace(/```[a-z]*\n?/gi, '').replace(/```/g, '').trim();
+    const lines = cleaned.split('\n').map(l => l.trim()).filter(Boolean);
+    let identity = '';
+    const ruleLines = [];
+    for (const line of lines) {
+      if (/^身份[:：]/.test(line)) { identity = line.replace(/^身份[:：]/, '').trim(); continue; }
+      if (/^规则[:：]?$/.test(line)) continue;
+      if (/^规则[:：]/.test(line)) { ruleLines.push(line.replace(/^规则[:：]/, '').trim()); continue; }
+      ruleLines.push(line);
     }
+    if (rulesEl) rulesEl.value = ruleLines.length ? ruleLines.join('\n') : cleaned;
+    if (idEl && identity) idEl.value = identity;
+    showToast('规则已填入，可自由修改后再点「保存并同步全手机」');
+  } catch (e) {
+    showToast('生成失败：' + (e.message || '请检查网络或 API Key'));
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> AI 帮写规则'; }
+    setIsland('平行信号已接入', 'ok', false);
+  }
+}
 
-    if (data.headline) {
-      state.news.unshift({ id: 'n_' + Date.now(), tag: '新剧本开局', title: data.headline, desc: cfg.rules.replace(/\n/g, ' '), time: nowTimeStr() });
+function parseFullPhoneSync(raw, roles, fallbackHeadline) {
+  const res = { groupName: '', headline: fallbackHeadline, group: [], dm: null, moments: [], voicemail: null, darknet: null, note: null };
+  if (!raw) return res;
+  const lines = raw.replace(/```[a-z]*\n?/gi, '').replace(/```/g, '').split('\n').map(l => l.trim()).filter(Boolean);
+  for (const line of lines) {
+    if (/^群名[:：]/.test(line)) { res.groupName = line.replace(/^群名[:：]/, '').trim(); continue; }
+    if (/^头条[:：]/.test(line)) { res.headline = line.replace(/^头条[:：]/, '').trim(); continue; }
+    const parts = line.split(/[|｜]/).map(s => s.trim());
+    if (parts.length < 2) continue;
+    const tag = parts[0].toUpperCase();
+    if (tag === 'GROUP' && parts.length >= 3) {
+      res.group.push({ name: parts[1], text: parts.slice(2).join(' ') });
+    } else if (tag === 'DM' && parts.length >= 3) {
+      res.dm = { name: parts[1], text: parts[2], hidden: parts[3] || '' };
+    } else if (tag === 'MOMENT' && parts.length >= 3) {
+      res.moments.push({ name: parts[1], text: parts[2], imgPrompt: parts[3] || '', commentName: parts[4] || '', commentText: parts[5] || '' });
+    } else if (tag === 'CALL' && parts.length >= 3) {
+      res.voicemail = { name: parts[1], text: parts.slice(2).join(' ') };
+    } else if (tag === 'DARKNET' && parts.length >= 3) {
+      res.darknet = { from: parts[1], text: parts.slice(2).join(' ') };
+    } else if (tag === 'NOTE' && parts.length >= 3) {
+      res.note = { title: parts[1], body: parts.slice(2).join(' ') };
+    }
+  }
+  return res;
+}
+
+// Step B: Save rules & rebuild Messages (Group + DM), Moments, Phone Voicemail, News, Notes, Darknet to match!
+async function saveAndApplyWorldRules() {
+  const btn = document.getElementById('save-apply-btn');
+  const rulesEl = document.getElementById('set-world-rules');
+  const idEl = document.getElementById('set-user-identity');
+  const nameEl = document.getElementById('set-username');
+
+  const rules = (rulesEl?.value || '').trim();
+  if (!rules) {
+    showToast('请先输入世界规则，或点左侧「AI 帮写规则」');
+    if (rulesEl) rulesEl.focus();
+    return;
+  }
+
+  const cfg = getActiveWorldConfig(state.world);
+  cfg.rules = rules;
+  cfg.identity = (idEl?.value || '').trim() || '这个世界的亲历者';
+  if (nameEl) state.userName = nameEl.value.trim() || '我';
+  const fallbackHead = (rules.split('\n')[0] || '新平行世界已启动').replace(/^\d+[.、\s]+/, '').slice(0, 36);
+  state.headline = fallbackHead;
+  saveState();
+
+  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 正在同步全手机...'; }
+  setIsland('正在同步信息 / 动态 / 电话 / 暗网...', 'busy', true);
+
+  try {
+    const roles = loadRoster();
+    const roleDesc = roles.map(r => `${r.name}(${r.desc.slice(0, 35)})`).join('；');
+    const sys = `你是平行世界手机同步引擎。请严格根据用户的世界规则，为整部手机（群聊、私聊、朋友圈动态、语音信箱、头条、暗网、备忘录）生成一整套完全贴合该新剧情的初始内容。
+群成员原名：${roleDesc}。
+用户称呼：${state.userName}，身份：${cfg.identity}。
+
+严格按下面每行竖线 | 分隔的纯文本格式输出（严禁输出 JSON）：
+群名：贴合新剧情的微信群名（不超过10字）
+头条：一句话新世界突发头条
+GROUP|角色原名|群聊第1句（贴合新剧情，自然口语）
+GROUP|另一角色原名|顺着第1句接话互动
+GROUP|第三角色原名|自然把话题引到用户身上
+DM|角色原名|发给用户的私聊消息|可选：刚才撤回的一句真心话
+MOMENT|角色原名|贴合新剧情的朋友圈文案|英文写实摄影画面提示词|评论角色原名|一句评论
+MOMENT|另一角色原名|第二条贴合新剧情的朋友圈文案|英文写实摄影画面提示词|评论角色原名|一句评论
+CALL|角色原名|刚打来未接通时留下的语音信箱内容（口语1~2句，贴合新剧情）
+DARKNET|角色A → 角色B|背着用户私下交换的一句秘密残片（贴合新剧情）
+NOTE|备忘标题|一条与新剧情强相关的线索备忘`;
+
+    const raw = await callLLM(sys, `世界规则与剧情前提：\n${rules}`, 1100);
+    if (raw) {
+      const sync = parseFullPhoneSync(raw, roles, fallbackHead);
+      const t = nowTimeStr();
+      state.headline = sync.headline || fallbackHead;
+
+      // 1. Update Group Chat
+      if (state.threads.group) {
+        if (sync.groupName) state.threads.group.name = sync.groupName;
+        state.threads.group.messages = [
+          { id: 'sys_' + Date.now(), type: 'sys', senderId: 'sys', senderName: '系统', text: `已同步新剧本 · ${state.threads.group.name}`, time: t }
+        ];
+        (sync.group.length ? sync.group : [{ name: roles[0].name, text: '都看到最新情况了吗？先把各自的情况对一下。' }]).forEach((g, idx) => {
+          const matched = matchRoleByName(g.name, roles) || roles[idx % roles.length];
+          state.threads.group.messages.push({ id: 'g_' + Date.now() + '_' + idx, senderId: matched.id, senderName: matched.name, text: g.text, time: t });
+        });
+        state.threads.group.unread = state.threads.group.messages.length - 1;
+      }
+
+      // 2. Update DMs (clear old off-topic DMs, seed 1 matching DM)
+      roles.forEach(r => {
+        if (state.threads[r.id]) { state.threads[r.id].messages = []; state.threads[r.id].unread = 0; }
+      });
+      if (sync.dm) {
+        const dmR = matchRoleByName(sync.dm.name, roles) || roles[0];
+        if (state.threads[dmR.id]) {
+          if (sync.dm.hidden) {
+            state.threads[dmR.id].messages.push({ id: 'dmr_' + Date.now(), senderId: dmR.id, senderName: dmR.name, type: 'recalled', hiddenText: sync.dm.hidden, time: t });
+          }
+          state.threads[dmR.id].messages.push({ id: 'dm_' + Date.now(), senderId: dmR.id, senderName: dmR.name, text: sync.dm.text, time: t });
+          state.threads[dmR.id].unread = 1;
+        }
+      }
+
+      // 3. Update Moments
+      if (sync.moments.length) {
+        state.moments = sync.moments.map((m, idx) => {
+          const mr = matchRoleByName(m.name, roles) || roles[idx % roles.length];
+          const cr = m.commentName ? (matchRoleByName(m.commentName, roles) || roles[(idx + 1) % roles.length]) : null;
+          return {
+            id: 'mo_' + Date.now() + '_' + idx,
+            authorId: mr.id,
+            authorName: mr.name,
+            time: idx === 0 ? '刚刚' : '18分钟前',
+            text: m.text,
+            imgPrompt: m.imgPrompt || (m.text + ', cinematic realistic photography'),
+            imgUrl: '',
+            liked: false,
+            likes: [],
+            unread: true,
+            comments: (cr && m.commentText) ? [{ author: cr.name, text: m.commentText }] : []
+          };
+        });
+      }
+
+      // 4. Update Phone Voicemail
+      if (sync.voicemail) {
+        const vr = matchRoleByName(sync.voicemail.name, roles) || roles[0];
+        state.voicemails = [{
+          id: 'vm_' + Date.now(),
+          roleId: vr.id,
+          roleName: vr.name,
+          time: '刚刚',
+          duration: '0:08',
+          text: sync.voicemail.text,
+          missed: true
+        }];
+      }
+
+      // 5. Update News, Darknet, Notes
+      state.news = [{ id: 'n_' + Date.now(), tag: '新剧本快讯', title: state.headline, desc: rules.replace(/\n/g, ' '), time: t }];
+      if (sync.darknet) {
+        state.darknet = [{ id: 'dn_' + Date.now(), time: t, from: sync.darknet.from, text: sync.darknet.text, unread: true }];
+      }
+      if (sync.note) {
+        state.notes.unshift({ id: 'nt_' + Date.now(), title: sync.note.title, body: sync.note.body, time: t });
+      }
     }
 
     saveState();
     renderAll();
-    renderSettingsApp();
     playChime('msg');
-    showToast('新世界规则与开场已生成！正在进入群聊...');
-    setTimeout(() => openChat('group'), 700);
+    showToast('已保存！信息、动态、电话、暗网已全部同步新剧情');
   } catch (e) {
-    showToast('生成失败：' + (e.message || '请检查主站 LLM API Key'));
+    saveState();
+    renderAll();
+    showToast('规则已保存（全手机内容同步失败：' + (e.message || '请检查 LLM Key') + '）');
   } finally {
-    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> AI 生成规则并开局'; }
+    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> 保存并同步全手机'; }
     setIsland('平行信号已接入', 'ok', false);
   }
 }
