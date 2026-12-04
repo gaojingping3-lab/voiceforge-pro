@@ -1794,6 +1794,16 @@ function applyWorldTheme() {
 }
 
 function switchWorld(worldId) {
+  // Auto-stash unsaved edits in Settings before switching tabs
+  const rulesEl = document.getElementById('set-world-rules');
+  const idEl = document.getElementById('set-user-identity');
+  const nameEl = document.getElementById('set-username');
+  if (rulesEl || idEl) {
+    const prevCfg = getActiveWorldConfig(state.world);
+    if (rulesEl) prevCfg.rules = rulesEl.value.trim();
+    if (idEl) prevCfg.identity = idEl.value.trim();
+    if (nameEl && nameEl.value.trim()) state.userName = nameEl.value.trim();
+  }
   state.world = worldId;
   const preset = WORLD_PRESETS[worldId] || WORLD_PRESETS.urban;
   const cfg = getActiveWorldConfig(worldId);
@@ -2022,9 +2032,14 @@ function getActiveWorldConfig(worldId) {
 function getWorldContextPrompt() {
   const preset = WORLD_PRESETS[state.world] || WORLD_PRESETS.urban;
   const cfg = getActiveWorldConfig(state.world);
-  const recentMoments = state.moments.slice(0, 2).map(m => `${m.authorName}发动态:"${m.text}"`).join('；');
+  const recentMoments = (state.moments || []).slice(0, 2).map(m => {
+    const likeTag = m.liked ? '(用户点过赞)' : '';
+    const lastC = m.comments?.length ? `，最新评论[${m.comments[m.comments.length-1].author}:${m.comments[m.comments.length-1].text}]` : '';
+    return `${m.authorName}:"${m.text}"${likeTag}${lastC}`;
+  }).join('；');
+  const recentTransfers = (state.ledger || []).filter(l => l.amount < 0).slice(0, 2).map(l => `${l.title} ¥${Math.abs(l.amount)}`).join('、');
   const recentNotes = (state.notes || []).slice(0, 2).map(n => `${n.title}(${(n.body||'').slice(0,40)})`).join('；');
-  return `【当前平行世界观】：${preset.name}\n【用户(${state.userName})在本世界的身份】：${cfg.identity}\n【必须严格遵守的世界规则与剧情前提】：\n${cfg.rules}\n【最近动态背景】：${recentMoments || '无'}\n【用户备忘线索】：${recentNotes || '无'}\n【当前局势张力】：${state.tension}%。`;
+  return `【当前平行世界观】：${preset.name}\n【用户(${state.userName})在本世界的身份】：${cfg.identity}\n【必须严格遵守的世界规则与剧情前提】：\n${cfg.rules}\n【最近朋友圈互动】：${recentMoments || '无'}\n【用户最近黑卡转账】：${recentTransfers || '无'}\n【用户备忘线索】：${recentNotes || '无'}\n【当前局势张力】：${state.tension}%。`;
 }
 
 async function sendChatInput() {
@@ -2536,8 +2551,19 @@ function endActiveCall() {
   if (activeRec) { try { activeRec.abort(); } catch (e) {} activeRec = null; }
   try { sharedAudio.pause(); } catch (e) {}
   document.getElementById('call-overlay').classList.remove('show');
+  if (callState.roleId && callState.history.length) {
+    const th = state.threads[callState.roleId];
+    const role = getRole(callState.roleId);
+    if (th) {
+      const snippet = callState.history.slice(-4).map(x => `${x.role === 'user' ? state.userName : role.name}:${x.content.slice(0, 26)}`).join(' / ');
+      th.messages.push({ id: 'call_' + Date.now(), type: 'sys', senderId: 'sys', senderName: '系统', text: `📞 刚结束语音通话（${snippet}）`, time: nowTimeStr() });
+      saveState();
+      if (currentThreadId === th.id) renderChatMessages();
+    }
+  }
   callState.active = false;
-  showToast('通话已结束');
+  callState.history = [];
+  showToast('通话已结束，记录已同步到私聊');
 }
 
 function openCallIn3D() {
@@ -2717,14 +2743,15 @@ function renderDarknetApp() {
 
 async function interceptBehindBack() {
   const roles = loadRoster();
-  const a = roles[0], b = roles[1] || roles[0];
+  const shuffled = [...roles].sort(() => Math.random() - 0.5);
+  const a = shuffled[0], b = shuffled[1] || shuffled[0];
   setIsland('正在解密背后密谈...', 'alert', true);
   try {
+    const groupCtx = getRecentGroupContext(8);
     const text = await callLLM(
-      `${getWorldContextPrompt()}\n角色A：${a.name}(${a.desc.slice(0,80)})；角色B：${b.name}(${b.desc.slice(0,80)})。\n请写一段他们背着用户私下互相发消息讨论用户的截获碎片（2~3句对话，带点秘密、试探或吃醋）。`,
-      '直接输出截获内容。',
-      220
-    ) || `“你觉得他今天说的是真话吗？”\n“不管真假，反正他现在还不知道我们早就联系过了。”`;
+      `${getWorldContextPrompt()}\n刚才群里聊过：\n${groupCtx}\n角色A：${a.name}(${a.desc.slice(0,80)})；角色B：${b.name}(${b.desc.slice(0,80)})。\n请结合刚才群里发生的事和当前世界规则，写一段 ${a.name} 和 ${b.name} 背着用户私下互相发消息讨论用户的截获碎片（2~3句自然对话，带点秘密、吐槽或试探）。`,
+      '直接输出截获对话内容。'
+    );
     state.darknet.unshift({ id: 'dn_' + Date.now(), time: nowTimeStr(), from: `${a.name} ↔ ${b.name}`, text, unread: false });
     state.tension = Math.min(100, state.tension + 4);
     saveState();
@@ -2990,13 +3017,16 @@ NOTE|备忘标题|一条与新剧情强相关的线索备忘`;
 }
 
 function clearGroupHistory() {
-  if (!confirm('清空当前群聊记录并开启轻松新开场？')) return;
-  const fresh = createInitialState(state.world);
-  state.threads.group.messages = fresh.threads.group.messages;
-  state.threads.group.unread = 0;
+  if (!confirm('清空当前群聊记录？（不会改动你的世界规则和其他应用数据）')) return;
+  if (state.threads.group) {
+    state.threads.group.messages = [
+      { id: 'sys_' + Date.now(), type: 'sys', senderId: 'sys', senderName: '系统', text: '群聊已清空，发句话或点右上角 ✨ 抛个新话题开始', time: nowTimeStr() }
+    ];
+    state.threads.group.unread = 0;
+  }
   saveState();
   renderAll();
-  showToast('群聊已清空，可以重新开聊了');
+  showToast('群聊已清空，可以按当前规则重新开聊');
 }
 
 function resetParallelWorld() {
@@ -3029,58 +3059,62 @@ async function advanceParallelTime() {
 
   const roles = loadRoster();
   try {
-    const rosterText = roles.map(r => `${r.name}(${r.desc.slice(0, 60)})`).join('；');
-    const sys = `你是平行世界时间推演引擎。${getWorldContextPrompt()}\n角色：${rosterText}\n现在过去了 2 小时，请推演这段时间里平行世界发生的新动态。严格返回纯 JSON：
-{
-  "headline": "一句话概括当前暗流局势",
-  "groupMsg": {"name": "角色名", "text": "群里刚发的一句引发修罗场或悬念的话"},
-  "moment": {"name": "角色名", "text": "刚发的朋友圈文案", "imgPrompt": "英文摄影画面提示词"},
-  "darknet": {"from": "角色A → 角色B", "text": "背着用户私下说的一句秘密"},
-  "triggerCallRole": "如果局势紧张可填一个突然打来电话的角色名，否则留空"
-}`;
+    const rosterText = roles.map(r => `${r.name}(${r.desc.slice(0, 50)})`).join('；');
     const recentCtx = (state.threads.group?.messages || []).slice(-6).map(m => `${m.senderName}:${m.text}`).join(' | ');
-    const raw = await callLLM(sys, `群里最近刚发生：${recentCtx || '无'}\n请紧贴刚才的上下文，推演 2 小时后的新事件（严格输出纯JSON，不要多余文字）。`, 900);
-    const data = parseLooseJSON(raw);
-    const t = nowTimeStr();
-    if (data) {
-      if (data.headline) state.headline = data.headline;
-      if (data.groupMsg?.text) {
-        const gr = roles.find(r => r.name === data.groupMsg.name) || roles[0];
-        state.threads.group.messages.push({ id: 'gp_' + Date.now(), senderId: gr.id, senderName: gr.name, text: data.groupMsg.text, time: t });
-        state.threads.group.unread = (state.threads.group.unread || 0) + 1;
-      }
-      if (data.moment?.text) {
-        const mr = roles.find(r => r.name === data.moment.name) || roles[1] || roles[0];
-        state.moments.unshift({ id: 'mo_' + Date.now(), authorId: mr.id, authorName: mr.name, time: '刚刚', text: data.moment.text, imgPrompt: data.moment.imgPrompt || '', imgUrl: '', liked: false, likes: [], comments: [], unread: true });
-      }
-      if (data.darknet?.text) {
-        state.darknet.unshift({ id: 'dn_' + Date.now(), time: t, from: data.darknet.from || (roles[0].name + ' → ' + roles[1].name), text: data.darknet.text, unread: true });
-      }
-      state.news.unshift({ id: 'n_' + Date.now(), tag: '时间推进', title: state.headline, desc: '过去两小时内，多条关系线同时产生了新的交汇。', time: t });
-      state.tension = Math.min(100, state.tension + 6);
-      saveState();
-      renderAll();
-      playChime('msg');
-      showToast('时间已推进 2 小时 · 收到多条新动态');
+    const sys = `你是平行世界时间推演引擎。${getWorldContextPrompt()}
+角色原名：${rosterText}。
+现在过去了 2 小时，请紧贴刚才群聊上下文与世界规则，推演这段时间里平行世界发生的新动态。
+严格按下面每行竖线 | 分隔的纯文本格式输出（严禁输出 JSON）：
+HEADLINE|一句话概括当前新局势
+GROUP|角色原名|群里刚发的一句引发新话题或推进剧情的话
+MOMENT|角色原名|刚发的朋友圈文案|英文写实摄影画面提示词
+DARKNET|角色A → 角色B|背着用户私下说的一句秘密
+CALL|如果局势需要可填一个突然打来电话的角色原名，否则留空`;
 
-      if (data.triggerCallRole) {
-        const cr = roles.find(r => r.name === data.triggerCallRole);
-        if (cr) setTimeout(() => triggerIncomingCall(cr.id, false), 1100);
+    const raw = await callLLM(sys, `群里最近刚发生：${recentCtx || '刚开局'}\n请推演 2 小时后的新动态。`);
+    const t = nowTimeStr();
+    const lines = (raw || '').replace(/```[a-z]*\n?/gi, '').replace(/```/g, '').split('\n').map(l => l.trim()).filter(Boolean);
+    let callRoleName = '';
+    let gotAny = false;
+
+    for (const line of lines) {
+      const parts = line.split(/[|｜]/).map(s => s.trim());
+      if (parts.length < 2) continue;
+      const tag = parts[0].toUpperCase();
+      if (tag === 'HEADLINE' && parts[1]) {
+        state.headline = parts.slice(1).join(' ');
+        gotAny = true;
+      } else if (tag === 'GROUP' && parts.length >= 3) {
+        const gr = matchRoleByName(parts[1], roles) || roles[0];
+        state.threads.group.messages.push({ id: 'gp_' + Date.now(), senderId: gr.id, senderName: gr.name, text: parts.slice(2).join(' '), time: t });
+        state.threads.group.unread = (state.threads.group.unread || 0) + 1;
+        gotAny = true;
+      } else if (tag === 'MOMENT' && parts.length >= 3) {
+        const mr = matchRoleByName(parts[1], roles) || roles[1] || roles[0];
+        state.moments.unshift({ id: 'mo_' + Date.now(), authorId: mr.id, authorName: mr.name, time: '刚刚', text: parts[2], imgPrompt: parts[3] || (parts[2] + ', cinematic photography'), imgUrl: '', liked: false, likes: [], comments: [], unread: true });
+        gotAny = true;
+      } else if (tag === 'DARKNET' && parts.length >= 3) {
+        state.darknet.unshift({ id: 'dn_' + Date.now(), time: t, from: parts[1], text: parts.slice(2).join(' '), unread: true });
+        gotAny = true;
+      } else if (tag === 'CALL' && parts[1]) {
+        callRoleName = parts[1];
       }
-    } else {
-      // Fallback without LLM key
-      const r0 = roles[0], r1 = roles[1] || roles[0];
-      state.threads.group.messages.push({ id: 'gp_' + Date.now(), senderId: r1.id, senderName: r1.name, text: '两小时过去了，某人还是没现身，看来是真有情况。', time: t });
-      state.threads.group.unread = (state.threads.group.unread || 0) + 1;
-      state.darknet.unshift({ id: 'dn_' + Date.now(), time: t, from: `${r0.name} → ${r1.name}`, text: '“我总觉得他刚才隐瞒了什么，你帮我盯着点。”', unread: true });
-      state.tension = Math.min(100, state.tension + 5);
-      saveState();
-      renderAll();
-      playChime('msg');
-      showToast('平行世界已推进 2 小时（配置 LLM Key 后解锁全动态剧情）');
+    }
+
+    if (!gotAny) throw new Error('未解析到有效推演内容，请重试');
+    state.news.unshift({ id: 'n_' + Date.now(), tag: '时间推进', title: state.headline, desc: '过去两小时内，多条关系线同时产生了新的交汇。', time: t });
+    state.tension = Math.min(100, state.tension + 6);
+    saveState();
+    renderAll();
+    playChime('msg');
+    showToast('时间已推进 2 小时 · 收到多条新动态');
+
+    if (callRoleName && callRoleName !== '无' && callRoleName !== '留空') {
+      const cr = matchRoleByName(callRoleName, roles);
+      if (cr) setTimeout(() => triggerIncomingCall(cr.id, false), 1100);
     }
   } catch (e) {
-    showToast('时间推演失败，请检查网络或 API Key');
+    showToast('时间推演失败：' + (e.message || '请检查网络或 API Key'));
   } finally {
     advancingTime = false;
     if (btn) btn.disabled = false;
