@@ -1690,6 +1690,28 @@ document.addEventListener('DOMContentLoaded', () => {
             <p class="text-xs text-base-content/70 mb-3 flex-shrink-0">所有设置保存在本地浏览器（LocalStorage），不会上传到服务器。</p>
 
             <div class="flex-1 overflow-y-auto pr-1 -mr-1 min-h-0">
+            <!-- 卡片0：一键全量备份与恢复 -->
+            <div class="bg-base-200/70 rounded-xl mb-4 p-4 border-2 border-primary/40">
+                <div class="flex items-center justify-between mb-1">
+                    <h4 class="font-bold text-sm text-primary"><i class="fa-solid fa-box-archive"></i> 一键备份 / 迁移全部数据</h4>
+                    <span class="badge badge-primary badge-outline badge-xs">含密钥 & 图库</span>
+                </div>
+                <p class="text-xs text-base-content/70 mb-3">一键打包所有 API 密钥、设置、聊天记录、角色、秘密手机、服饰、聊天生图与朋友圈，方便从 Safari 迁移到 Lumi App 或随时备份。</p>
+                <div class="grid grid-cols-2 gap-2 mb-2">
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-lumi-export-full" onclick="lumiExportAllData(true)">
+                        <i class="fa-solid fa-file-export"></i> 全量导出
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-lumi-import-all" onclick="document.getElementById('lumi-import-file').click()">
+                        <i class="fa-solid fa-file-import"></i> 一键导入恢复
+                    </button>
+                </div>
+                <button type="button" class="btn btn-ghost btn-xs w-full border border-base-content/15" id="btn-lumi-export-lite" onclick="lumiExportAllData(false)">
+                    <i class="fa-solid fa-bolt"></i> 仅导出密钥 + 文字配置（不含大图，速度更快）
+                </button>
+                <input type="file" id="lumi-import-file" accept=".json,application/json" hidden onchange="lumiImportAllData(event)" />
+                <div id="lumi-backup-status" class="text-xs text-base-content/70 mt-2 hidden"></div>
+            </div>
+
             <!-- 卡片1：TTS 引擎凭证 -->
             <div class="bg-base-200/60 rounded-xl mb-4 overflow-hidden border-2 border-gray-400">
                 <h4 class="font-bold text-sm p-4 pb-3 flex items-center justify-between cursor-pointer select-none" onclick="toggleSettingsGroup('tts-group')">
@@ -4521,6 +4543,395 @@ document.addEventListener('click', function(e) {
     watchStatus('image-status', '图片生成');
     watchStatus('clone-status', '声音克隆');
   });
+})();
+</script>
+
+<script>
+/* Lumi 一键全量导入导出 */
+(function () {
+  const KNOWN_DBS = [
+    {
+      name: 'voiceforge-chat-images',
+      version: 4,
+      stores: [
+        { name: 'chatImages', keyPath: 'id', autoIncrement: true, indexes: ['ts', 'roleKey'] },
+        { name: 'ROLE_STORE', keyPath: 'id', autoIncrement: false, indexes: [] },
+        { name: 'SECRET_STORE', keyPath: 'id', autoIncrement: false, indexes: [] },
+        { name: 'WARDROBE_STORE', keyPath: 'id', autoIncrement: false, indexes: [] }
+      ]
+    },
+    {
+      name: 'voiceforge-moments',
+      version: 1,
+      stores: [
+        { name: 'momentsImages', keyPath: 'id', autoIncrement: false, indexes: ['roleKey'] }
+      ]
+    }
+  ];
+
+  function setStatus(msg, isError) {
+    const el = document.getElementById('lumi-backup-status');
+    if (!el) return;
+    el.classList.remove('hidden', 'text-error', 'text-success', 'text-base-content/70');
+    el.classList.add(isError ? 'text-error' : 'text-success');
+    el.textContent = msg;
+  }
+
+  function nativeHaptic(style) {
+    try {
+      if (window.VoiceForgeNative && window.VoiceForgeNative.haptic) {
+        window.VoiceForgeNative.haptic(style || 'light');
+      }
+    } catch (e) {}
+  }
+
+  function blobToBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  function dataUrlToBlob(dataUrl) {
+    const parts = dataUrl.split(',');
+    const mimeMatch = parts[0].match(/:(.*?);/);
+    const mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
+    const bstr = atob(parts[1] || '');
+    const u8 = new Uint8Array(bstr.length);
+    for (let i = 0; i < bstr.length; i++) u8[i] = bstr.charCodeAt(i);
+    return new Blob([u8], { type: mime });
+  }
+
+  async function serializeValue(val) {
+    if (val === null || val === undefined) return val;
+    if (val instanceof Blob) {
+      return { __lumiType: 'Blob', dataUrl: await blobToBase64(val) };
+    }
+    if (val instanceof ArrayBuffer) {
+      return { __lumiType: 'ArrayBuffer', dataUrl: await blobToBase64(new Blob([val])) };
+    }
+    if (ArrayBuffer.isView(val)) {
+      return { __lumiType: 'Uint8Array', dataUrl: await blobToBase64(new Blob([val.buffer])) };
+    }
+    if (Array.isArray(val)) {
+      const out = [];
+      for (let i = 0; i < val.length; i++) out.push(await serializeValue(val[i]));
+      return out;
+    }
+    if (typeof val === 'object') {
+      const out = {};
+      for (const k of Object.keys(val)) {
+        out[k] = await serializeValue(val[k]);
+      }
+      return out;
+    }
+    return val;
+  }
+
+  async function deserializeValue(val) {
+    if (val === null || val === undefined) return val;
+    if (Array.isArray(val)) {
+      const out = [];
+      for (let i = 0; i < val.length; i++) out.push(await deserializeValue(val[i]));
+      return out;
+    }
+    if (typeof val === 'object') {
+      if (val.__lumiType === 'Blob' && val.dataUrl) {
+        return dataUrlToBlob(val.dataUrl);
+      }
+      if (val.__lumiType === 'ArrayBuffer' && val.dataUrl) {
+        const b = dataUrlToBlob(val.dataUrl);
+        return await b.arrayBuffer();
+      }
+      if (val.__lumiType === 'Uint8Array' && val.dataUrl) {
+        const b = dataUrlToBlob(val.dataUrl);
+        return new Uint8Array(await b.arrayBuffer());
+      }
+      const out = {};
+      for (const k of Object.keys(val)) {
+        out[k] = await deserializeValue(val[k]);
+      }
+      return out;
+    }
+    return val;
+  }
+
+  function openExistingDB(name) {
+    return new Promise((resolve) => {
+      try {
+        const req = indexedDB.open(name);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch (e) {
+        resolve(null);
+      }
+    });
+  }
+
+  function readAllFromStore(db, storeName) {
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(storeName, 'readonly');
+        const store = tx.objectStore(storeName);
+        const items = [];
+        const req = store.openCursor();
+        req.onsuccess = (e) => {
+          const cursor = e.target.result;
+          if (cursor) {
+            items.push({ key: cursor.key, value: cursor.value });
+            cursor.continue();
+          } else {
+            resolve({
+              keyPath: store.keyPath,
+              autoIncrement: store.autoIncrement,
+              indexes: Array.from(store.indexNames || []),
+              items
+            });
+          }
+        };
+        req.onerror = () => resolve({ keyPath: store.keyPath, autoIncrement: store.autoIncrement, indexes: [], items: [] });
+      } catch (e) {
+        resolve({ keyPath: null, autoIncrement: false, indexes: [], items: [] });
+      }
+    });
+  }
+
+  async function dumpAllIndexedDBs(includeImages) {
+    const dbNames = new Set(KNOWN_DBS.map(d => d.name));
+    if (indexedDB.databases) {
+      try {
+        const list = await indexedDB.databases();
+        for (const info of list) {
+          if (info && info.name) dbNames.add(info.name);
+        }
+      } catch (e) {}
+    }
+
+    const result = {};
+    for (const name of dbNames) {
+      const db = await openExistingDB(name);
+      if (!db) continue;
+      const storeNames = Array.from(db.objectStoreNames || []);
+      if (storeNames.length === 0) {
+        db.close();
+        continue;
+      }
+      const storesDump = {};
+      for (const sName of storeNames) {
+        if (!includeImages && (sName === 'chatImages' || sName === 'momentsImages')) {
+          continue;
+        }
+        const rawStore = await readAllFromStore(db, sName);
+        const serializedItems = [];
+        for (const row of rawStore.items) {
+          serializedItems.push({
+            key: row.key,
+            value: await serializeValue(row.value)
+          });
+        }
+        storesDump[sName] = {
+          keyPath: rawStore.keyPath,
+          autoIncrement: rawStore.autoIncrement,
+          indexes: rawStore.indexes,
+          items: serializedItems
+        };
+      }
+      result[name] = { version: db.version, stores: storesDump };
+      db.close();
+    }
+    return result;
+  }
+
+  function openOrUpgradeDB(name, version, storesMeta) {
+    return new Promise((resolve, reject) => {
+      const known = KNOWN_DBS.find(d => d.name === name);
+      const targetVer = Math.max(version || 1, known ? known.version : 1);
+      const req = indexedDB.open(name, targetVer);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (known) {
+          for (const ks of known.stores) {
+            if (!db.objectStoreNames.contains(ks.name)) {
+              const opts = {};
+              if (ks.keyPath) opts.keyPath = ks.keyPath;
+              if (ks.autoIncrement) opts.autoIncrement = true;
+              const st = db.createObjectStore(ks.name, opts);
+              for (const idx of ks.indexes || []) {
+                if (!st.indexNames.contains(idx)) st.createIndex(idx, idx);
+              }
+            }
+          }
+        }
+        for (const sName of Object.keys(storesMeta || {})) {
+          if (!db.objectStoreNames.contains(sName)) {
+            const meta = storesMeta[sName];
+            const opts = {};
+            if (meta.keyPath) opts.keyPath = meta.keyPath;
+            if (meta.autoIncrement) opts.autoIncrement = true;
+            const st = db.createObjectStore(sName, opts);
+            for (const idx of meta.indexes || []) {
+              if (!st.indexNames.contains(idx)) st.createIndex(idx, idx);
+            }
+          }
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error('打开数据库失败: ' + name));
+    });
+  }
+
+  async function restoreAllIndexedDBs(idbData) {
+    let totalRecords = 0;
+    if (!idbData || typeof idbData !== 'object') return 0;
+
+    for (const dbName of Object.keys(idbData)) {
+      const dbPack = idbData[dbName];
+      if (!dbPack || !dbPack.stores) continue;
+      const storeNames = Object.keys(dbPack.stores);
+      if (storeNames.length === 0) continue;
+
+      const db = await openOrUpgradeDB(dbName, dbPack.version, dbPack.stores);
+      for (const sName of storeNames) {
+        if (!db.objectStoreNames.contains(sName)) continue;
+        const meta = dbPack.stores[sName];
+        const items = meta.items || [];
+        const deserialized = [];
+        for (const row of items) {
+          deserialized.push({ key: row.key, value: await deserializeValue(row.value) });
+        }
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(sName, 'readwrite');
+          const store = tx.objectStore(sName);
+          for (const row of deserialized) {
+            if (store.keyPath) {
+              store.put(row.value);
+            } else {
+              store.put(row.value, row.key);
+            }
+            totalRecords++;
+          }
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+      db.close();
+    }
+    return totalRecords;
+  }
+
+  window.lumiExportAllData = async function (includeImages) {
+    try {
+      setStatus(includeImages ? '正在打包密钥、聊天与图库，请稍候...' : '正在打包密钥与文字配置...', false);
+      const lsData = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k !== null) lsData[k] = localStorage.getItem(k);
+      }
+
+      const idbData = await dumpAllIndexedDBs(includeImages);
+      const payload = {
+        app: 'Lumi / VoiceForge Pro',
+        schemaVersion: 1,
+        exportedAt: new Date().toISOString(),
+        includeImages: !!includeImages,
+        localStorage: lsData,
+        indexedDB: idbData
+      };
+
+      const jsonStr = JSON.stringify(payload);
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`;
+      const fileName = includeImages ? `lumi-backup-full-${stamp}.json` : `lumi-backup-lite-${stamp}.json`;
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const sizeMB = (blob.size / (1024 * 1024)).toFixed(2);
+
+      // iOS 优先调用系统分享菜单（直接点「存储到“文件”」最稳）
+      let shared = false;
+      try {
+        const file = new File([blob], fileName, { type: 'application/json' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: 'Lumi 全部数据备份' });
+          shared = true;
+        }
+      } catch (shareErr) {
+        if (shareErr && shareErr.name === 'AbortError') {
+          setStatus(`已取消分享（备份体积 ${sizeMB} MB）`, false);
+          return;
+        }
+      }
+
+      if (!shared) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }, 1500);
+      }
+
+      nativeHaptic('success');
+      const lsCount = Object.keys(lsData).length;
+      setStatus(`导出成功：${fileName}（${sizeMB} MB，含 ${lsCount} 项设置/密钥）`, false);
+    } catch (err) {
+      nativeHaptic('error');
+      setStatus('导出失败：' + (err && err.message ? err.message : String(err)), true);
+    }
+  };
+
+  window.lumiImportAllData = async function (event) {
+    const input = event.target;
+    const file = input && input.files && input.files[0];
+    if (!file) return;
+    try {
+      setStatus('正在读取备份文件，请勿关闭页面...', false);
+      const text = await file.text();
+      const data = JSON.parse(text);
+      if (!data || (!data.localStorage && !data.indexedDB)) {
+        throw new Error('文件格式不正确，请选择 Lumi 导出的备份 JSON');
+      }
+
+      if (!confirm('确认导入该备份？当前设备的密钥、聊天记录和角色数据将被备份内容覆盖合并。')) {
+        input.value = '';
+        setStatus('已取消导入', false);
+        return;
+      }
+
+      let lsCount = 0;
+      if (data.localStorage && typeof data.localStorage === 'object') {
+        for (const k of Object.keys(data.localStorage)) {
+          try {
+            localStorage.setItem(k, data.localStorage[k]);
+            lsCount++;
+          } catch (e) {}
+        }
+      }
+
+      setStatus(`已写入 ${lsCount} 项配置与密钥，正在恢复图库与角色数据...`, false);
+      const idbCount = await restoreAllIndexedDBs(data.indexedDB);
+
+      nativeHaptic('success');
+      setStatus(`导入完成！共恢复 ${lsCount} 项配置/密钥、${idbCount} 条扩展数据，即将刷新...`, false);
+      setTimeout(() => {
+        if (window.VoiceForgeNative && window.VoiceForgeNative.reload) {
+          window.VoiceForgeNative.reload(false);
+        } else {
+          location.reload();
+        }
+      }, 1200);
+    } catch (err) {
+      nativeHaptic('error');
+      setStatus('导入失败：' + (err && err.message ? err.message : String(err)), true);
+    } finally {
+      input.value = '';
+    }
+  };
 })();
 </script>
 </body>
