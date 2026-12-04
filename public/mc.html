@@ -129,32 +129,60 @@
   #death .panel { text-align: center; }
   .warn { color: #7a2a00; font-size: 11px; }
 
-  /* === VoiceForge Mobile & AI Companion Layer === */
-  html, body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-  .panel { min-width: 0 !important; width: min(92vw, 520px); max-height: 88vh; overflow-y: auto; box-sizing: border-box; }
-  #start .panel { min-width: 0 !important; width: min(92vw, 500px); padding: 18px 16px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.16); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
-  #title-logo { font-size: clamp(26px, 7vw, 44px) !important; letter-spacing: 2px; }
-  #start .row { flex-wrap: wrap; justify-content: center; gap: 8px; }
-  #hotbar { pointer-events: auto; bottom: max(10px, env(safe-area-inset-bottom)); }
+  /* === VoiceForge Landscape, Mobile & AI Companion Layer === */
+  html, body {
+    touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    background: #000; overflow: hidden;
+  }
+  #app {
+    position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden;
+  }
+  #app.vf-landscape {
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    right: auto !important;
+    bottom: auto !important;
+    width: 100vh !important;
+    height: 100vw !important;
+    width: 100dvh !important;
+    height: 100dvw !important;
+    transform: translate(-50%, -50%) rotate(90deg) !important;
+    transform-origin: center center !important;
+  }
+  #app.vf-landscape #gl, #app.vf-landscape #hud, #app.vf-landscape .overlay {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+  }
+  .panel { min-width: 0 !important; width: min(90%, 540px); max-height: 88%; overflow-y: auto; box-sizing: border-box; -webkit-overflow-scrolling: touch; }
+  #start .panel { min-width: 0 !important; width: min(90%, 520px); padding: 14px 16px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.16); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+  #pause .panel { min-width: 0 !important; width: min(92%, 580px); padding: 14px 16px; border-radius: 14px; }
+  #title-logo { font-size: clamp(24px, 5vw, 40px) !important; letter-spacing: 2px; }
+  #start .row, #pause .row { flex-wrap: wrap; justify-content: center; gap: 6px; }
+  #hotbar { pointer-events: auto; bottom: 8px; }
   .hslot { cursor: pointer; pointer-events: auto; }
+  #app.vf-landscape #hotbar { transform: translateX(-50%) scale(0.84); transform-origin: bottom center; bottom: 6px; }
+  #app.vf-landscape #bars { transform: translateX(-50%) scale(0.84); transform-origin: bottom center; bottom: 52px; }
+  #app.vf-landscape #itemname { bottom: 76px; }
+  #app.vf-landscape #msgs { left: 14px; bottom: 130px; max-width: 45%; font-size: 11px; }
+  #app.vf-landscape #mode { display: none; }
   @media (max-width: 768px) {
     #hotbar { transform: translateX(-50%) scale(0.84); transform-origin: bottom center; bottom: max(6px, env(safe-area-inset-bottom)); }
-    #bars { transform: translateX(-50%) scale(0.84); transform-origin: bottom center; bottom: calc(56px + env(safe-area-inset-bottom)); }
-    #itemname { bottom: calc(82px + env(safe-area-inset-bottom)); }
-    #msgs { left: 10px; bottom: 168px; max-width: 62vw; font-size: 11px; }
-    #debug { font-size: 10px; max-width: 55vw; }
+    #bars { transform: translateX(-50%) scale(0.84); transform-origin: bottom center; bottom: calc(54px + env(safe-area-inset-bottom)); }
+    #itemname { bottom: calc(78px + env(safe-area-inset-bottom)); }
+    #msgs { left: 12px; bottom: 140px; max-width: 55%; font-size: 11px; }
+    #debug { font-size: 10px; max-width: 45%; }
     #mode { display: none; }
   }
 
-  /* Top-right Quick Toolbar */
+  /* Top-right Quick Toolbar (absolute inside #app so it rotates with landscape!) */
   #vf-topbar {
-    position: fixed; top: max(10px, env(safe-area-inset-top)); right: 10px; z-index: 45;
-    display: none; gap: 6px; align-items: center; pointer-events: auto;
+    position: absolute; top: 10px; right: 12px; z-index: 45;
+    display: none; gap: 6px; align-items: center; pointer-events: auto; flex-wrap: wrap; justify-content: flex-end;
   }
   #vf-topbar.show { display: flex; }
   .vf-tbtn {
     background: rgba(18, 22, 30, 0.72); color: #fff; border: 1px solid rgba(255,255,255,0.22);
-    border-radius: 12px; padding: 7px 11px; font-size: 12px; font-weight: 600;
+    border-radius: 11px; padding: 6px 10px; font-size: 12px; font-weight: 600;
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
     cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
     box-shadow: 0 4px 12px rgba(0,0,0,0.28);
@@ -162,50 +190,50 @@
   .vf-tbtn:active { transform: scale(0.94); }
   .vf-tbtn.ai-active { background: linear-gradient(135deg, rgba(10,132,255,0.88), rgba(94,92,230,0.88)); border-color: rgba(255,255,255,0.45); }
 
-  /* Mobile Touch Controls */
-  #touch-hud { position: fixed; inset: 0; pointer-events: none; z-index: 30; display: none; }
+  /* Mobile Touch Controls (absolute inside #app) */
+  #touch-hud { position: absolute; inset: 0; pointer-events: none; z-index: 30; display: none; }
   #touch-hud.show { display: block; }
   #joy-zone {
-    position: fixed; left: max(14px, env(safe-area-inset-left)); bottom: calc(68px + env(safe-area-inset-bottom));
-    width: 124px; height: 124px; border-radius: 50%;
-    background: rgba(255,255,255,0.10); border: 2px solid rgba(255,255,255,0.24);
+    position: absolute; left: 22px; bottom: 26px;
+    width: 116px; height: 116px; border-radius: 50%;
+    background: rgba(255,255,255,0.10); border: 2px solid rgba(255,255,255,0.26);
     backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
     pointer-events: auto; touch-action: none;
   }
   #joy-knob {
-    position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px;
-    border-radius: 50%; background: rgba(255,255,255,0.42); border: 2px solid rgba(255,255,255,0.75);
+    position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px;
+    border-radius: 50%; background: rgba(255,255,255,0.44); border: 2px solid rgba(255,255,255,0.78);
     box-shadow: 0 4px 14px rgba(0,0,0,0.35); pointer-events: none;
     transition: transform 0.04s linear;
   }
   #touch-actions {
-    position: fixed; right: max(14px, env(safe-area-inset-right)); bottom: calc(68px + env(safe-area-inset-bottom));
-    display: grid; grid-template-columns: 60px 60px; gap: 10px; pointer-events: auto;
+    position: absolute; right: 20px; bottom: 24px;
+    display: grid; grid-template-columns: 58px 58px; gap: 9px; pointer-events: auto;
   }
   .act-btn {
-    width: 60px; height: 60px; border-radius: 18px;
+    width: 58px; height: 58px; border-radius: 17px;
     background: rgba(20, 24, 32, 0.58); color: #fff;
     border: 1.5px solid rgba(255,255,255,0.30);
     backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-    font-size: 13px; font-weight: 700; display: flex; flex-direction: column;
+    font-size: 12px; font-weight: 700; display: flex; flex-direction: column;
     align-items: center; justify-content: center; line-height: 1.15;
     touch-action: none; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.3);
   }
-  .act-btn span.ico { font-size: 18px; }
+  .act-btn span.ico { font-size: 17px; }
   .act-btn.pressed, .act-btn:active { background: rgba(10, 132, 255, 0.72); border-color: #fff; transform: scale(0.93); }
   .act-btn.mine-btn { background: rgba(235, 77, 75, 0.52); }
   .act-btn.place-btn { background: rgba(46, 204, 113, 0.50); }
   .act-btn.sneak-on { background: rgba(243, 156, 18, 0.75); border-color: #fff; }
 
-  /* AI Companion Panel */
+  /* AI Companion Panel (absolute inside #app) */
   #ai-panel {
-    position: fixed; top: calc(52px + env(safe-area-inset-top)); right: 10px; z-index: 46;
-    width: min(92vw, 340px); border-radius: 18px;
-    background: rgba(16, 20, 28, 0.84); color: #f5f7fa;
+    position: absolute; top: 48px; right: 12px; z-index: 46;
+    width: min(88%, 340px); max-height: calc(100% - 64px); border-radius: 16px;
+    background: rgba(16, 20, 28, 0.86); color: #f5f7fa;
     border: 1px solid rgba(255,255,255,0.18);
     backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
     box-shadow: 0 12px 32px rgba(0,0,0,0.45);
-    padding: 10px 12px; display: none; flex-direction: column; gap: 8px;
+    padding: 9px 11px; display: none; flex-direction: column; gap: 7px;
     pointer-events: auto; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
   }
   #ai-panel.open { display: flex; }
@@ -221,37 +249,39 @@
   }
   .ai-mini-btn.on { background: rgba(48, 209, 88, 0.45); border-color: #30d158; }
   #ai-log {
-    max-height: 112px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px;
-    font-size: 12px; line-height: 1.45; padding-right: 2px;
+    max-height: 92px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px;
+    font-size: 12px; line-height: 1.4; padding-right: 2px;
   }
-  .ai-msg { padding: 6px 9px; border-radius: 10px; word-break: break-word; }
+  .ai-msg { padding: 5px 9px; border-radius: 10px; word-break: break-word; }
   .ai-msg.bot { background: rgba(255,255,255,0.10); align-self: flex-start; max-width: 92%; }
   .ai-msg.me { background: rgba(10,132,255,0.55); align-self: flex-end; max-width: 88%; }
   .ai-msg.sys { background: rgba(48,209,88,0.18); color: #a7f3d0; font-size: 11px; align-self: center; text-align: center; }
-  .ai-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .ai-chips { display: flex; flex-wrap: wrap; gap: 4px; }
   .ai-chip {
     background: rgba(255,255,255,0.10); color: #e5e7eb; border: 1px solid rgba(255,255,255,0.16);
-    border-radius: 999px; padding: 4px 9px; font-size: 11px; cursor: pointer;
+    border-radius: 999px; padding: 3px 8px; font-size: 11px; cursor: pointer;
   }
   .ai-chip:active { background: rgba(10,132,255,0.6); }
   .ai-input-row { display: flex; gap: 6px; }
   #ai-input {
     flex: 1; background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.22);
-    border-radius: 10px; padding: 7px 10px; font-size: 13px; outline: none;
+    border-radius: 10px; padding: 6px 9px; font-size: 13px; outline: none;
   }
   #ai-input::placeholder { color: rgba(255,255,255,0.5); }
   #ai-send {
     background: linear-gradient(135deg, #0a84ff, #5e5ce6); color: #fff; border: none;
-    border-radius: 10px; padding: 0 13px; font-size: 12px; font-weight: 700; cursor: pointer;
+    border-radius: 10px; padding: 0 12px; font-size: 12px; font-weight: 700; cursor: pointer;
   }
   #ai-toast {
-    position: fixed; top: calc(54px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
-    z-index: 44; background: rgba(16, 20, 28, 0.80); color: #fff;
+    position: absolute; top: 48px; left: 50%; transform: translateX(-50%);
+    z-index: 44; background: rgba(16, 20, 28, 0.82); color: #fff;
     border: 1px solid rgba(255,255,255,0.22); border-radius: 14px;
-    padding: 7px 13px; font-size: 12.5px; max-width: min(86vw, 360px); text-align: center;
+    padding: 6px 13px; font-size: 12px; max-width: min(76%, 380px); text-align: center;
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
     display: none; pointer-events: none; box-shadow: 0 8px 20px rgba(0,0,0,0.35);
   }
+  .scr-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .scr-head h2 { margin: 0; }
 </style>
 
 </head>
@@ -282,52 +312,45 @@
 
   <!-- Pause / help menu -->
   <div id="pause" class="overlay hidden">
-    <div class="panel" style="min-width: 560px;">
-      <h1>Game Menu</h1>
+    <div class="panel">
+      <h1>游戏设置与菜单</h1>
       <div class="row">
-        <button class="btn" id="btn-resume">Back to Game</button>
-        <button class="btn" id="btn-save">Save World</button>
-        <button class="btn" id="btn-load">Load World</button>
-        <button class="btn" id="btn-export">Export JSON</button>
-        <label class="btn" for="import-file">Import JSON</label>
+        <button class="btn" id="btn-resume">返回游戏</button>
+        <button class="btn" id="btn-save">保存世界</button>
+        <button class="btn" id="btn-load">读取存档</button>
+        <button class="btn" id="btn-export">导出存档</button>
+        <label class="btn" for="import-file">导入存档</label>
         <input type="file" id="import-file" accept=".json" class="hidden">
       </div>
       <div class="row">
-        <button class="btn" id="btn-mode">Toggle Creative/Survival</button>
-        <button class="btn" id="btn-newworld">New World (title screen)</button>
-        <label>Render distance <input type="range" id="rd-slider" min="2" max="12" value="6"> <span id="rd-val">6</span></label>
+        <button class="btn" id="btn-mode">切换 创造/生存模式</button>
+        <button class="btn" id="btn-newworld">返回主界面 / 新建世界</button>
+        <label>渲染视距 <input type="range" id="rd-slider" min="2" max="12" value="4"> <span id="rd-val">4</span></label>
       </div>
       <div class="row">
-        <label>Resource pack (.zip): <input type="file" id="pack-file-2" accept=".zip"></label>
-        <button class="btn small" id="btn-unload-pack">Use procedural textures</button>
+        <label>MC 材质包 (.zip)：<input type="file" id="pack-file-2" accept=".zip"></label>
+        <button class="btn small" id="btn-unload-pack">恢复内置高清纹理</button>
         <span id="packstatus2" class="warn"></span>
       </div>
-      <h2>Controls</h2>
+      <h2>操作说明</h2>
       <div class="controls">
-        <div><kbd>W A S D</kbd> move &nbsp; <kbd>Mouse</kbd> look</div>
-        <div><kbd>Space</kbd> jump / swim up &nbsp; <kbd>Shift</kbd> sneak / fly down</div>
-        <div><kbd>Ctrl</kbd> or double-tap <kbd>W</kbd> sprint</div>
-        <div>Double-tap <kbd>Space</kbd> toggle flying (creative)</div>
-        <div><kbd>Left click</kbd> mine / attack &nbsp; <kbd>Right click</kbd> place / use / eat</div>
-        <div><kbd>1-9</kbd> / <kbd>Scroll</kbd> select hotbar slot</div>
-        <div><kbd>E</kbd> inventory &nbsp; <kbd>Q</kbd> drop item &nbsp; <kbd>F</kbd> pick block (creative)</div>
-        <div><kbd>G</kbd> toggle creative/survival &nbsp; <kbd>F3</kbd> debug info</div>
-        <div><kbd>T</kbd> skip to morning &nbsp; <kbd>R</kbd> toggle weather</div>
-        <div><kbd>Esc</kbd> pause / release mouse</div>
-        <div>Right-click <b>crafting table</b>, <b>furnace</b>, <b>chest</b>, <b>door</b>, <b>lever</b> to use</div>
-        <div><b>Hoe</b> on dirt → farmland; <b>seeds</b> on farmland; <b>shears</b> on sheep</div>
-        <div><b>Flint &amp; steel</b> on TNT to ignite; <b>bucket</b> on water/lava</div>
+        <div><b>📱 手机触控：</b>左下摇杆移动 · 右屏滑动转视角 · 点底部快捷栏切换方块</div>
+        <div><b>📱 手机按键：</b>长按「挖/打」破坏或攻击 · 点「放/用」放置/开箱/吃东西</div>
+        <div><b>📱 飞行/横屏：</b>创造模式下双击「跳/飞」飞行 · 顶栏可一键切换横竖屏</div>
+        <div><b>🤖 AI 队友：</b>点右上角「AI队友」发指令盖木屋、造桥、插火把、挖矿、送物资</div>
+        <div><b>💻 电脑键鼠：</b><kbd>WASD</kbd> 移动 · <kbd>空格</kbd> 跳跃 · <kbd>E</kbd> 背包 · <kbd>G</kbd> 切换模式 · <kbd>T</kbd> 跳到清晨</div>
+        <div><b>🧰 互动玩法：</b>对准<b>工作台 / 熔炉 / 箱子 / 门 / 拉杆</b>点「放/用」打开或使用</div>
       </div>
-      <p class="warn">World auto-saves to localStorage every 60 s. Modified chunks only are stored; the rest regenerates from the seed.</p>
+      <p class="warn">世界每 60 秒自动保存到本地浏览器，只保存你改过的区块，下次可点「继续存档」接着玩。</p>
     </div>
   </div>
 
   <!-- Death screen -->
   <div id="death" class="overlay hidden">
     <div class="panel">
-      <h1 style="color:#a00">You died!</h1>
-      <p id="death-cause">Cause of death</p>
-      <button class="btn" id="btn-respawn">Respawn</button>
+      <h1 style="color:#a00">你阵亡了！</h1>
+      <p id="death-cause">阵亡原因</p>
+      <button class="btn" id="btn-respawn">立即复活</button>
     </div>
   </div>
 
@@ -335,42 +358,41 @@
   <div id="start" class="overlay">
     <div class="panel" style="min-width: 520px; background: rgba(40,40,40,0.9); color:#ddd;">
       <div id="title-logo">方块世界</div>
-      <div id="title-sub">高还原 3D 沙盒 · 手机触控 · AI 队友联机陪玩</div>
+      <div id="title-sub">高还原 3D 沙盒 · 横屏触控 · AI 队友联机陪玩</div>
       <div class="row">
-        <label>Seed: <input type="text" id="seed-input" placeholder="random" style="width:200px"></label>
-        <label>Mode:
+        <label>世界种子：<input type="text" id="seed-input" placeholder="留空随机" style="width:150px"></label>
+        <label>模式：
           <select id="mode-select"><option value="survival">生存模式</option><option value="creative">创造模式</option></select>
         </label>
-        <label>Render: <input type="number" id="rd-input" min="2" max="12" value="6" style="width:60px"></label>
+        <label>视距：<input type="number" id="rd-input" min="2" max="12" value="4" style="width:52px"></label>
       </div>
       <div class="row">
         <button class="btn" id="btn-play">开始新世界</button>
         <button class="btn" id="btn-continue">继续存档</button>
+        <button type="button" class="btn" id="btn-start-orient">🔄 切换横/竖屏</button>
         <a class="btn" href="index.html" style="text-decoration:none;display:inline-flex;align-items:center;">返回主站</a>
       </div>
       <div id="dropzone">
-        可导入原版 MC 材质包 (.zip) 换高清画质：
+        可选导入原版 MC 材质包 (.zip) 换高清画质：
         <label class="btn small" for="pack-file">选择材质包 .zip</label>
         <input type="file" id="pack-file" accept=".zip" class="hidden">
-        <div id="packstatus">当前使用内置高清像素纹理（随时可换材质包）</div>
+        <div id="packstatus">当前使用内置高清像素纹理（随时可在设置中更换）</div>
       </div>
-      <p style="font-size:11px;color:#aaa">Packs can be loaded at any time from the pause menu. OptiFine/CTM/animation metadata is ignored. Works with 16x, 32x, 64x packs.</p>
+      <p style="font-size:11px;color:#aaa">支持 16x / 32x / 64x Java 版材质包，随时可在游戏设置里切换或恢复内置纹理。</p>
     </div>
   </div>
 
   <!-- Loading overlay -->
   <div id="loading" class="overlay hidden">
-    <div class="panel"><h2 id="loadtext">Generating world…</h2><div id="loadbar"><i></i></div></div>
+    <div class="panel"><h2 id="loadtext">正在生成 3D 方块世界…</h2><div id="loadbar"><i></i></div></div>
   </div>
-</div>
-
-
   <!-- VoiceForge Top Quick Bar -->
   <div id="vf-topbar">
     <button type="button" class="vf-tbtn ai-active" id="btn-ai-toggle">🤖 AI队友</button>
     <button type="button" class="vf-tbtn" id="btn-touch-inv">🎒 背包</button>
-    <button type="button" class="vf-tbtn" id="btn-touch-mode">⚡ 切换</button>
-    <button type="button" class="vf-tbtn" id="btn-touch-pause">⚙</button>
+    <button type="button" class="vf-tbtn" id="btn-touch-mode">⚡ 模式</button>
+    <button type="button" class="vf-tbtn" id="btn-touch-orient">🔄 竖屏</button>
+    <button type="button" class="vf-tbtn" id="btn-touch-pause">⚙ 设置</button>
     <a class="vf-tbtn" href="index.html">🏠</a>
   </div>
 
@@ -412,6 +434,8 @@
       <button type="button" class="act-btn" id="btn-act-sneak"><span class="ico">⬇</span><span>潜/降</span></button>
     </div>
   </div>
+</div>
+
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -3292,6 +3316,7 @@ const Screens = {
     this.current = type; this.data = data || null;
     this.suppressUnlock = Input.locked; Input.unlock();
     $('screen').classList.remove('hidden');
+    TouchUI.refreshHUDVisibility();
     this.render();
   },
   close() {
@@ -3302,38 +3327,38 @@ const Screens = {
     for (let i = 0; i < 9; i++) { give(this.craft9[i]); this.craft9[i] = null; }
     give(this.cursor); this.cursor = null; this.result[0] = null;
     this.current = null; this.data = null;
-    $('screen').classList.add('hidden'); $('cursor-stack').style.display = 'none'; $('tooltip').style.display = 'none';
+    $('screen').classList.add('hidden'); $('cursor-stack').style.display = 'none'; $('tooltip').style.display = 'none'; TouchUI.refreshHUDVisibility();
     HUD.refreshHotbar();
     if (Game.running && !Game.paused && !player.dead) Input.lock();
   },
   slotHTML(c, i, cls = '') { return `<div class="slot ${cls}" data-c="${c}" data-i="${i}"><img alt=""><span class="cnt"></span><div class="dur hidden"><i></i></div></div>`; },
   gridHTML(c, n, cols, start = 0, cls = '') { let h = `<div class="grid" style="grid-template-columns: repeat(${cols}, 40px)">`; for (let i = 0; i < n; i++) h += this.slotHTML(c, start + i, cls); return h + '</div>'; },
-  playerInvHTML() { return `<div class="section"><div class="title">Inventory</div>${this.gridHTML('inv', 27, 9, 9)}</div><div class="section">${this.gridHTML('inv', 9, 9, 0)}</div>`; },
+  playerInvHTML() { return `<div class="section"><div class="title">背包物品栏</div>${this.gridHTML('inv', 27, 9, 9)}</div><div class="section">${this.gridHTML('inv', 9, 9, 0)}</div>`; },
   render() {
     const P = $('screen-panel'); const t = this.current;
     this.containers = { inv: player.inventory, craft2: this.craft2, craft9: this.craft9, result: this.result };
     let html = '';
     if (t === 'inventory') {
       if (Player.isCreative()) { this.current = 'creative'; this.render(); return; }
-      html = `<h2>Crafting</h2><div class="row">${this.gridHTML('craft2', 4, 2)}<div class="arrow"><i></i></div>${this.slotHTML('result', 0, 'result')}</div>${this.playerInvHTML()}`;
+      html = `<div class="scr-head"><h2>背包与合成</h2><button type="button" class="btn small" onclick="Screens.close()">✕ 关闭</button></div><div class="row">${this.gridHTML('craft2', 4, 2)}<div class="arrow"><i></i></div>${this.slotHTML('result', 0, 'result')}</div>${this.playerInvHTML()}`;
     } else if (t === 'crafting') {
-      html = `<h2>Crafting Table</h2><div class="row">${this.gridHTML('craft9', 9, 3)}<div class="arrow"><i></i></div>${this.slotHTML('result', 0, 'result')}</div>${this.playerInvHTML()}`;
+      html = `<div class="scr-head"><h2>工作台</h2><button type="button" class="btn small" onclick="Screens.close()">✕ 关闭</button></div><div class="row">${this.gridHTML('craft9', 9, 3)}<div class="arrow"><i></i></div>${this.slotHTML('result', 0, 'result')}</div>${this.playerInvHTML()}`;
     } else if (t === 'furnace') {
       const tile = world.getTile(this.data.x, this.data.y, this.data.z);
       this.containers.fin = { get 0() { return tile.input; }, set 0(v) { tile.input = v; }, length: 1 };
       this.containers.ffuel = { get 0() { return tile.fuel; }, set 0(v) { tile.fuel = v; }, length: 1 };
       this.containers.fout = { get 0() { return tile.output; }, set 0(v) { tile.output = v; }, length: 1 };
-      html = `<h2>Furnace</h2><div class="row"><div class="col">${this.slotHTML('fin', 0)}<div class="flame"><i id="furnace-flame"></i></div>${this.slotHTML('ffuel', 0)}</div><div class="arrow"><i id="furnace-arrow"></i></div>${this.slotHTML('fout', 0, 'result')}</div>${this.playerInvHTML()}`;
+      html = `<div class="scr-head"><h2>熔炉</h2><button type="button" class="btn small" onclick="Screens.close()">✕ 关闭</button></div><div class="row"><div class="col">${this.slotHTML('fin', 0)}<div class="flame"><i id="furnace-flame"></i></div>${this.slotHTML('ffuel', 0)}</div><div class="arrow"><i id="furnace-arrow"></i></div>${this.slotHTML('fout', 0, 'result')}</div>${this.playerInvHTML()}`;
     } else if (t === 'chest') {
       const tile = world.getTile(this.data.x, this.data.y, this.data.z);
       this.containers.chest = tile.slots;
-      html = `<h2>Chest</h2>${this.gridHTML('chest', 27, 9)}${this.playerInvHTML()}`;
+      html = `<div class="scr-head"><h2>箱子</h2><button type="button" class="btn small" onclick="Screens.close()">✕ 关闭</button></div>${this.gridHTML('chest', 27, 9)}${this.playerInvHTML()}`;
     } else if (t === 'creative') {
       this.current = 'creative';
-      const tabs = ['blocks', 'materials', 'tools', 'food', 'misc'].map(n => `<button class="btn small ${n === this.tab ? 'sel' : ''}" data-tab="${n}">${prettify(n)}</button>`).join('');
+      const tabZh = { blocks: '方块', materials: '材料', tools: '工具', food: '食物', misc: '杂项' }; const tabs = ['blocks', 'materials', 'tools', 'food', 'misc'].map(n => `<button class="btn small ${n === this.tab ? 'sel' : ''}" data-tab="${n}">${tabZh[n] || n}</button>`).join('');
       const list = Items.list.filter(it => it.creativeTab === this.tab);
       this.containers.catalog = list.map(it => ({ name: it.name, count: it.stack }));
-      html = `<h2>Creative Inventory</h2><div class="row">${tabs}<span style="font-size:11px">Click: take stack · Click catalogue with item: delete</span></div><div class="catalog">${list.map((it, i) => this.slotHTML('catalog', i)).join('')}</div>${this.playerInvHTML()}`;
+      html = `<div class="scr-head"><h2>创造物品栏</h2><button type="button" class="btn small" onclick="Screens.close()">✕ 关闭</button></div><div class="row">${tabs}<span style="font-size:11px">点一下拿取整组物品 · 拿物品点上方目录可删除</span></div><div class="catalog">${list.map((it, i) => this.slotHTML('catalog', i)).join('')}</div>${this.playerInvHTML()}`;
     }
     P.innerHTML = html;
     P.onclick = null;
@@ -4445,7 +4470,7 @@ const Menus = {
     };
     $('pack-file').addEventListener('change', (e) => loadPack(e.target.files[0]));
     $('pack-file-2').addEventListener('change', (e) => loadPack(e.target.files[0]));
-    $('btn-unload-pack').addEventListener('click', () => { ResourcePack.unload(); packStatus('No pack loaded — using procedural textures.'); });
+    $('btn-unload-pack').addEventListener('click', () => { ResourcePack.unload(); packStatus('已恢复内置高清像素纹理'); });
     const dz = $('dropzone');
     ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add('over'); }));
     ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove('over'); }));
@@ -4456,23 +4481,25 @@ const Menus = {
 
     // Auto-load a pack served next to index.html (needs http://, not file://): ?pack=name.zip or resourcepack.zip
     if (location.protocol.startsWith('http')) {
-      const packUrl = new URLSearchParams(location.search).get('pack') || 'resourcepack.zip';
-      packStatus('Checking for ' + packUrl + ' …');
-      fetch(packUrl).then(r => r.ok ? r.blob() : null).then(blob => {
-        if (!blob || blob.size < 1024) { packStatus('No pack loaded — using procedural textures. Drop a .zip here to load one.'); return; }
-        return loadPack(new File([blob], packUrl.split('/').pop()));
-      }).catch(() => packStatus('No pack loaded — using procedural textures.'));
+      const packUrl = new URLSearchParams(location.search).get('pack');
+      if (packUrl) {
+        packStatus('正在加载材质包 ' + packUrl + ' …');
+        fetch(packUrl).then(r => r.ok ? r.blob() : null).then(blob => {
+          if (!blob || blob.size < 1024) { packStatus('当前使用内置高清像素纹理'); return; }
+          return loadPack(new File([blob], packUrl.split('/').pop()));
+        }).catch(() => packStatus('当前使用内置高清像素纹理'));
+      }
     }
     $('btn-play').addEventListener('click', () => {
       const seed = $('seed-input').value.trim() || String(Math.floor(Math.random() * 1e9));
       Game.mode = $('mode-select').value; ChunkManager.setRenderDistance(parseInt($('rd-input').value) || 6); $('rd-slider').value = ChunkManager.renderDistance; $('rd-val').textContent = ChunkManager.renderDistance;
       Game.start(seed, null);
     });
-    $('btn-continue').addEventListener('click', async () => { const d = await Save.loadData(); if (d) Save.apply(d); else HUD.message('No saved world found'); });
+    $('btn-continue').addEventListener('click', async () => { const d = await Save.loadData(); if (d) Save.apply(d); else HUD.message('还没有本地存档，请先开始新世界'); });
     $('btn-continue').disabled = !Save.hasSave();
     $('btn-resume').addEventListener('click', () => Game.resume());
     $('btn-save').addEventListener('click', () => Save.save(false));
-    $('btn-load').addEventListener('click', async () => { const d = await Save.loadData(); if (d) Save.apply(d); else HUD.message('No saved world found'); });
+    $('btn-load').addEventListener('click', async () => { const d = await Save.loadData(); if (d) Save.apply(d); else HUD.message('还没有本地存档，请先开始新世界'); });
     $('btn-export').addEventListener('click', () => Save.exportFile());
     $('import-file').addEventListener('change', (e) => { if (e.target.files[0]) Save.importFile(e.target.files[0]); e.target.value = ''; });
     $('btn-mode').addEventListener('click', () => Game.toggleMode());
@@ -4510,7 +4537,7 @@ const Game = {
     requestAnimationFrame((t) => this.loop(t));
     console.log('Voxelcraft ready. Blocks: ' + Blocks.byId.length + ', items: ' + Items.list.length + ', atlas ' + Atlas.size + 'px');
   },
-  resize() { const w = window.innerWidth, h = window.innerHeight; this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); },
+  resize() { const app = $('app'); const w = (app && app.clientWidth) || window.innerWidth, h = (app && app.clientHeight) || window.innerHeight; this.renderer.setSize(w, h, false); this.camera.aspect = w / Math.max(1, h); this.camera.updateProjectionMatrix(); },
 
   // Start a new (or loaded) world with the given seed
   start(seed, data) {
@@ -4558,12 +4585,12 @@ const Game = {
     player.x = best[0]; player.y = best[1]; player.z = best[2]; player.vy = 0; player.fallStart = best[1];
     player.spawn = best.slice(); this.freshSpawn = false;
   },
-  pause() { if (!this.running) return; this.paused = true; $('pause').classList.remove('hidden'); Input.unlock(); },
-  resume() { this.paused = false; $('pause').classList.add('hidden'); if (!player.dead) Input.lock(); },
+  pause() { if (!this.running) return; this.paused = true; $('pause').classList.remove('hidden'); Input.unlock(); TouchUI.refreshHUDVisibility(); },
+  resume() { this.paused = false; $('pause').classList.add('hidden'); if (!player.dead) Input.lock(); TouchUI.refreshHUDVisibility(); },
   toggleMode() {
     this.mode = this.mode === 'creative' ? 'survival' : 'creative';
     if (this.mode === 'survival') player.flying = false;
-    HUD.message('Game mode: ' + this.mode); HUD.refreshHotbar();
+    HUD.message('已切换为：' + (this.mode === 'creative' ? '创造模式（双击跳键可飞行）' : '生存模式')); HUD.refreshHotbar();
   },
 
   // Fixed 20 Hz simulation step
@@ -4585,7 +4612,7 @@ const Game = {
         if (ChunkManager.isReady(player.x, player.z)) {
           this.ready = true; $('loading').classList.add('hidden');
           if (this.freshSpawn) this.settleSpawn(); else if (Physics.intersects(player)) player.y = world.getHeight(floor(player.x), floor(player.z)) + 1;
-          Input.lock(); TouchUI.setPlaying(true); AICompanion.spawnNearPlayer(); HUD.message(IS_TOUCH_DEVICE ? '左摇杆走动 · 右屏划动转视角 · 点右上角 🤖 指挥 AI 队友' : '点击画面锁定鼠标 · 按 E 开背包 · 点右上角 🤖 指挥 AI 队友');
+          Input.lock(); TouchUI.setPlaying(true); AICompanion.spawnNearPlayer(); HUD.message(IS_TOUCH_DEVICE ? '已开启横屏 · 左摇杆走动 · 右屏划动转视角 · 点右上角 🤖 指挥 AI 队友' : '点击画面锁定鼠标 · 按 E 开背包 · 点右上角 🤖 指挥 AI 队友');
         }
       } else if (!this.paused) {
         Player.update(dt);
@@ -4619,19 +4646,65 @@ const Game = {
 };
 
 /* ============================================================================
-   20. VOICEFORGE MOBILE TOUCH CONTROLS + 3D AI COMPANION
+   20. VOICEFORGE LANDSCAPE + MOBILE TOUCH CONTROLS + 3D AI COMPANION
    ========================================================================== */
 const TouchUI = {
   lookId: null, lookX: 0, lookY: 0,
   joyId: null, joyCX: 0, joyCY: 0,
   sneakToggle: false, lastJumpTap: 0,
+  wantLandscape: IS_TOUCH_DEVICE,
+  playing: false,
+
+  isVirtualLandscape() {
+    return $('app').classList.contains('vf-landscape');
+  },
+
+  syncLandscape() {
+    const app = $('app');
+    const needVL = this.wantLandscape && (window.innerHeight > window.innerWidth);
+    app.classList.toggle('vf-landscape', needVL);
+    const btn = $('btn-touch-orient');
+    if (btn) btn.textContent = needVL ? '🔄 切竖屏' : '🔄 切横屏';
+    const sbtn = $('btn-start-orient');
+    if (sbtn) sbtn.textContent = needVL ? '🔄 切回竖屏' : '🔄 切换横屏';
+    // Reset any in-flight joystick/look touch when orientation changes
+    this.lookId = null; this.joyId = null; Input.joyX = 0; Input.joyY = 0;
+    const knob = $('joy-knob');
+    if (knob) knob.style.transform = 'translate(0px, 0px)';
+    requestAnimationFrame(() => Game.resize());
+  },
+
+  refreshHUDVisibility() {
+    const showControls = this.playing && IS_TOUCH_DEVICE && !Game.paused && !Screens.isOpen();
+    $('touch-hud').classList.toggle('show', showControls);
+    if (!showControls) {
+      this.lookId = null; this.joyId = null;
+      Input.joyX = 0; Input.joyY = 0;
+      Input.buttons[0] = false; Input.buttons[2] = false;
+      const knob = $('joy-knob');
+      if (knob) knob.style.transform = 'translate(0px, 0px)';
+    }
+  },
 
   init() {
     const canvas = Game.canvas;
     const joyZone = $('joy-zone');
     const joyKnob = $('joy-knob');
 
-    // Right-area touch drag to look around
+    this.syncLandscape();
+    window.addEventListener('resize', () => this.syncLandscape());
+    window.addEventListener('orientationchange', () => setTimeout(() => this.syncLandscape(), 120));
+
+    const toggleOrient = (e) => {
+      if (e) e.stopPropagation();
+      this.wantLandscape = !this.wantLandscape;
+      this.syncLandscape();
+    };
+    $('btn-touch-orient').addEventListener('click', toggleOrient);
+    const sbtn = $('btn-start-orient');
+    if (sbtn) sbtn.addEventListener('click', toggleOrient);
+
+    // Right-area touch drag to look around (auto-rotated for virtual landscape!)
     canvas.addEventListener('touchstart', (e) => {
       if (!Game.running || !Game.ready || Game.paused || Screens.isOpen()) return;
       for (const t of e.changedTouches) {
@@ -4645,12 +4718,15 @@ const TouchUI = {
 
     canvas.addEventListener('touchmove', (e) => {
       if (this.lookId === null || !Game.running || Game.paused || Screens.isOpen()) return;
+      const isVL = this.isVirtualLandscape();
       for (const t of e.changedTouches) {
         if (t.identifier === this.lookId) {
-          const dx = t.clientX - this.lookX;
-          const dy = t.clientY - this.lookY;
+          const rdx = t.clientX - this.lookX;
+          const rdy = t.clientY - this.lookY;
           this.lookX = t.clientX;
           this.lookY = t.clientY;
+          const dx = isVL ? rdy : rdx;
+          const dy = isVL ? -rdx : rdy;
           Input.dx += dx * 2.1;
           Input.dy += dy * 2.1;
           e.preventDefault();
@@ -4666,10 +4742,13 @@ const TouchUI = {
     canvas.addEventListener('touchend', endLook, { passive: true });
     canvas.addEventListener('touchcancel', endLook, { passive: true });
 
-    // Left virtual joystick
+    // Left virtual joystick (auto-rotated for virtual landscape!)
     const updateJoy = (tx, ty) => {
-      const maxR = 44;
-      let dx = tx - this.joyCX, dy = ty - this.joyCY;
+      const maxR = 42;
+      const rawX = tx - this.joyCX, rawY = ty - this.joyCY;
+      const isVL = this.isVirtualLandscape();
+      let dx = isVL ? rawY : rawX;
+      let dy = isVL ? -rawX : rawY;
       const dist = Math.hypot(dx, dy);
       if (dist > maxR) { dx = dx / dist * maxR; dy = dy / dist * maxR; }
       joyKnob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
@@ -4779,9 +4858,10 @@ const TouchUI = {
   },
 
   setPlaying(on) {
-    $('vf-topbar').classList.toggle('show', !!on);
-    $('touch-hud').classList.toggle('show', !!on && IS_TOUCH_DEVICE);
-    if (!on) $('ai-panel').classList.remove('open');
+    this.playing = !!on;
+    $('vf-topbar').classList.toggle('show', this.playing);
+    this.refreshHUDVisibility();
+    if (!this.playing) $('ai-panel').classList.remove('open');
   }
 };
 
@@ -4789,7 +4869,7 @@ const AICompanion = {
   scene: null, group: null, head: null, armL: null, armR: null, legL: null, legR: null,
   labelSprite: null, labelCanvas: null, labelCtx: null, labelTex: null,
   x: 0, y: 80, z: 0, yaw: 0, vy: 0, walkPhase: 0, swingTimer: 0,
-  mode: 'follow', // 'follow' | 'stay' | 'build'
+  mode: 'follow',
   buildQueue: [], buildCooldown: 0,
   roles: [], currentRole: null, history: [], busy: false,
   ttsEnabled: true, audioEl: null, activeAudioUrl: null,
@@ -4848,7 +4928,6 @@ const AICompanion = {
     const pantsMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
     const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111827 });
 
-    // Legs
     const legGeo = new THREE.BoxGeometry(0.22, 0.68, 0.22);
     this.legL = new THREE.Mesh(legGeo, pantsMat);
     this.legL.position.set(-0.13, 0.34, 0);
@@ -4856,14 +4935,12 @@ const AICompanion = {
     this.legR.position.set(0.13, 0.34, 0);
     g.add(this.legL, this.legR);
 
-    // Torso
     const torso = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.66, 0.26), shirtMat);
     torso.position.set(0, 1.01, 0);
     const scarf = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.12, 0.30), accentMat);
     scarf.position.set(0, 1.32, 0);
     g.add(torso, scarf);
 
-    // Arms
     const armGeo = new THREE.BoxGeometry(0.18, 0.62, 0.18);
     this.armL = new THREE.Mesh(armGeo, skinMat);
     this.armL.position.set(-0.35, 1.02, 0);
@@ -4871,7 +4948,6 @@ const AICompanion = {
     this.armR.position.set(0.35, 1.02, 0);
     g.add(this.armL, this.armR);
 
-    // Head
     const headGrp = new THREE.Group();
     headGrp.position.set(0, 1.60, 0);
     const headMesh = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), skinMat);
@@ -4887,7 +4963,6 @@ const AICompanion = {
     this.head = headGrp;
     g.add(headGrp);
 
-    // Floating Name & Speech Sprite
     const cv = document.createElement('canvas');
     cv.width = 512; cv.height = 160;
     this.labelCanvas = cv;
@@ -5097,7 +5172,7 @@ const AICompanion = {
     if (!llmKey) {
       const act = this.detectFallbackAction(text);
       const reply = this.executeAction(act);
-      this.appendLog('bot', `${this.currentRole.name}：${reply}（未配置主站 LLM Key，已直接执行本地指令）`);
+      this.appendLog('bot', `${this.currentRole.name}：${reply}`);
       this.say(reply, true);
       return;
     }
@@ -5169,24 +5244,10 @@ ACTION|中文口语回复
     const dirZ = (fx === 0 && fz === 0) ? -1 : fz;
     const bx = floor(player.x), by = floor(player.y), bz = floor(player.z);
 
-    if (action === 'STAY') {
-      this.mode = 'stay';
-      return '好嘞，我就在这里帮你守着！';
-    }
-    if (action === 'FOLLOW') {
-      this.mode = 'follow';
-      return '明白，我紧跟着你！';
-    }
-    if (action === 'JUMP_CHEER') {
-      this.vy = 6.5;
-      this.swingTimer = 1.2;
-      return '耶！太好玩啦！';
-    }
-    if (action === 'DAYTIME') {
-      Sky.time = 1000;
-      HUD.message('AI 队友已将时间切换至清晨');
-      return '天亮啦，继续探险吧！';
-    }
+    if (action === 'STAY') { this.mode = 'stay'; return '好嘞，我就在这里帮你守着！'; }
+    if (action === 'FOLLOW') { this.mode = 'follow'; return '明白，我紧跟着你！'; }
+    if (action === 'JUMP_CHEER') { this.vy = 6.5; this.swingTimer = 1.2; return '耶！太好玩啦！'; }
+    if (action === 'DAYTIME') { Sky.time = 1000; HUD.message('AI 队友已将时间切换至清晨'); return '天亮啦，继续探险吧！'; }
     if (action === 'GIVE_TOOLS') {
       const gifts = [
         { name: 'iron_pickaxe', count: 1 },
@@ -5258,13 +5319,11 @@ ACTION|中文口语回复
       const cx = bx + dirX * 5, cz = bz + dirZ * 5;
       const baseY = world.isLoaded(cx, cz) ? world.getHeight(cx, cz) : by;
       this.buildQueue = [];
-      // Floor
       for (let dx = -2; dx <= 2; dx++) {
         for (let dz = -2; dz <= 2; dz++) {
           this.buildQueue.push({ x: cx + dx, y: baseY - 1, z: cz + dz, id: B.oak_planks });
         }
       }
-      // Walls + windows + doorway
       for (let y = 0; y < 3; y++) {
         for (let dx = -2; dx <= 2; dx++) {
           for (let dz = -2; dz <= 2; dz++) {
@@ -5279,13 +5338,11 @@ ACTION|中文口语回复
           }
         }
       }
-      // Roof
       for (let dx = -2; dx <= 2; dx++) {
         for (let dz = -2; dz <= 2; dz++) {
           this.buildQueue.push({ x: cx + dx, y: baseY + 3, z: cz + dz, id: B.oak_planks });
         }
       }
-      // Interior furnishing: crafting table, chest, glowstone/torches
       this.buildQueue.push({ x: cx - 1, y: baseY, z: cz + 1, id: B.crafting_table });
       this.buildQueue.push({ x: cx + 1, y: baseY, z: cz + 1, id: B.chest });
       this.buildQueue.push({ x: cx, y: baseY + 2, z: cz, id: B.glowstone });
@@ -5305,7 +5362,6 @@ ACTION|中文口语回复
       if (this.speechTimer <= 0) this.updateLabel(this.currentRole.name, '');
     }
 
-    // Build queue execution (block by block so you watch the AI build!)
     if (this.buildQueue.length > 0) {
       this.buildCooldown -= dt;
       if (this.buildCooldown <= 0) {
@@ -5324,16 +5380,12 @@ ACTION|中文口语回复
       }
     }
 
-    // Movement & Follow AI
     const dx = player.x - this.x;
     const dz = player.z - this.z;
     const dist = Math.hypot(dx, dz);
     let moving = false;
 
-    if (dist > 28) {
-      this.spawnNearPlayer();
-      return;
-    }
+    if (dist > 28) { this.spawnNearPlayer(); return; }
     if (this.mode === 'follow' && dist > 2.8) {
       const spd = dist > 7 ? 5.2 : 3.6;
       const nx = this.x + (dx / dist) * spd * dt;
@@ -5351,7 +5403,6 @@ ACTION|中文口语回复
       this.yaw = Math.atan2(dx, dz);
     }
 
-    // Simple vertical grounding
     const groundY = world.isLoaded(floor(this.x), floor(this.z)) ? world.getHeight(floor(this.x), floor(this.z)) : this.y;
     this.vy -= 18 * dt;
     this.y += this.vy * dt;
@@ -5360,7 +5411,6 @@ ACTION|中文口语回复
     this.group.position.set(this.x, this.y, this.z);
     this.group.rotation.y = this.yaw;
 
-    // Limb animation
     if (moving) {
       this.walkPhase += dt * 10;
       const s = Math.sin(this.walkPhase) * 0.65;
@@ -5379,7 +5429,6 @@ ACTION|中文口语回复
       this.armR.rotation.x = -1.1 + Math.sin(performance.now() * 0.028) * 0.7;
     }
 
-    // Gentle biome notice (zero API cost)
     this.ambientTimer -= dt;
     if (this.ambientTimer <= 0) {
       this.ambientTimer = 28;
