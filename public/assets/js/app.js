@@ -797,6 +797,10 @@ const ttsQueueManager = {
 
             const source = audioCtx.createBufferSource();
             source.buffer = audioBuffer;
+            if (document.getElementById('tts-engine')?.value === 'fish') {
+                const spd = parseFloat(document.getElementById('tts-speed')?.value || '1');
+                if (spd > 0 && spd !== 1) source.playbackRate.value = spd;
+            }
             source.connect(audioCtx.destination);
             this.currentSource = source;
 
@@ -902,10 +906,11 @@ const keyLabel = document.getElementById('api-key-label');
 
 function onEngineChange() {
     const engine = engineSelect.value;
+    // 持久化所选合成引擎，刷新不丢失且与 os/house/ar/mc 子页面自动同步
+    localStorage.setItem('TTS_ENGINE', engine);
     const nameMap = {
         'fish': 'Fish API 密钥:',
         'siliconflow': 'SiliconFlow 密钥:',
-        'aliyun': '阿里云 AppKey/Token:',
         'edge': 'Edge TTS (免费，无需密钥):'
     };
     keyLabel.innerText = nameMap[engine] || 'API 密钥:';
@@ -922,19 +927,27 @@ function onEngineChange() {
         mainKeyInput.placeholder = '';
     }
 
-    // 声音ID提示
+    // 声音ID提示 & 按引擎自动恢复各自保存的音色ID
     const voiceInput = document.getElementById('voice-id');
     const edgeVoiceSelect = document.getElementById('edge-voice-select');
     if (voiceInput && edgeVoiceSelect) {
         if (engine === 'edge') {
             voiceInput.classList.add('hidden');
             edgeVoiceSelect.classList.remove('hidden');
-            // 同步下拉框值到输入框
+            const savedEdge = localStorage.getItem('SINGLE_CHAT_VOICE');
+            if (savedEdge && [...edgeVoiceSelect.options].some(o => o.value === savedEdge)) {
+                edgeVoiceSelect.value = savedEdge;
+            }
             voiceInput.value = edgeVoiceSelect.value;
         } else {
             voiceInput.classList.remove('hidden');
             edgeVoiceSelect.classList.add('hidden');
             voiceInput.placeholder = '留空为默认音色';
+            if (engine === 'fish') {
+                voiceInput.value = localStorage.getItem('FISH_VOICE_ID') || '';
+            } else if (engine === 'siliconflow') {
+                voiceInput.value = localStorage.getItem('SILICONFLOW_VOICE_ID') || '';
+            }
         }
     }
 
@@ -965,21 +978,14 @@ function onEngineChange() {
     } else {
         balanceBox.classList.add('hidden');
     }
-    // 语速控制：Fish Audio 不支持语速调整，禁用滑块并提示
+    // 语速控制：全引擎可用（Fish Audio 通过播放器变速实现）
     const speedSlider = document.getElementById('tts-speed');
     const speedVal = document.getElementById('val-speed');
     if (speedSlider && speedVal) {
-        if (engine === 'fish') {
-            speedSlider.disabled = true;
-            speedSlider.style.opacity = '0.4';
-            speedVal.innerText = '不支持';
-            speedVal.title = 'Fish Audio 暂不支持语速调整';
-        } else {
-            speedSlider.disabled = false;
-            speedSlider.style.opacity = '1';
-            speedVal.innerText = speedSlider.value;
-            speedVal.title = '';
-        }
+        speedSlider.disabled = false;
+        speedSlider.style.opacity = '1';
+        speedVal.innerText = speedSlider.value;
+        speedVal.title = '';
     }
 }
 
@@ -1029,8 +1035,17 @@ mainKeyInput.addEventListener('input', () => {
 let currentCtxMode = 'full';
 
 function toggleRoleConstraint() {
-    // 只是切换UI，保存时才存localStorage
+    const el = document.getElementById('role-constraint-toggle');
+    if (el) localStorage.setItem('ROLE_CONSTRAINT', el.checked ? '1' : '0');
     sfxClick();
+}
+
+function toggleSoundSetting() {
+    const el = document.getElementById('sound-toggle');
+    if (el) {
+        localStorage.setItem('SOUND_ENABLED', el.checked ? '1' : '0');
+        if (el.checked) sfxClick();
+    }
 }
 
 function setCtxMode(mode) {
@@ -1050,7 +1065,6 @@ function setCtxMode(mode) {
 function syncModalInputs() {
     document.getElementById('modal-key-fish').value = localStorage.getItem('FISH_KEY') || '';
     document.getElementById('modal-key-sili').value = localStorage.getItem('SILICONFLOW_KEY') || '';
-    document.getElementById('modal-key-aliyun').value = localStorage.getItem('ALIYUN_KEY') || '';
     document.getElementById('modal-llm-url').value = localStorage.getItem('LLM_URL') || 'https://api.deepseek.com';
     document.getElementById('modal-llm-key').value = localStorage.getItem('LLM_KEY') || '';
     document.getElementById('modal-llm-model').value = localStorage.getItem('LLM_MODEL') || 'deepseek-v4-flash';
@@ -1115,7 +1129,6 @@ function syncModalInputs() {
 function saveModalKeys() {
     localStorage.setItem('FISH_KEY', document.getElementById('modal-key-fish').value.trim());
     localStorage.setItem('SILICONFLOW_KEY', document.getElementById('modal-key-sili').value.trim());
-    localStorage.setItem('ALIYUN_KEY', document.getElementById('modal-key-aliyun').value.trim());
     localStorage.setItem('LLM_URL', document.getElementById('modal-llm-url').value.trim() || 'https://api.deepseek.com');
     localStorage.setItem('LLM_KEY', document.getElementById('modal-llm-key').value.trim());
     localStorage.setItem('LLM_MODEL', document.getElementById('modal-llm-model').value.trim() || 'deepseek-v4-flash');
@@ -1213,7 +1226,40 @@ function openSettingsModal() {
     }, 0);
 }
 
-// Initial Sync
+// Initial Sync：恢复上次选择的合成引擎与语速，并同步保存音色ID供所有子页面使用
+(function restoreEngineAndVoiceSync() {
+    const savedEngine = localStorage.getItem('TTS_ENGINE');
+    if (savedEngine && [...engineSelect.options].some(o => o.value === savedEngine)) {
+        engineSelect.value = savedEngine;
+    }
+    const speedSlider = document.getElementById('tts-speed');
+    const speedVal = document.getElementById('val-speed');
+    const savedSpeed = localStorage.getItem('TTS_SPEED');
+    if (speedSlider && savedSpeed) {
+        speedSlider.value = savedSpeed;
+        if (speedVal) speedVal.innerText = savedSpeed;
+    }
+    if (speedSlider) {
+        speedSlider.addEventListener('change', () => {
+            localStorage.setItem('TTS_SPEED', speedSlider.value);
+        });
+    }
+    const voiceInput = document.getElementById('voice-id');
+    if (voiceInput) {
+        voiceInput.addEventListener('input', () => {
+            const eng = engineSelect.value;
+            const val = voiceInput.value.trim();
+            if (eng === 'fish') localStorage.setItem('FISH_VOICE_ID', val);
+            else if (eng === 'siliconflow') localStorage.setItem('SILICONFLOW_VOICE_ID', val);
+        });
+    }
+    const edgeVoiceSelect = document.getElementById('edge-voice-select');
+    if (edgeVoiceSelect) {
+        edgeVoiceSelect.addEventListener('change', () => {
+            localStorage.setItem('SINGLE_CHAT_VOICE', edgeVoiceSelect.value);
+        });
+    }
+})();
 onEngineChange();
 syncModalInputs();
 
@@ -1370,6 +1416,9 @@ document.getElementById('btn-generate').addEventListener('click', async () => {
         const downloadBtn = document.getElementById('btn-download');
 
         audioPlayer.src = audioUrl;
+        audioPlayer.playbackRate = (engine === 'fish' && speed > 0) ? speed : 1.0;
+        if ('preservesPitch' in audioPlayer) audioPlayer.preservesPitch = true;
+        if ('webkitPreservesPitch' in audioPlayer) audioPlayer.webkitPreservesPitch = true;
         downloadBtn.href = audioUrl;
         downloadBtn.download = `voice_${Date.now()}.${format}`;
         playerBox.classList.remove('hidden');
@@ -2160,6 +2209,9 @@ async function generateAndPlayAudio(text) {
         const audioUrl = URL.createObjectURL(audioBlob);
         stopAllAudio(); // 先停止之前的播放
         const audio = new Audio(audioUrl);
+        audio.playbackRate = (engine === 'fish' && speed > 0) ? speed : 1.0;
+        if ('preservesPitch' in audio) audio.preservesPitch = true;
+        if ('webkitPreservesPitch' in audio) audio.webkitPreservesPitch = true;
         await audio.play().catch(() => {});
     } catch (err) {
         console.error('语音播放失败:', err);
@@ -3627,7 +3679,6 @@ document.addEventListener('DOMContentLoaded', () => {
     loadChatHistory(); // 恢复永久记忆
     renderChatHistory(); // 渲染历史消息
     checkOfflineInbox(); // 检查角色离线来信（离开超过间隔自动触发）
-    initVoiceInput(); // 初始化语音输入
     initTypingSensor(); // 初始化打字行为感知（规训玩法）
     initSmartScroll(); // 初始化智能滚动
     cleanupLegacyBlobImages(); // 清理旧版坏blob生图数据，释放空间
@@ -3808,102 +3859,6 @@ function updateEmotionIndicator() {
         indicator.innerText = EMOTION_EMOJIS[emotion] || '';
         indicator.style.opacity = '0.8';
         indicator.title = `检测到情绪：${EMOTION_LABELS[emotion]}`;
-    }
-}
-
-// ============================================
-// 语音输入（Web Speech API）
-// ============================================
-let speechRecognition = null;
-let isListening = false;
-let isVoiceSending = false; // 防重复发送锁
-let voiceFinalResult = '';
-
-function initVoiceInput() {
-    const micBtn = document.getElementById('btn-mic');
-    if (!micBtn) return;
-
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-        micBtn.style.display = 'none'; // 不支持则隐藏
-        return;
-    }
-
-    speechRecognition = new SpeechRecognition();
-    speechRecognition.lang = 'zh-CN';
-    speechRecognition.interimResults = true; // 实时返回中间结果
-    speechRecognition.continuous = false; // 说完一句自动停止
-
-    speechRecognition.onstart = () => {
-        isListening = true;
-        micBtn.classList.add('recording');
-        const input = document.getElementById('chat-input');
-        if (input) input.placeholder = '正在倾听，请说话...';
-    };
-
-    speechRecognition.onresult = (event) => {
-        let interim = '';
-        voiceFinalResult = '';
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-            const text = event.results[i][0].transcript;
-            if (event.results[i].isFinal) {
-                voiceFinalResult += text;
-            } else {
-                interim += text;
-            }
-        }
-        const input = document.getElementById('chat-input');
-        if (input) {
-            input.value = voiceFinalResult || interim;
-            autoResizeInput();
-            updateEmotionIndicator();
-        }
-    };
-
-    speechRecognition.onend = () => {
-        isListening = false;
-        micBtn.classList.remove('recording');
-        const input = document.getElementById('chat-input');
-        if (input) input.placeholder = '跟乐说点什么...';
-
-        // 防重复发送锁：有内容且不在发送中才自动发送
-        const text = input ? input.value.trim() : '';
-        if (text.length > 0 && !isVoiceSending) {
-            isVoiceSending = true;
-            setTimeout(() => {
-                sendChatMessage();
-                // 发送完成后解锁（sendChatMessage是async，给个延时确保执行完）
-                setTimeout(() => { isVoiceSending = false; }, 1000);
-            }, 300); // 稍微等一下，避免识别刚结束就发送
-        }
-    };
-
-    speechRecognition.onerror = (event) => {
-        console.warn('语音识别错误:', event.error);
-        isListening = false;
-        micBtn.classList.remove('recording');
-        const input = document.getElementById('chat-input');
-        if (input) input.placeholder = '跟乐说点什么...';
-        if (event.error === 'not-allowed') {
-            alert('麦克风权限被拒绝，请在浏览器设置中允许访问麦克风');
-        }
-    };
-}
-
-function toggleVoiceInput() {
-    if (!speechRecognition) {
-        alert('当前浏览器不支持语音输入');
-        return;
-    }
-    if (isListening) {
-        speechRecognition.stop();
-    } else {
-        voiceFinalResult = '';
-        try {
-            speechRecognition.start();
-        } catch (e) {
-            console.warn('启动语音识别失败:', e);
-        }
     }
 }
 
