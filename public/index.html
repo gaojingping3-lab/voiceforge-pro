@@ -1,7 +1,11 @@
 <!DOCTYPE html>
 <html lang="zh-CN" data-theme="light">
 <head>
-    <meta charset="UTF-8">
+        <meta charset="UTF-8">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preconnect" href="https://res.wx.qq.com" crossorigin>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
     <title>乐乐大人专用 | 多模态语音合成与克隆</title>
     <link rel="manifest" href="manifest.json">
@@ -13,7 +17,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- WeUI 微信风格UI（供朋友圈/弹窗等兼容样式使用） -->
-    <link rel="stylesheet" href="https://res.wx.qq.com/open/libs/weui/2.5.0/weui.min.css">
+    <link rel="stylesheet" href="https://res.wx.qq.com/open/libs/weui/2.5.0/weui.min.css" media="print" onload="this.media='all'">
     <style>
       /* =====================================================================
          iOS Native Minimalist Design System (Pearl / Midnight / Hydrogen)
@@ -872,6 +876,47 @@ body.theme-midnight .pw-portal-menu {
 .pw-portal-txt strong { font-size: 13px; font-weight: 600; }
 .pw-portal-txt small { font-size: 10.5px; opacity: 0.65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>
+
+    <style id="lumi-perf-boost">
+      /* ===== Lumi iOS 丝滑性能优化 ===== */
+      /* 1. 提高顶栏/底栏不透明度并关闭 35 处重度实时毛玻璃，彻底消除滑动掉帧 */
+      :root, body.theme-pearl { --ios-chrome: rgba(249, 249, 249, 0.96) !important; }
+      body.theme-midnight { --ios-chrome: rgba(22, 22, 24, 0.96) !important; }
+      body.theme-hydrogen { --ios-chrome: rgba(242, 248, 255, 0.96) !important; }
+      *, *::before, *::after {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+      }
+
+      /* 2. 消除 iOS 触控延迟与点击高亮闪烁 */
+      html, body, button, a, input, textarea, select, .btn, [role="button"] {
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      /* 3. 长聊天列表视口裁剪（只渲染屏幕可见气泡，几百条消息也不卡） */
+      #chat-messages {
+        contain: layout style;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-y: contain;
+      }
+      #chat-messages > .chat,
+      #chat-messages > div {
+        content-visibility: auto;
+        contain-intrinsic-size: auto 72px;
+      }
+      #chat-messages img {
+        content-visibility: auto;
+      }
+
+      /* 4. 弹窗与切页动画更干脆，减少重绘 */
+      dialog.modal .modal-box {
+        transition-duration: 0.14s !important;
+      }
+      .glass-panel {
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06) !important;
+      }
+    </style>
 </head>
 <body class="theme-pearl">
 
@@ -4505,7 +4550,7 @@ document.addEventListener('click', function(e) {
     } else {
       haptic('light', 60);
     }
-  }, true);
+  }, { capture: true, passive: true });
 
   // 3. 监听 AI 新回复：前台轻震提示，切到后台自动弹 iOS 系统通知
   const bootedAt = Date.now();
@@ -4773,6 +4818,29 @@ document.addEventListener('click', function(e) {
       input.value = '';
     }
   };
+})();
+</script>
+
+<script>
+/* Lumi 图片异步解码优化 */
+(function () {
+  // 让聊天和朋友圈图片异步解码与懒加载，避免大图卡住滚动主线程
+  function optimizeImages(root) {
+    if (!root || !root.querySelectorAll) return;
+    const imgs = root.querySelectorAll('img:not([data-lumi-opt])');
+    for (let i = 0; i < imgs.length; i++) {
+      imgs[i].decoding = 'async';
+      imgs[i].loading = 'lazy';
+      imgs[i].setAttribute('data-lumi-opt', '1');
+    }
+  }
+  window.addEventListener('DOMContentLoaded', function () {
+    const chatEl = document.getElementById('chat-messages');
+    if (chatEl) {
+      optimizeImages(chatEl);
+      new MutationObserver(() => optimizeImages(chatEl)).observe(chatEl, { childList: true });
+    }
+  });
 })();
 </script>
 </body>
