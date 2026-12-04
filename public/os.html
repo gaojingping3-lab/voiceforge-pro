@@ -1299,6 +1299,40 @@ function createInitialState(worldId = 'urban') {
   const preset = WORLD_PRESETS[worldId] || WORLD_PRESETS.urban;
   const t = nowTimeStr();
 
+  if (worldId === 'custom') {
+    const customThreads = {
+      group: {
+        id: 'group',
+        isGroup: true,
+        name: '自定义剧本群 (' + (roles.length + 1) + ')',
+        unread: 0,
+        messages: [
+          { id: 'sys_custom_init', type: 'sys', senderId: 'sys', senderName: '系统', text: '时间线已清空，正在按你的自定义规则同步开局（如未自动同步，可点「保存并同步全手机」）。', time: t }
+        ]
+      }
+    };
+    roles.forEach(r => {
+      customThreads[r.id] = { id: r.id, isGroup: false, roleId: r.id, name: r.name, unread: 0, messages: [] };
+    });
+    return {
+      world: 'custom',
+      customWorldPrompt: '',
+      userName: '我',
+      tension: 60,
+      headline: preset.defaultHeadline,
+      balance: 128400,
+      autoTTS: true,
+      lastActiveAt: Date.now(),
+      threads: customThreads,
+      moments: [],
+      voicemails: [],
+      news: [],
+      ledger: [{ id: 'l1', title: '平行世界初始黑卡额度', amount: +128400, time: '今日' }],
+      notes: [],
+      darknet: []
+    };
+  }
+
   const threads = {
     group: {
       id: 'group',
@@ -3049,13 +3083,28 @@ function clearGroupHistory() {
   showToast('群聊已清空，可以按当前规则重新开聊');
 }
 
-function resetParallelWorld() {
-  if (!confirm('确定要重置平行世界的群聊、动态、暗网与账单吗？（会保留你写好的世界规则、身份和称呼，不影响主站数据）')) return;
+async function resetParallelWorld() {
+  if (!confirm('确定要重置当前平行世界的时间线吗？（会保留你写好的世界规则、身份和称呼，并按你的规则重新生成全手机开局，不影响主站数据）')) return;
+  // Stash any unsaved edits currently typed in Settings before resetting
+  const rulesEl = document.getElementById('set-world-rules');
+  const idEl = document.getElementById('set-user-identity');
+  const nameEl = document.getElementById('set-username');
+  const prevCfg = getActiveWorldConfig(state.world);
+  if (rulesEl) prevCfg.rules = rulesEl.value.trim();
+  if (idEl) prevCfg.identity = idEl.value.trim();
+  if (nameEl && nameEl.value.trim()) state.userName = nameEl.value.trim();
+
   const savedConfigs = state.worldConfigs ? JSON.parse(JSON.stringify(state.worldConfigs)) : {};
   const savedUserName = state.userName || '我';
   const savedAutoTTS = state.autoTTS;
   const savedWorld = state.world || 'urban';
-  state = createInitialState(savedWorld);
+  const cfgBefore = savedConfigs[savedWorld] || getActiveWorldConfig(savedWorld);
+  const presetRules = (WORLD_PRESETS[savedWorld]?.defaultRules || '').trim();
+  const hasCustomRules = Boolean((cfgBefore.rules || '').trim()) && (savedWorld === 'custom' || (cfgBefore.rules || '').trim() !== presetRules);
+
+  // If user has custom/edited rules, start from a clean slate (never urban BBQ defaults) and immediately re-sync all apps
+  state = createInitialState(hasCustomRules ? 'custom' : savedWorld);
+  state.world = savedWorld;
   state.worldConfigs = savedConfigs;
   state.userName = savedUserName;
   state.autoTTS = savedAutoTTS;
@@ -3066,7 +3115,13 @@ function resetParallelWorld() {
   saveState();
   renderAll();
   renderSettingsApp();
-  showToast('时间线已重置（已保留你写的世界规则与身份）');
+
+  if (hasCustomRules) {
+    showToast('时间线已清空，正在按你的规则重新同步全手机...');
+    await saveAndApplyWorldRules();
+  } else {
+    showToast('时间线已重置');
+  }
 }
 
 // ==================== AUTONOMOUS WORLD PULSE (+2h) ====================
