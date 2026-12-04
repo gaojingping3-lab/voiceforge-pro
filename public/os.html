@@ -1072,9 +1072,7 @@ html, body {
       <button class="win-back" onclick="openApp('messages')"><i class="fa-solid fa-chevron-left"></i> 信息</button>
       <div class="win-title" id="chat-room-title">群聊</div>
       <div style="display:flex;align-items:center;gap:6px;">
-        <button class="win-action" id="chat-topic-btn" onclick="sparkFreshTopic()" title="抛个新话题" style="display:none;"><i class="fa-solid fa-wand-magic-sparkles"></i></button>
         <button class="win-action" id="chat-banter-btn" onclick="triggerGroupBanter()" title="潜水看他们自己聊" style="display:none;"><i class="fa-solid fa-comments"></i></button>
-        <button class="win-action" id="chat-call-btn" onclick="callCurrentThread()" title="语音通话"><i class="fa-solid fa-phone"></i></button>
       </div>
     </div>
     <div id="chat-messages"></div>
@@ -1962,8 +1960,6 @@ function openChat(threadId) {
   updateBadges();
   const banterBtn = document.getElementById('chat-banter-btn');
   if (banterBtn) banterBtn.style.display = th.isGroup ? 'flex' : 'none';
-  const topicBtn = document.getElementById('chat-topic-btn');
-  if (topicBtn) topicBtn.style.display = th.isGroup ? 'flex' : 'none';
   if (th.isGroup) {
     ensurePresence();
     const onlineCnt = Object.values(state.presence || {}).filter(s => s === 'online').length;
@@ -2269,12 +2265,6 @@ async function triggerGroupBanter() {
   await runGroupConversation('', 'silent');
 }
 
-async function sparkFreshTopic() {
-  if (currentThreadId !== 'group' || busySending) return;
-  ensurePresence(true);
-  await runGroupConversation('', 'fresh');
-}
-
 async function pushUserChatMessage(text, type = 'text') {
   const th = state.threads[currentThreadId];
   if (!th || busySending) return;
@@ -2317,13 +2307,6 @@ ${groupCtx}
     setIsland('平行信号已接入', 'ok', false);
     applyWorldTheme();
   }
-}
-
-function callCurrentThread() {
-  if (!currentThreadId) return;
-  const th = state.threads[currentThreadId];
-  const roleId = th.isGroup ? loadRoster()[0].id : th.roleId;
-  triggerIncomingCall(roleId, true);
 }
 
 // ==================== 2. MOMENTS APP ====================
