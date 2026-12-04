@@ -625,16 +625,6 @@
         0% { opacity: 0; }
         100% { opacity: 1; }
       }
-      #btn-mic.recording {
-        background-color: #FF3B30 !important;
-        color: #FFFFFF !important;
-        animation: micPulse 1.2s infinite cubic-bezier(0.45, 0, 0.55, 1);
-      }
-      @keyframes micPulse {
-        0% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.55); }
-        70% { box-shadow: 0 0 0 10px rgba(255, 59, 48, 0); }
-        100% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0); }
-      }
       #scroll-to-bottom-btn {
         transform: translateY(10px);
         background: var(--ios-surface) !important;
@@ -987,7 +977,6 @@ document.addEventListener('DOMContentLoaded', () => {
                         <select class="select select-sm max-w-[210px] w-full" id="tts-engine" onchange="onEngineChange()">
                             <option value="fish">Fish TTS</option>
                             <option value="siliconflow">SiliconFlow</option>
-                            <option value="aliyun">阿里云语音</option>
                             <option value="edge">Edge TTS（免费）</option>
                         </select>
                     </div>
@@ -1666,11 +1655,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     <input type="password" id="modal-key-sili" class="input input-bordered input-sm w-full font-mono" placeholder="sk-..." />
                     <span class="text-xs text-base-content/50 mt-1">用于 SiliconFlow 在线语音合成</span>
                 </div>
-                <div class="form-control">
-                    <label class="label py-1"><span class="label-text text-sm">阿里云 AppKey / Token</span></label>
-                    <input type="password" id="modal-key-aliyun" class="input input-bordered input-sm w-full font-mono" placeholder="阿里云鉴权凭证" />
-                    <span class="text-xs text-base-content/50 mt-1">用于阿里云 CosyVoice 语音合成</span>
-                </div>
                 </div>
                 </div>
             </div>
@@ -1782,16 +1766,16 @@ document.addEventListener('DOMContentLoaded', () => {
                     <span class="text-xs text-base-content/50 mt-1">生成8张她的表情图，替换系统emoji，只需要生成一次</span>
                 </div>
                 <div class="form-control mb-4">
-                    <label class="label py-1 cursor-pointer" onclick="toggleRoleConstraint()">
+                    <label class="label py-1 cursor-pointer">
                         <span class="label-text text-sm">角色扮演强约束</span>
-                        <input type="checkbox" id="role-constraint-toggle" class="toggle toggle-primary toggle-sm" checked />
+                        <input type="checkbox" id="role-constraint-toggle" class="toggle toggle-primary toggle-sm" onchange="toggleRoleConstraint()" checked />
                     </label>
                     <span class="text-xs text-base-content/50">开启后强制动作描写、禁止代打、去AI味；普通问答可关闭</span>
                 </div>
                 <div class="form-control mb-4">
                     <label class="label py-1 cursor-pointer">
                         <span class="label-text text-sm">音效开关</span>
-                        <input type="checkbox" id="sound-toggle" class="toggle toggle-primary toggle-sm" checked />
+                        <input type="checkbox" id="sound-toggle" class="toggle toggle-primary toggle-sm" onchange="toggleSoundSetting()" checked />
                     </label>
                     <span class="text-xs text-base-content/50">关闭后所有操作音效静音</span>
                 </div>
@@ -4227,7 +4211,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const ttsVoice = document.getElementById('voice-id');
         if (!sel || !inp) return;
 
-        const engineNames = { fish: 'Fish 音色', siliconflow: '硅基音色', aliyun: '阿里云音色', edge: 'Edge 音色' };
+        const engineNames = { fish: 'Fish 音色', siliconflow: '硅基音色', edge: 'Edge 音色' };
         if (label) label.textContent = engineNames[engine] || '音色';
 
         if (engine === 'edge') {
