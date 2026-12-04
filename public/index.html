@@ -1693,40 +1693,27 @@ document.addEventListener('DOMContentLoaded', () => {
             <!-- 卡片0：一键全量备份与恢复 -->
             <div class="bg-base-200/70 rounded-xl mb-4 p-4 border-2 border-primary/40">
                 <div class="flex items-center justify-between mb-1">
-                    <h4 class="font-bold text-sm text-primary"><i class="fa-solid fa-box-archive"></i> 一键备份 / 迁移全部数据</h4>
-                    <span class="badge badge-primary badge-outline badge-xs">含密钥 & 聊天</span>
+                    <h4 class="font-bold text-sm text-primary"><i class="fa-solid fa-box-archive"></i> 数据文件导入 / 导出</h4>
+                    <span class="badge badge-primary badge-outline badge-xs">JSON 文件</span>
                 </div>
-                <p class="text-xs text-base-content/70 mb-3">iOS 桌面网页不支持直接下载文件，推荐用「复制备份文本」1秒迁移密钥、设置、聊天与人设；也可导出文件。</p>
+                <p class="text-xs text-base-content/70 mb-3">与语音/角色卡采用相同的原生文件下载方式，支持一键备份全部密钥、设置、聊天、角色与图库。</p>
                 <div class="grid grid-cols-2 gap-2 mb-2">
-                    <button type="button" class="btn btn-primary btn-sm" onclick="lumiCopyLiteBackup()">
-                        <i class="fa-solid fa-copy"></i> 复制密钥+文字
+                    <button type="button" class="btn btn-primary btn-sm" onclick="lumiExportFullFile()">
+                        <i class="fa-solid fa-download"></i> 导出全部数据
                     </button>
-                    <button type="button" class="btn btn-secondary btn-sm" onclick="lumiTogglePasteBox()">
-                        <i class="fa-solid fa-paste"></i> 粘贴文本恢复
-                    </button>
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                    <button type="button" class="btn btn-ghost btn-xs border border-base-content/15" onclick="lumiExportAllData(true)">
-                        <i class="fa-solid fa-file-export"></i> 全量文件(含图)
-                    </button>
-                    <button type="button" class="btn btn-ghost btn-xs border border-base-content/15" onclick="document.getElementById('lumi-import-file').click()">
-                        <i class="fa-solid fa-file-import"></i> 选文件导入
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('lumi-import-file').click()">
+                        <i class="fa-solid fa-upload"></i> 导入备份文件
                     </button>
                 </div>
-                <div id="lumi-paste-box" class="hidden mt-3 p-2.5 rounded-lg bg-base-100 border border-secondary/40">
-                    <div class="text-xs font-bold text-secondary mb-1">把复制的备份文本粘贴到下面：</div>
-                    <textarea id="lumi-paste-input" rows="3" placeholder="长按粘贴 Lumi 备份文本..." class="textarea textarea-bordered w-full text-xs mb-2"></textarea>
-                    <button type="button" class="btn btn-secondary btn-sm w-full" onclick="lumiImportFromText()">
-                        <i class="fa-solid fa-check"></i> 确认导入恢复
-                    </button>
+                <button type="button" class="btn btn-ghost btn-xs w-full border border-base-content/15" onclick="lumiExportKeysFile()">
+                    <i class="fa-solid fa-key"></i> 仅导出密钥 + 基础配置（不含图库，秒下）
+                </button>
+                <div id="lumi-dl-ready" class="hidden mt-2">
+                    <a id="lumi-dl-btn" class="btn btn-success btn-sm w-full" download="lumi_backup.json">
+                        <i class="fa-solid fa-file-arrow-down"></i> 点此下载备份文件
+                    </a>
                 </div>
-                <div id="lumi-export-ready-box" class="hidden mt-3 p-2.5 rounded-lg bg-success/10 border border-success/40">
-                    <div id="lumi-export-ready-title" class="text-xs font-bold text-success mb-2">备份已就绪</div>
-                    <button type="button" class="btn btn-success btn-sm w-full" onclick="lumiShareReadyBackup()">
-                        <i class="fa-solid fa-share-from-square"></i> 存到“文件” / 分享
-                    </button>
-                </div>
-                <input type="file" id="lumi-import-file" accept=".json,application/json,text/plain" hidden onchange="lumiImportAllData(event)" />
+                <input type="file" id="lumi-import-file" accept=".json,application/json" hidden onchange="lumiImportBackupFile(event)" />
                 <div id="lumi-backup-status" class="text-xs text-base-content/70 mt-2 hidden"></div>
             </div>
 
@@ -4567,479 +4554,221 @@ document.addEventListener('click', function(e) {
 <script>
 /* Lumi 一键全量导入导出 */
 (function () {
-  const KNOWN_DBS = [
-    {
-      name: 'voiceforge-chat-images',
-      version: 4,
-      stores: [
-        { name: 'chatImages', keyPath: 'id', autoIncrement: true, indexes: ['ts', 'roleKey'] },
-        { name: 'ROLE_STORE', keyPath: 'id', autoIncrement: false, indexes: [] },
-        { name: 'SECRET_STORE', keyPath: 'id', autoIncrement: false, indexes: [] },
-        { name: 'WARDROBE_STORE', keyPath: 'id', autoIncrement: false, indexes: [] }
-      ]
-    },
-    {
-      name: 'voiceforge-moments',
-      version: 1,
-      stores: [
-        { name: 'momentsImages', keyPath: 'id', autoIncrement: false, indexes: ['roleKey'] }
-      ]
-    }
-  ];
-
-  let readyBackup = null;
+  let lastBlobUrl = null;
 
   function setStatus(msg, isError) {
     const el = document.getElementById('lumi-backup-status');
     if (!el) return;
-    el.classList.remove('hidden', 'text-error', 'text-success', 'text-base-content/70');
+    el.classList.remove('hidden', 'text-error', 'text-success');
     el.classList.add(isError ? 'text-error' : 'text-success');
     el.textContent = msg;
   }
 
-  function nativeHaptic(style) {
-    try {
-      if (window.VoiceForgeNative && window.VoiceForgeNative.haptic) {
-        window.VoiceForgeNative.haptic(style || 'light');
-      }
-    } catch (e) {}
+  function dateStamp() {
+    const d = new Date();
+    const p = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`;
   }
 
-  function yieldFrame() {
-    return new Promise(r => setTimeout(r, 0));
+  // 完全照搬 app.js 里语音 btn-download 与 exportRoleJson 的下载机制
+  function triggerFileDownload(blob, fileName, autoClick) {
+    if (lastBlobUrl) {
+      try { URL.revokeObjectURL(lastBlobUrl); } catch (e) {}
+    }
+    const url = URL.createObjectURL(blob);
+    lastBlobUrl = url;
+
+    const dlWrap = document.getElementById('lumi-dl-ready');
+    const dlBtn = document.getElementById('lumi-dl-btn');
+    if (dlBtn && dlWrap) {
+      dlBtn.href = url;
+      dlBtn.download = fileName;
+      dlBtn.innerHTML = `<i class="fa-solid fa-file-arrow-down"></i> 点击下载 ${fileName} (${(blob.size / 1024 / 1024).toFixed(2)} MB)`;
+      dlWrap.classList.remove('hidden');
+    }
+
+    if (autoClick) {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
   }
 
-  function blobToBase64(blob) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onloadend = () => resolve(reader.result);
-      reader.onerror = reject;
-      reader.readAsDataURL(blob);
-    });
-  }
-
-  function dataUrlToBlob(dataUrl) {
-    const parts = dataUrl.split(',');
-    const mimeMatch = parts[0].match(/:(.*?);/);
-    const mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
-    const bstr = atob(parts[1] || '');
-    const u8 = new Uint8Array(bstr.length);
-    for (let i = 0; i < bstr.length; i++) u8[i] = bstr.charCodeAt(i);
-    return new Blob([u8], { type: mime });
-  }
-
-  async function serializeValue(val) {
-    if (val === null || val === undefined || typeof val !== 'object') return val;
-    if (val instanceof Blob) {
-      return { __lumiType: 'Blob', dataUrl: await blobToBase64(val) };
-    }
-    if (val instanceof ArrayBuffer) {
-      return { __lumiType: 'ArrayBuffer', dataUrl: await blobToBase64(new Blob([val])) };
-    }
-    if (ArrayBuffer.isView(val)) {
-      return { __lumiType: 'Uint8Array', dataUrl: await blobToBase64(new Blob([val.buffer])) };
-    }
-    if (Array.isArray(val)) {
-      const out = [];
-      for (let i = 0; i < val.length; i++) out.push(await serializeValue(val[i]));
-      return out;
-    }
-    const out = {};
-    for (const k of Object.keys(val)) {
-      out[k] = await serializeValue(val[k]);
-    }
-    return out;
-  }
-
-  async function deserializeValue(val) {
-    if (val === null || val === undefined || typeof val !== 'object') return val;
-    if (Array.isArray(val)) {
-      const out = [];
-      for (let i = 0; i < val.length; i++) out.push(await deserializeValue(val[i]));
-      return out;
-    }
-    if (val.__lumiType === 'Blob' && val.dataUrl) {
-      return dataUrlToBlob(val.dataUrl);
-    }
-    if (val.__lumiType === 'ArrayBuffer' && val.dataUrl) {
-      const b = dataUrlToBlob(val.dataUrl);
-      return await b.arrayBuffer();
-    }
-    if (val.__lumiType === 'Uint8Array' && val.dataUrl) {
-      const b = dataUrlToBlob(val.dataUrl);
-      return new Uint8Array(await b.arrayBuffer());
-    }
-    const out = {};
-    for (const k of Object.keys(val)) {
-      out[k] = await deserializeValue(val[k]);
-    }
-    return out;
-  }
-
-  function openExistingDB(name) {
-    return new Promise((resolve) => {
-      try {
-        const req = indexedDB.open(name);
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => resolve(null);
-      } catch (e) {
-        resolve(null);
-      }
-    });
-  }
-
-  function readAllFromStore(db, storeName) {
-    return new Promise((resolve) => {
-      try {
-        const tx = db.transaction(storeName, 'readonly');
-        const store = tx.objectStore(storeName);
-        const items = [];
-        const req = store.openCursor();
-        req.onsuccess = (e) => {
-          const cursor = e.target.result;
-          if (cursor) {
-            items.push({ key: cursor.key, value: cursor.value });
-            cursor.continue();
-          } else {
-            resolve({
-              keyPath: store.keyPath,
-              autoIncrement: store.autoIncrement,
-              indexes: Array.from(store.indexNames || []),
-              items
-            });
-          }
-        };
-        req.onerror = () => resolve({ keyPath: store.keyPath, autoIncrement: store.autoIncrement, indexes: [], items: [] });
-      } catch (e) {
-        resolve({ keyPath: null, autoIncrement: false, indexes: [], items: [] });
-      }
-    });
-  }
-
-  async function buildBackupBlob(includeImages) {
-    const lsData = {};
+  function readLocalStorageAll() {
+    const ls = {};
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k !== null) lsData[k] = localStorage.getItem(k);
+      if (k !== null) ls[k] = localStorage.getItem(k);
     }
-    const lsCount = Object.keys(lsData).length;
-
-    const parts = [];
-    parts.push('{"app":"Lumi / VoiceForge Pro","schemaVersion":1,"exportedAt":' + JSON.stringify(new Date().toISOString()));
-    parts.push(',"includeImages":' + (includeImages ? 'true' : 'false'));
-    parts.push(',"localStorage":' + JSON.stringify(lsData));
-    parts.push(',"indexedDB":{');
-
-    const dbNames = new Set(KNOWN_DBS.map(d => d.name));
-    if (indexedDB.databases) {
-      try {
-        const list = await indexedDB.databases();
-        for (const info of list) {
-          if (info && info.name) dbNames.add(info.name);
-        }
-      } catch (e) {}
-    }
-
-    let firstDb = true;
-    let totalIdbRecords = 0;
-    for (const name of dbNames) {
-      const db = await openExistingDB(name);
-      if (!db) continue;
-      const storeNames = Array.from(db.objectStoreNames || []);
-      if (storeNames.length === 0) {
-        db.close();
-        continue;
-      }
-      if (!firstDb) parts.push(',');
-      firstDb = false;
-      parts.push(JSON.stringify(name) + ':{"version":' + db.version + ',"stores":{');
-
-      let firstStore = true;
-      for (const sName of storeNames) {
-        if (!includeImages && (sName === 'chatImages' || sName === 'momentsImages')) {
-          continue;
-        }
-        setStatus(`正在读取 ${sName}...`, false);
-        await yieldFrame();
-        const rawStore = await readAllFromStore(db, sName);
-        if (!firstStore) parts.push(',');
-        firstStore = false;
-        parts.push(JSON.stringify(sName) + ':{"keyPath":' + JSON.stringify(rawStore.keyPath));
-        parts.push(',"autoIncrement":' + (rawStore.autoIncrement ? 'true' : 'false'));
-        parts.push(',"indexes":' + JSON.stringify(rawStore.indexes) + ',"items":[');
-
-        for (let i = 0; i < rawStore.items.length; i++) {
-          const row = rawStore.items[i];
-          const serVal = await serializeValue(row.value);
-          if (i > 0) parts.push(',');
-          parts.push(JSON.stringify({ key: row.key, value: serVal }));
-          totalIdbRecords++;
-          if (i % 15 === 14) await yieldFrame();
-        }
-        parts.push(']}');
-      }
-      parts.push('}}');
-      db.close();
-    }
-
-    parts.push('}}');
-    const blob = new Blob(parts, { type: 'application/json' });
-    return { blob, lsCount, totalIdbRecords };
+    return ls;
   }
 
-  function openOrUpgradeDB(name, version, storesMeta) {
-    return new Promise((resolve, reject) => {
-      const known = KNOWN_DBS.find(d => d.name === name);
-      const targetVer = Math.max(version || 1, known ? known.version : 1);
-      const req = indexedDB.open(name, targetVer);
-      req.onupgradeneeded = () => {
-        const db = req.result;
-        if (known) {
-          for (const ks of known.stores) {
-            if (!db.objectStoreNames.contains(ks.name)) {
-              const opts = {};
-              if (ks.keyPath) opts.keyPath = ks.keyPath;
-              if (ks.autoIncrement) opts.autoIncrement = true;
-              const st = db.createObjectStore(ks.name, opts);
-              for (const idx of ks.indexes || []) {
-                if (!st.indexNames.contains(idx)) st.createIndex(idx, idx);
-              }
-            }
-          }
-        }
-        for (const sName of Object.keys(storesMeta || {})) {
-          if (!db.objectStoreNames.contains(sName)) {
-            const meta = storesMeta[sName];
-            const opts = {};
-            if (meta.keyPath) opts.keyPath = meta.keyPath;
-            if (meta.autoIncrement) opts.autoIncrement = true;
-            const st = db.createObjectStore(sName, opts);
-            for (const idx of meta.indexes || []) {
-              if (!st.indexNames.contains(idx)) st.createIndex(idx, idx);
-            }
-          }
-        }
-      };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error || new Error('打开数据库失败: ' + name));
+  function getAllFromStore(db, storeName) {
+    return new Promise((resolve) => {
+      try {
+        if (!db || !db.objectStoreNames.contains(storeName)) return resolve([]);
+        const tx = db.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).getAll();
+        req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+        req.onerror = () => resolve([]);
+      } catch (e) {
+        resolve([]);
+      }
     });
   }
 
-  async function restoreAllIndexedDBs(idbData) {
-    let totalRecords = 0;
-    if (!idbData || typeof idbData !== 'object') return 0;
-
-    for (const dbName of Object.keys(idbData)) {
-      const dbPack = idbData[dbName];
-      if (!dbPack || !dbPack.stores) continue;
-      const storeNames = Object.keys(dbPack.stores);
-      if (storeNames.length === 0) continue;
-
-      const db = await openOrUpgradeDB(dbName, dbPack.version, dbPack.stores);
-      for (const sName of storeNames) {
-        if (!db.objectStoreNames.contains(sName)) continue;
-        const meta = dbPack.stores[sName];
-        const items = meta.items || [];
-        const deserialized = [];
-        for (let i = 0; i < items.length; i++) {
-          deserialized.push({ key: items[i].key, value: await deserializeValue(items[i].value) });
-          if (i % 15 === 14) await yieldFrame();
+  function putAllToStore(db, storeName, rows) {
+    return new Promise((resolve) => {
+      try {
+        if (!db || !db.objectStoreNames.contains(storeName) || !Array.isArray(rows) || rows.length === 0) {
+          return resolve(0);
         }
-        await new Promise((resolve, reject) => {
-          const tx = db.transaction(sName, 'readwrite');
-          const store = tx.objectStore(sName);
-          for (const row of deserialized) {
-            if (store.keyPath) {
-              store.put(row.value);
-            } else {
-              store.put(row.value, row.key);
-            }
+        const tx = db.transaction(storeName, 'readwrite');
+        const store = tx.objectStore(storeName);
+        let count = 0;
+        for (let i = 0; i < rows.length; i++) {
+          try {
+            store.put(rows[i]);
+            count++;
+          } catch (e) {}
+        }
+        tx.oncomplete = () => resolve(count);
+        tx.onerror = () => resolve(count);
+      } catch (e) {
+        resolve(0);
+      }
+    });
+  }
+
+  // 1. 仅导出密钥 + 基础配置（纯同步，零内存压力，和角色卡导出完全一样）
+  window.lumiExportKeysFile = function () {
+    try {
+      const ls = readLocalStorageAll();
+      const payload = {
+        app: 'Lumi / VoiceForge Pro',
+        schemaVersion: 2,
+        exportedAt: new Date().toISOString(),
+        localStorage: ls
+      };
+      const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+      const fileName = `lumi_keys_${dateStamp()}.json`;
+      triggerFileDownload(blob, fileName, true);
+      setStatus(`已生成密钥与配置备份（含 ${Object.keys(ls).length} 项），若未自动下载请点上方绿色按钮`, false);
+    } catch (e) {
+      setStatus('导出失败：' + (e && e.message ? e.message : e), true);
+    }
+  };
+
+  // 2. 导出全部数据（直接复用 app.js 的 openImageDB / openMomentsDB，无递归拷贝防灰屏）
+  window.lumiExportFullFile = async function () {
+    try {
+      setStatus('正在打包密钥、角色与图库，请稍候...', false);
+      const ls = readLocalStorageAll();
+      const parts = [
+        '{"app":"Lumi / VoiceForge Pro","schemaVersion":2,"exportedAt":',
+        JSON.stringify(new Date().toISOString()),
+        ',"localStorage":',
+        JSON.stringify(ls),
+        ',"stores":{'
+      ];
+
+      let totalRecords = 0;
+      let first = true;
+
+      if (typeof window.openImageDB === 'function') {
+        const db = await window.openImageDB();
+        const storeNames = ['ROLE_STORE', 'SECRET_STORE', 'WARDROBE_STORE', 'chatImages'];
+        for (const sName of storeNames) {
+          const rows = await getAllFromStore(db, sName);
+          if (!first) parts.push(',');
+          first = false;
+          parts.push(JSON.stringify(sName) + ':[');
+          for (let i = 0; i < rows.length; i++) {
+            if (i > 0) parts.push(',');
+            parts.push(JSON.stringify(rows[i]));
             totalRecords++;
           }
-          tx.oncomplete = () => resolve();
-          tx.onerror = () => reject(tx.error);
-        });
-      }
-      db.close();
-    }
-    return totalRecords;
-  }
-
-  async function applyBackupData(data) {
-    if (!data || (!data.localStorage && !data.indexedDB)) {
-      throw new Error('备份内容格式不正确');
-    }
-    if (!confirm('确认导入该备份？当前设备的密钥、聊天记录和角色数据将被备份内容覆盖合并。')) {
-      setStatus('已取消导入', false);
-      return;
-    }
-    let lsCount = 0;
-    if (data.localStorage && typeof data.localStorage === 'object') {
-      for (const k of Object.keys(data.localStorage)) {
-        try {
-          localStorage.setItem(k, data.localStorage[k]);
-          lsCount++;
-        } catch (e) {}
-      }
-    }
-    setStatus(`已写入 ${lsCount} 项配置与密钥，正在恢复扩展数据...`, false);
-    await yieldFrame();
-    const idbCount = await restoreAllIndexedDBs(data.indexedDB);
-    nativeHaptic('success');
-    setStatus(`导入完成！共恢复 ${lsCount} 项配置/密钥、${idbCount} 条记录，即将刷新...`, false);
-    setTimeout(() => {
-      if (window.VoiceForgeNative && window.VoiceForgeNative.reload) {
-        window.VoiceForgeNative.reload(false);
-      } else {
-        location.reload();
-      }
-    }, 1200);
-  }
-
-  function fallbackCopyText(text) {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.setAttribute('readonly', '');
-    ta.style.position = 'fixed';
-    ta.style.top = '-9999px';
-    document.body.appendChild(ta);
-    ta.select();
-    ta.setSelectionRange(0, text.length);
-    const ok = document.execCommand('copy');
-    document.body.removeChild(ta);
-    return ok;
-  }
-
-  // 最稳方式：直接复制密钥+全部文字到剪贴板（不走文件下载，绝不灰屏）
-  window.lumiCopyLiteBackup = async function () {
-    try {
-      setStatus('正在整理密钥、设置、聊天记录与人设...', false);
-      await yieldFrame();
-      const { blob, lsCount, totalIdbRecords } = await buildBackupBlob(false);
-      const text = await blob.text();
-      let copied = false;
-      try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(text);
-          copied = true;
+          parts.push(']');
         }
-      } catch (e) {}
-      if (!copied) {
-        copied = fallbackCopyText(text);
       }
-      if (copied) {
-        nativeHaptic('success');
-        const sizeKB = Math.max(1, Math.round(text.length / 1024));
-        setStatus(`已复制到剪贴板（${sizeKB} KB，含 ${lsCount} 项密钥/设置、${totalIdbRecords} 条角色/秘密手机）！去 Lumi 点「粘贴文本恢复」或先粘到备忘录即可。`, false);
-      } else {
-        // 如果连自动复制都被系统拦截，直接把文本填进文本框让用户手动全选复制
-        const box = document.getElementById('lumi-paste-box');
-        const input = document.getElementById('lumi-paste-input');
-        if (box && input) {
-          box.classList.remove('hidden');
-          input.value = text;
-          input.focus();
-          input.select();
+
+      if (typeof window.openMomentsDB === 'function') {
+        const mdb = await window.openMomentsDB();
+        const rows = await getAllFromStore(mdb, 'momentsImages');
+        if (!first) parts.push(',');
+        first = false;
+        parts.push('"momentsImages":[');
+        for (let i = 0; i < rows.length; i++) {
+          if (i > 0) parts.push(',');
+          parts.push(JSON.stringify(rows[i]));
+          totalRecords++;
         }
-        setStatus('已生成在下方输入框，请长按「全选 → 拷贝」', false);
-      }
-    } catch (err) {
-      nativeHaptic('error');
-      setStatus('复制失败：' + (err && err.message ? err.message : String(err)), true);
-    }
-  };
-
-  window.lumiTogglePasteBox = function () {
-    const box = document.getElementById('lumi-paste-box');
-    if (box) box.classList.toggle('hidden');
-  };
-
-  window.lumiImportFromText = async function () {
-    try {
-      const input = document.getElementById('lumi-paste-input');
-      const raw = (input ? input.value : '').trim();
-      if (!raw) {
-        setStatus('请先长按粘贴备份文本', true);
-        return;
-      }
-      const data = JSON.parse(raw);
-      await applyBackupData(data);
-    } catch (err) {
-      nativeHaptic('error');
-      setStatus('解析失败：请确认粘贴的是完整备份文本（' + (err && err.message ? err.message : err) + '）', true);
-    }
-  };
-
-  window.lumiExportAllData = async function (includeImages) {
-    try {
-      const readyBox = document.getElementById('lumi-export-ready-box');
-      if (readyBox) readyBox.classList.add('hidden');
-      if (readyBackup && readyBackup.url) {
-        try { URL.revokeObjectURL(readyBackup.url); } catch (e) {}
-        readyBackup = null;
+        parts.push(']');
       }
 
-      setStatus('正在分块打包密钥、聊天与图库，请稍候...', false);
-      await yieldFrame();
-
-      const { blob, lsCount, totalIdbRecords } = await buildBackupBlob(includeImages);
-      const now = new Date();
-      const pad = (n) => String(n).padStart(2, '0');
-      const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`;
-      const fileName = includeImages ? `lumi-backup-full-${stamp}.json` : `lumi-backup-lite-${stamp}.json`;
-      const sizeMB = (blob.size / (1024 * 1024)).toFixed(2);
-      const file = new File([blob], fileName, { type: 'application/json' });
-
-      readyBackup = { file, blob, fileName, sizeMB };
-
-      const titleEl = document.getElementById('lumi-export-ready-title');
-      if (titleEl) {
-        titleEl.textContent = `打包完成（${sizeMB} MB，含 ${lsCount} 项配置/密钥、${totalIdbRecords} 条记录）：`;
-      }
-      if (readyBox) readyBox.classList.remove('hidden');
-
-      nativeHaptic('success');
-      setStatus(`请点击上方绿色「存到“文件” / 分享」保存；若系统无反应请用「复制密钥+文字」`, false);
-    } catch (err) {
-      nativeHaptic('error');
-      setStatus('打包失败：' + (err && err.message ? err.message : String(err)), true);
+      parts.push('}}');
+      const blob = new Blob(parts, { type: 'application/json' });
+      const fileName = `lumi_full_${dateStamp()}.json`;
+      triggerFileDownload(blob, fileName, true);
+      setStatus(`打包完成（含 ${Object.keys(ls).length} 项配置/密钥、${totalRecords} 条记录），若未自动下载请点上方绿色按钮`, false);
+    } catch (e) {
+      setStatus('全量导出失败：' + (e && e.message ? e.message : e), true);
     }
   };
 
-  // 彻底移除会引发 PWA 灰屏的 blob: <a> 跳转，仅走系统分享
-  window.lumiShareReadyBackup = function () {
-    if (!readyBackup) {
-      setStatus('请先点「全量文件(含图)」生成备份', true);
-      return;
-    }
-    if (!navigator.share) {
-      setStatus('当前环境不支持文件分享，请改用「复制密钥+文字」秒速迁移', true);
-      return;
-    }
-    navigator.share({ files: [readyBackup.file], title: 'Lumi 全部数据备份' })
-      .then(() => {
-        nativeHaptic('success');
-        setStatus('已调起系统分享保存：' + readyBackup.fileName, false);
-      })
-      .catch((err) => {
-        if (err && err.name === 'AbortError') return;
-        setStatus('桌面网页拦截了大文件分享，建议改用「复制密钥+文字」1秒迁移', true);
-      });
-  };
-
-  window.lumiImportAllData = async function (event) {
+  // 3. 导入恢复备份文件（兼容 schemaVersion 1 和 2）
+  window.lumiImportBackupFile = async function (event) {
     const input = event.target;
     const file = input && input.files && input.files[0];
     if (!file) return;
     try {
-      setStatus('正在读取备份文件，请勿关闭页面...', false);
-      await yieldFrame();
+      setStatus('正在读取备份文件...', false);
       const text = await file.text();
       const data = JSON.parse(text);
-      await applyBackupData(data);
-    } catch (err) {
-      nativeHaptic('error');
-      setStatus('导入失败：' + (err && err.message ? err.message : String(err)), true);
+      if (!data || (!data.localStorage && !data.stores && !data.indexedDB)) {
+        throw new Error('不是有效的 Lumi 备份文件');
+      }
+
+      if (!confirm('确认导入该备份文件？当前密钥、聊天记录和角色数据将被备份内容覆盖合并。')) {
+        input.value = '';
+        setStatus('已取消导入', false);
+        return;
+      }
+
+      let lsCount = 0;
+      if (data.localStorage && typeof data.localStorage === 'object') {
+        for (const k of Object.keys(data.localStorage)) {
+          try {
+            localStorage.setItem(k, data.localStorage[k]);
+            lsCount++;
+          } catch (e) {}
+        }
+      }
+
+      let idbCount = 0;
+      if (data.stores && typeof data.stores === 'object') {
+        if (typeof window.openImageDB === 'function') {
+          const db = await window.openImageDB();
+          for (const sName of ['ROLE_STORE', 'SECRET_STORE', 'WARDROBE_STORE', 'chatImages']) {
+            if (Array.isArray(data.stores[sName])) {
+              idbCount += await putAllToStore(db, sName, data.stores[sName]);
+            }
+          }
+        }
+        if (typeof window.openMomentsDB === 'function' && Array.isArray(data.stores.momentsImages)) {
+          const mdb = await window.openMomentsDB();
+          idbCount += await putAllToStore(mdb, 'momentsImages', data.stores.momentsImages);
+        }
+      }
+
+      alert(`导入成功！已恢复 ${lsCount} 项密钥/设置、${idbCount} 条角色与图库记录，即将刷新生效。`);
+      location.reload();
+    } catch (e) {
+      setStatus('导入失败：' + (e && e.message ? e.message : e), true);
+      alert('导入失败：' + (e && e.message ? e.message : e));
     } finally {
       input.value = '';
     }
