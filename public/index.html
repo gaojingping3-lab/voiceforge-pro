@@ -707,6 +707,27 @@
         transition: height 0.28s cubic-bezier(0.4, 0, 0.2, 1);
       }
 
+
+      /* ===== iPhone Keyboard Open Fix (No Blank Screen + Hide Bottom Tabbar) ===== */
+      body.kb-open:not(.chat-fullscreen) .app-shell {
+        position: fixed !important;
+        left: 0 !important;
+        right: 0 !important;
+        top: var(--vv-top, 0px) !important;
+        height: var(--vv-height, 100dvh) !important;
+        overflow: hidden !important;
+      }
+      body.kb-open:not(.chat-fullscreen) nav.ios-tabbar {
+        display: none !important;
+      }
+      body.kb-open:not(.chat-fullscreen) #single-voice-bar,
+      body.kb-open:not(.chat-fullscreen) #role-card {
+        display: none !important;
+      }
+      body.kb-open:not(.chat-fullscreen) .chat-input-bar {
+        padding-bottom: 8px !important;
+      }
+
       /* ===== Chat Fullscreen Mode ===== */
       html.chat-fullscreen-html, body.chat-fullscreen {
         overflow: hidden !important;
@@ -849,14 +870,32 @@ body.theme-midnight .pw-portal-menu {
 <div id="premium-bg-layer"></div>
 
 <script>
+const THEME_CYCLE_ORDER = ['theme-pearl', 'theme-midnight', 'theme-hydrogen'];
+const THEME_CYCLE_META = {
+  'theme-pearl': { dot: 'dot-pearl', label: '雅白' },
+  'theme-midnight': { dot: 'dot-midnight', label: '深空' },
+  'theme-hydrogen': { dot: 'dot-hydrogen', label: '氢蓝' }
+};
+function cyclePremiumTheme() {
+  const cur = localStorage.getItem('PREMIUM_THEME') || 'theme-pearl';
+  const idx = THEME_CYCLE_ORDER.indexOf(cur);
+  const next = THEME_CYCLE_ORDER[(idx + 1) % THEME_CYCLE_ORDER.length];
+  switchPremiumTheme(next);
+}
 function switchPremiumTheme(themeClass) {
   if (themeClass === 'theme-obsidian') themeClass = 'theme-midnight';
   if (themeClass === 'theme-amber') themeClass = 'theme-hydrogen';
-  document.querySelectorAll('.theme-dot-btn').forEach(b => b.classList.remove('active'));
+  if (!THEME_CYCLE_META[themeClass]) themeClass = 'theme-pearl';
   document.body.classList.remove('theme-pearl', 'theme-midnight', 'theme-hydrogen');
   document.body.classList.add(themeClass);
-  const dot = document.querySelector(`.theme-dot-btn[data-theme-class="${themeClass}"]`);
-  if (dot) dot.classList.add('active');
+  const cycleDot = document.getElementById('theme-cycle-dot');
+  const cycleBtn = document.getElementById('theme-cycle-btn');
+  if (cycleDot) {
+    cycleDot.className = 'theme-dot ' + THEME_CYCLE_META[themeClass].dot;
+  }
+  if (cycleBtn) {
+    cycleBtn.title = '切换主题（当前：' + THEME_CYCLE_META[themeClass].label + '）';
+  }
   document.documentElement.setAttribute('data-theme', themeClass === 'theme-midnight' ? 'dark' : 'light');
   localStorage.setItem('PREMIUM_THEME', themeClass);
   const themeColors = {
@@ -915,12 +954,10 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
         </div>
 
-        <div class="flex items-center gap-1.5 flex-none">
-            <div class="theme-switch-nav mr-1">
-                <button class="theme-dot-btn" data-theme-class="theme-pearl" onclick="switchPremiumTheme('theme-pearl')" title="雅白"><div class="theme-dot dot-pearl"></div></button>
-                <button class="theme-dot-btn" data-theme-class="theme-midnight" onclick="switchPremiumTheme('theme-midnight')" title="深空"><div class="theme-dot dot-midnight"></div></button>
-                <button class="theme-dot-btn" data-theme-class="theme-hydrogen" onclick="switchPremiumTheme('theme-hydrogen')" title="氢蓝"><div class="theme-dot dot-hydrogen"></div></button>
-            </div>
+        <div class="flex items-center gap-1 flex-none">
+            <button class="ios-icon-btn" id="theme-cycle-btn" onclick="cyclePremiumTheme()" title="切换主题（当前：雅白）">
+                <span id="theme-cycle-dot" class="theme-dot dot-pearl" style="width:16px;height:16px;display:block;border-radius:50%;border:1.5px solid var(--ios-accent);"></span>
+            </button>
             <button class="ios-icon-btn" id="inner-voice-btn" onclick="toggleInnerVoice()" title="心里话模式">
                 <i class="fa-regular fa-heart"></i>
             </button>
@@ -4325,6 +4362,56 @@ document.addEventListener('click', function(e) {
   if (!m || !m.classList.contains('open')) return;
   if (!e.target.closest('.pw-portal-wrap')) m.classList.remove('open');
 });
+</script>
+
+<script>
+// iPhone Safari 弹键盘适配：锁定可视区域高度、自动收起底部Tab栏、保持最新消息可见
+(function initIOSKeyboardFix() {
+  let kbBlurTimer = null;
+  const shell = () => document.querySelector('.app-shell');
+
+  function syncViewport() {
+    if (!document.body.classList.contains('kb-open') || document.body.classList.contains('chat-fullscreen')) return;
+    const vv = window.visualViewport;
+    if (vv) {
+      document.documentElement.style.setProperty('--vv-height', Math.round(vv.height) + 'px');
+      document.documentElement.style.setProperty('--vv-top', Math.round(vv.offsetTop) + 'px');
+    }
+    const msgs = document.getElementById('chat-messages');
+    if (msgs) msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  function enterKbMode() {
+    if (kbBlurTimer) { clearTimeout(kbBlurTimer); kbBlurTimer = null; }
+    if (document.body.classList.contains('chat-fullscreen')) return;
+    document.body.classList.add('kb-open');
+    syncViewport();
+    setTimeout(syncViewport, 80);
+    setTimeout(syncViewport, 280);
+  }
+
+  function exitKbMode() {
+    if (kbBlurTimer) clearTimeout(kbBlurTimer);
+    kbBlurTimer = setTimeout(() => {
+      document.body.classList.remove('kb-open');
+      document.documentElement.style.removeProperty('--vv-height');
+      document.documentElement.style.removeProperty('--vv-top');
+      if (window.scrollY > 0) window.scrollTo(0, 0);
+    }, 120);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const input = document.getElementById('chat-input');
+    if (input) {
+      input.addEventListener('focus', enterKbMode);
+      input.addEventListener('blur', exitKbMode);
+    }
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncViewport);
+      window.visualViewport.addEventListener('scroll', syncViewport);
+    }
+  });
+})();
 </script>
 </body>
 </html>
