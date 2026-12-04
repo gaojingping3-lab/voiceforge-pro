@@ -1811,11 +1811,13 @@ function switchWorld(worldId) {
   if (state.threads.group) {
     state.threads.group.name = worldId === 'cyber' ? '0号加密行动群' : (worldId === 'midnight' ? '凌晨三点不眠者' : (worldId === 'custom' ? '平行秘密小群' : '核心小群'));
     const hasUserSpoken = state.threads.group.messages.some(m => m.senderId === 'me');
-    if (!hasUserSpoken) {
+    if (!hasUserSpoken && worldId !== 'custom') {
       const fresh = createInitialState(worldId);
       state.threads.group.messages = fresh.threads.group.messages;
       state.moments = fresh.moments;
       state.news = fresh.news;
+    } else if (worldId === 'custom') {
+      state.threads.group.messages.push({ id: 'sys_' + Date.now(), type: 'sys', senderId: 'sys', senderName: '系统', text: '已切换至自定义剧本（编辑规则后点「保存并同步全手机」即可全机同步）', time: nowTimeStr() });
     } else {
       state.threads.group.messages.push({ id: 'sys_' + Date.now(), type: 'sys', senderId: 'sys', senderName: '系统', text: '已切换平行剧本：' + preset.name, time: nowTimeStr() });
     }
@@ -2062,16 +2064,6 @@ function sendTransferInChat() {
   state.ledger.unshift({ id: 'l_' + Date.now(), title: '转账给 ' + th.name, amount: -amt, time: nowTimeStr() });
   saveState();
   pushUserChatMessage(`💳 平行黑卡转账 ¥${amt.toLocaleString()}`, 'transfer');
-}
-
-function parseLooseJSON(raw) {
-  if (!raw) return null;
-  const cleaned = raw.replace(/```json\s*/gi, '').replace(/```/g, '').trim();
-  const m = cleaned.match(/\{[\s\S]*\}/);
-  if (!m) return null;
-  try { return JSON.parse(m[0]); } catch (e) {
-    try { return JSON.parse(m[0].replace(/,\s*([}\]])/g, '$1')); } catch (e2) { return null; }
-  }
 }
 
 function ensurePresence(forceRefresh = false) {
@@ -2420,18 +2412,39 @@ async function promptNewMoment() {
   const roles = loadRoster();
   setIsland('角色们正在围观你的动态...', 'busy', true);
   try {
-    const rList = roles.slice(0, 3).map(r => `${r.name}(${r.desc.slice(0,40)})`).join('；');
+    const shuffled = [...roles].sort(() => Math.random() - 0.5);
+    const candidates = shuffled.slice(0, Math.min(4, shuffled.length));
+    const rList = candidates.map(r => `${r.name}(${(r.desc || '').slice(0, 40)})`).join('；');
     const raw = await callLLM(
-      `${getWorldContextPrompt()}\n角色：${rList}。\n用户在平行世界发了动态：“${txt.trim()}”。生成 2 条不同角色的评论（互相吃醋、试探或接梗）。返回 JSON 数组：[{"author":"角色名","text":"评论"}]`,
-      '生成评论',
-      260
+      `${getWorldContextPrompt()}\n参与角色：${rList}。\n用户在平行世界发了动态：“${txt.trim()}”。请选 2～3 位不同角色按各自性格与当前世界规则发表简短评论（10～35字，互相接梗、试探或吃醋）。严格按每行一条输出：角色名|评论内容（不要编号，不要 JSON，不要多余解释）。`,
+      '生成动态评论'
     );
-    let arr = null;
-    if (raw) { const m = raw.match(/\[[\s\S]*\]/); if (m) arr = JSON.parse(m[0]); }
-    if (Array.isArray(arr) && arr.length) {
-      arr.forEach(c => mo.comments.push({ author: c.author, text: c.text }));
-    } else {
-      mo.comments.push({ author: roles[0].name, text: '刚发动态就有空，怎么不先回我消息？' });
+    const added = [];
+    if (raw) {
+      const lines = raw.split(/\r?\n/).map(s => s.replace(/^[-*•\d.、\s]+/, '').trim()).filter(Boolean);
+      for (const line of lines) {
+        let namePart = '', textPart = '';
+        if (line.includes('|')) {
+          const idx = line.indexOf('|');
+          namePart = line.slice(0, idx).trim();
+          textPart = line.slice(idx + 1).trim();
+        } else if (line.includes('：') || line.includes(':')) {
+          const idx = line.search(/[：:]/);
+          namePart = line.slice(0, idx).trim();
+          textPart = line.slice(idx + 1).trim();
+        }
+        if (!textPart) continue;
+        const matched = matchRoleByName(namePart, roles) || candidates[added.length % candidates.length];
+        if (!matched) continue;
+        if (added.some(c => c.author === matched.name)) continue;
+        added.push({ author: matched.name, text: textPart.replace(/^[“"「]|[”"」]$/g, '') });
+        if (added.length >= 3) break;
+      }
+    }
+    if (added.length) {
+      added.forEach(c => mo.comments.push(c));
+    } else if (candidates[0]) {
+      mo.comments.push({ author: candidates[0].name, text: '刚发动态就有空，怎么不先回我消息？' });
     }
     saveState();
     renderMoments();
@@ -2526,22 +2539,46 @@ async function acceptCall() {
   }
 }
 
-function declineCall() {
+async function declineCall() {
   stopRingtone();
   const role = getRole(callState.roleId);
   document.getElementById('call-overlay').classList.remove('show');
+  if (!role) return;
+  const th = state.threads[role.id];
+  if (th) {
+    th.messages.push({ id: 'miss_' + Date.now(), type: 'sys', senderId: 'sys', senderName: '系统', text: `📵 你挂断了 ${role.name} 的来电`, time: nowTimeStr() });
+  }
+  saveState();
+  if (currentThreadId === role.id) renderChatMessages();
+  showToast('已挂断，' + role.name + ' 正在留语音信箱...');
+
+  let vmText = '';
+  try {
+    const raw = await callLLM(
+      `${getWorldContextPrompt()}\n角色：${role.name}（${(role.desc || '').slice(0, 60)}）。\n${state.userName}刚刚直接挂断了你打过去的语音电话。请完全贴合当前世界观规则和角色性格，留一句简短的语音信箱留言（15～45字，直接输出台词本身，不要引号和旁白）。`,
+      '生成未接来电语音留言'
+    );
+    if (raw) vmText = raw.trim().split(/\r?\n/)[0].replace(/^[“"「]|[”"」]$/g, '').trim();
+  } catch (e) {}
+  if (!vmText) vmText = '挂我电话？行，等你有空了再回给我。';
+
   state.voicemails.unshift({
     id: 'vm_' + Date.now(),
     roleId: role.id,
     roleName: role.name,
     time: nowTimeStr(),
-    duration: '0:07',
-    text: '挂我电话？行，等你想清楚了再打给我，别后悔。',
+    duration: '0:' + String(Math.min(29, Math.max(5, Math.round(vmText.length / 3)))).padStart(2, '0'),
+    text: vmText,
     missed: true
   });
+  if (th) {
+    th.messages.push({ id: 'vm_sys_' + Date.now(), type: 'sys', senderId: 'sys', senderName: '系统', text: `🎙️ ${role.name} 留了语音信箱：「${vmText.slice(0, 36)}」`, time: nowTimeStr() });
+  }
   saveState();
   updateBadges();
   renderLockNotifs();
+  if (document.getElementById('app-phone')?.classList.contains('open')) renderPhoneApp();
+  if (currentThreadId === role.id) renderChatMessages();
   showToast(role.name + ' 留下了一条语音信箱');
 }
 
