@@ -1124,6 +1124,27 @@ function syncModalInputs() {
     if (styleSelect) {
         styleSelect.value = getImageStyle();
     }
+    // 加载打字行为感知开关（修复刷新后UI显示关闭但localStorage仍为开启的假象）
+    const typingToggle = document.getElementById('typing-sensor-toggle');
+    if (typingToggle) {
+        typingToggle.checked = localStorage.getItem('TYPING_SENSOR') === '1';
+    }
+    // 顺手补齐离线主动来信开关、时间滑块与群聊开关的回显同步
+    const offlineToggle = document.getElementById('offline-inbox-toggle');
+    if (offlineToggle) {
+        offlineToggle.checked = localStorage.getItem('OFFLINE_INBOX_ENABLED') !== '0';
+    }
+    const offlineGap = document.getElementById('offline-gap');
+    const offlineGapVal = document.getElementById('offline-gap-value');
+    if (offlineGap) {
+        const gap = localStorage.getItem('OFFLINE_INBOX_GAP') || '60';
+        offlineGap.value = gap;
+        if (offlineGapVal) offlineGapVal.innerText = gap + '分钟';
+    }
+    const groupToggle = document.getElementById('group-role-toggle');
+    if (groupToggle) {
+        groupToggle.checked = localStorage.getItem('GROUP_ROLE_MODE') === '1';
+    }
 }
 
 function saveModalKeys() {
@@ -1664,7 +1685,11 @@ function getTypingSensorEnabled() {
 }
 function saveTypingSensorSetting() {
     const el = document.getElementById('typing-sensor-toggle');
-    localStorage.setItem('TYPING_SENSOR', el && el.checked ? '1' : '0');
+    const enabled = !!(el && el.checked);
+    localStorage.setItem('TYPING_SENSOR', enabled ? '1' : '0');
+    if (!enabled && typeof resetTypingMeta === 'function') {
+        resetTypingMeta();
+    }
     sfxSave();
 }
 
@@ -2143,6 +2168,7 @@ function initTypingSensor() {
     input.addEventListener('compositionstart', () => { typingComposing = true; });
     input.addEventListener('compositionend', () => {
         typingComposing = false;
+        if (!getTypingSensorEnabled()) return;
         // 组词结束时主动测量停顿：iOS拼音输入后不一定有后续input事件，
         // 若依赖下次input事件，"删除→停顿→拼音重打"的停顿会测不到
         const now = Date.now();
@@ -2154,6 +2180,7 @@ function initTypingSensor() {
         typingPrevValue = input.value;
     });
     input.addEventListener('input', () => {
+        if (!getTypingSensorEnabled()) return; // 开关关闭时彻底停止记录
         if (typingComposing) return; // 输入法组合期忽略，避免拼音误判
         const now = Date.now();
         if (!typingStartTime) typingStartTime = now;
