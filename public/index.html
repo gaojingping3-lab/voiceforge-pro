@@ -876,43 +876,21 @@ body.theme-midnight .pw-portal-menu {
 </style>
 
     <style id="lumi-perf-boost">
-      /* ===== Lumi iOS 丝滑性能优化 ===== */
-      /* 1. 提高顶栏/底栏不透明度并关闭 35 处重度实时毛玻璃，彻底消除滑动掉帧 */
+      /* ===== Lumi iOS 轻量渲染优化（移除会导致 iOS 聊天卡顿的 content-visibility 与通配符） ===== */
       :root, body.theme-pearl { --ios-chrome: rgba(249, 249, 249, 0.96) !important; }
       body.theme-midnight { --ios-chrome: rgba(22, 22, 24, 0.96) !important; }
       body.theme-hydrogen { --ios-chrome: rgba(242, 248, 255, 0.96) !important; }
-      *, *::before, *::after {
+      .glass-panel, .ios-topbar, .ios-tabbar, .modal-box, #chat-more-menu {
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
       }
-
-      /* 2. 消除 iOS 触控延迟与点击高亮闪烁 */
-      html, body, button, a, input, textarea, select, .btn, [role="button"] {
+      button, a, input, textarea, select, .btn {
         touch-action: manipulation;
         -webkit-tap-highlight-color: transparent;
       }
-
-      /* 3. 长聊天列表视口裁剪（只渲染屏幕可见气泡，几百条消息也不卡） */
       #chat-messages {
-        contain: layout style;
         -webkit-overflow-scrolling: touch;
         overscroll-behavior-y: contain;
-      }
-      #chat-messages > .chat,
-      #chat-messages > div {
-        content-visibility: auto;
-        contain-intrinsic-size: auto 72px;
-      }
-      #chat-messages img {
-        content-visibility: auto;
-      }
-
-      /* 4. 弹窗与切页动画更干脆，减少重绘 */
-      dialog.modal .modal-box {
-        transition-duration: 0.14s !important;
-      }
-      .glass-panel {
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06) !important;
       }
     </style>
 </head>
@@ -4819,24 +4797,23 @@ document.addEventListener('click', function(e) {
 })();
 </script>
 
+
+
 <script>
-/* Lumi 图片异步解码优化 */
+/* Lumi 输入框防卡顿节流 */
 (function () {
-  // 让聊天和朋友圈图片异步解码与懒加载，避免大图卡住滚动主线程
-  function optimizeImages(root) {
-    if (!root || !root.querySelectorAll) return;
-    const imgs = root.querySelectorAll('img:not([data-lumi-opt])');
-    for (let i = 0; i < imgs.length; i++) {
-      imgs[i].decoding = 'async';
-      imgs[i].loading = 'lazy';
-      imgs[i].setAttribute('data-lumi-opt', '1');
-    }
-  }
   window.addEventListener('DOMContentLoaded', function () {
-    const chatEl = document.getElementById('chat-messages');
-    if (chatEl) {
-      optimizeImages(chatEl);
-      new MutationObserver(() => optimizeImages(chatEl)).observe(chatEl, { childList: true });
+    if (typeof window.autoResizeInput === 'function' && !window.autoResizeInput._rafWrapped) {
+      let rafId = 0;
+      const orig = window.autoResizeInput;
+      window.autoResizeInput = function () {
+        if (rafId) return;
+        rafId = requestAnimationFrame(function () {
+          rafId = 0;
+          orig();
+        });
+      };
+      window.autoResizeInput._rafWrapped = true;
     }
   });
 })();
