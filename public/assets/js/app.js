@@ -1418,13 +1418,17 @@ async function saveHistory(item) {
     list.unshift(item);
     // 限制保存最近5条（base64数据较大，避免超出localStorage限制）
     if (list.length > 5) list.pop();
-    try {
-        localStorage.setItem('vf_history', JSON.stringify(list));
-    } catch (e) {
-        // 存储空间不足时，删除最旧的记录
-        if (list.length > 1) {
+    if (!safeSetLocalStorage('vf_history', JSON.stringify(list))) {
+        // 空间不足时先逐条移除最旧记录的音频base64，再裁剪条数，绝不抛出未捕获异常
+        for (let i = list.length - 1; i >= 0; i--) {
+            if (list[i] && list[i].audioData) {
+                delete list[i].audioData;
+                if (safeSetLocalStorage('vf_history', JSON.stringify(list))) return;
+            }
+        }
+        while (list.length > 1) {
             list.pop();
-            localStorage.setItem('vf_history', JSON.stringify(list));
+            if (safeSetLocalStorage('vf_history', JSON.stringify(list))) return;
         }
     }
 }
@@ -2226,6 +2230,107 @@ function openImageDB() {
     });
 }
 
+// ============================================
+// iOS Safari localStorage 防爆容量保护工具
+// ============================================
+function saveChatBgToIDB(roleId, dataUrl) {
+    return openImageDB().then(db => new Promise((resolve, reject) => {
+        const tx = db.transaction('SECRET_STORE', 'readwrite');
+        tx.objectStore('SECRET_STORE').put({ id: 'chatBg_' + roleId, dataUrl });
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+    }));
+}
+
+function loadChatBgFromIDB(roleId) {
+    return openImageDB().then(db => new Promise((resolve) => {
+        const tx = db.transaction('SECRET_STORE', 'readonly');
+        const req = tx.objectStore('SECRET_STORE').get('chatBg_' + roleId);
+        req.onsuccess = () => resolve(req.result ? req.result.dataUrl : null);
+        req.onerror = () => resolve(null);
+    })).catch(() => null);
+}
+
+// 紧急释放 localStorage 空间（优先清理可丢弃缓存与旧版大图，尽量不删聊天记录）
+function freeLocalStorageSpace() {
+    let freed = 0;
+    try {
+        // 1) 迁移并清除旧版直接塞在 localStorage 里的聊天背景大图
+        const bgKeys = [];
+        for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith('chatBg_')) bgKeys.push(k);
+        }
+        for (const k of bgKeys) {
+            const v = localStorage.getItem(k);
+            if (v && v.startsWith('data:image/')) {
+                const roleId = k.slice('chatBg_'.length);
+                freed += v.length;
+                saveChatBgToIDB(roleId, v).catch(() => {});
+                try { localStorage.setItem(k, 'idb:' + k); } catch (e) { localStorage.removeItem(k); }
+            }
+        }
+        // 2) 清理语音合成历史里的 base64 音频缓存（仅保留文本记录）
+        const rawHist = localStorage.getItem('vf_history');
+        if (rawHist && rawHist.length > 100000) {
+            try {
+                const hist = JSON.parse(rawHist);
+                if (Array.isArray(hist)) {
+                    const slim = hist.slice(0, 3).map(it => {
+                        const copy = Object.assign({}, it);
+                        delete copy.audioData;
+                        return copy;
+                    });
+                    localStorage.setItem('vf_history', JSON.stringify(slim));
+                    freed += rawHist.length - JSON.stringify(slim).length;
+                }
+            } catch (e) {
+                localStorage.removeItem('vf_history');
+                freed += rawHist.length;
+            }
+        }
+    } catch (e) {
+        console.warn('[StorageGuard] 清理缓存异常:', e);
+    }
+    return freed;
+}
+
+// 安全写入 localStorage：自动拦截 QuotaExceededError，先清缓存再重试，绝不白屏报错
+function safeSetLocalStorage(key, value) {
+    try {
+        localStorage.setItem(key, value);
+        return true;
+    } catch (e) {
+        console.warn('[StorageGuard] localStorage 空间紧张，自动清理后重试:', key, e.message);
+        freeLocalStorageSpace();
+        try {
+            localStorage.setItem(key, value);
+            return true;
+        } catch (e2) {
+            console.warn('[StorageGuard] 重试后仍超出配额:', key, e2.message);
+            return false;
+        }
+    }
+}
+
+// 启动时静默迁移旧版占空间的 localStorage 大图到 IndexedDB
+function migrateHeavyLocalStorage() {
+    try {
+        for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (!k || !k.startsWith('chatBg_')) continue;
+            const v = localStorage.getItem(k);
+            if (v && v.startsWith('data:image/')) {
+                const roleId = k.slice('chatBg_'.length);
+                saveChatBgToIDB(roleId, v).then(() => {
+                    try { localStorage.setItem(k, 'idb:' + k); } catch (e) {}
+                }).catch(() => {});
+            }
+        }
+    } catch (e) {}
+}
+
+
 // 角色列表内存缓存，页面加载时从IndexedDB读入
 let roleListCache = null;
 
@@ -2684,6 +2789,7 @@ async function loadCustomEmojis() {
 window.addEventListener('load', async () => {
     // 先从IndexedDB加载角色列表，自动迁移旧数据
     await initRoleListFromIDB();
+    migrateHeavyLocalStorage();
     setTimeout(loadCustomEmojis, 1000);
 });
 
@@ -3006,21 +3112,17 @@ async function restoreChatImages() {
 }
 
 function saveChatHistory() {
-    try {
-        const key = getChatStorageKey();
-        localStorage.setItem(key, JSON.stringify(chatHistory));
-    } catch (e) {
-        console.warn('LocalStorage存储空间不足，自动清理最早的历史记录:', e);
-        // 逐步清理最旧的记录，直到能存下
-        while (chatHistory.length > 20) {
-            chatHistory.shift();
-            try {
-                const key = getChatStorageKey();
-                localStorage.setItem(key, JSON.stringify(chatHistory));
-                return;
-            } catch (inner) {
-                // 继续清理
-            }
+    const key = getChatStorageKey();
+    if (safeSetLocalStorage(key, JSON.stringify(chatHistory))) return;
+    console.warn('LocalStorage存储空间不足，自动清理最早的历史记录');
+    // 清理完缓存仍不够时，才逐步裁剪最旧的聊天记录
+    while (chatHistory.length > 20) {
+        chatHistory.shift();
+        try {
+            localStorage.setItem(key, JSON.stringify(chatHistory));
+            return;
+        } catch (inner) {
+            // 继续清理
         }
     }
 }
@@ -4751,9 +4853,23 @@ function getRoleList() {
 
 function saveRoleList(list) {
     roleListCache = list;
-    // 同步写localStorage当备份，写失败静默忽略（主数据在IndexedDB里）
+    // 同步写localStorage供子页面读取；体积过大时自动剔除超大base64图防爆5MB上限（完整版永久存在IndexedDB里）
     try {
-        localStorage.setItem('ROLE_LIST', JSON.stringify(list));
+        let jsonStr = JSON.stringify(list);
+        if (jsonStr.length > 1200000) {
+            const slimList = list.map(r => {
+                const copy = Object.assign({}, r);
+                if (typeof copy.avatar === 'string' && copy.avatar.startsWith('data:image/') && copy.avatar.length > 60000) {
+                    delete copy.avatar;
+                }
+                if (typeof copy.portrait === 'string' && copy.portrait.startsWith('data:image/') && copy.portrait.length > 60000) {
+                    delete copy.portrait;
+                }
+                return copy;
+            });
+            jsonStr = JSON.stringify(slimList);
+        }
+        safeSetLocalStorage('ROLE_LIST', jsonStr);
     } catch (e) {
         console.warn('[RoleList] localStorage备份写满，已跳过:', e.message);
     }
@@ -4956,9 +5072,16 @@ function uploadAvatar(name, isUser, callback) {
         const file = e.target.files[0];
         if (!file) return;
         try {
-            const base64 = await compressImageFile(file);
+            let base64 = await compressImageFile(file, 360, 0.72);
             const key = isUser ? 'AVATAR_USER' : 'AVATAR_' + name;
-            localStorage.setItem(key, base64);
+            if (!safeSetLocalStorage(key, base64)) {
+                // 空间依然紧张时二次压缩重试
+                base64 = await compressImageFile(file, 240, 0.58);
+                if (!safeSetLocalStorage(key, base64)) {
+                    alert('本地存储空间已满，请先清理部分旧角色或历史记录后再试。');
+                    return;
+                }
+            }
             if (callback) callback(base64);
         } catch (err) {
             alert('头像压缩失败: ' + (err.message || err));
@@ -4971,7 +5094,7 @@ function uploadAvatar(name, isUser, callback) {
 let editingRoleAvatar = null;
 
 // 图片压缩：最长边限制+JPEG压缩，避免头像base64撑爆localStorage（5MB上限）
-function compressImageFile(file, maxEdge = 512, quality = 0.8) {
+function compressImageFile(file, maxEdge = 360, quality = 0.72) {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (ev) => {
@@ -7339,20 +7462,22 @@ function selectChatBg(bgKey) {
     document.querySelectorAll('.modal').forEach(m => m.close());
 }
 
-function uploadChatBg(input) {
+async function uploadChatBg(input) {
     const file = input.files[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function(e) {
-        const dataUrl = e.target.result;
+    try {
+        // 先压缩背景图（限制最长边1080px + JPEG 0.72），再存入IndexedDB，彻底避免撑爆iOS localStorage
+        const dataUrl = await compressImageFile(file, 1080, 0.72);
         const role = getCurrentRole();
         const roleId = role ? role.id : 'default';
-        localStorage.setItem(`chatBg_${roleId}`, dataUrl);
+        await saveChatBgToIDB(roleId, dataUrl);
+        safeSetLocalStorage(`chatBg_${roleId}`, `idb:chatBg_${roleId}`);
         applyChatBg();
-        // 关闭弹窗
         document.querySelectorAll('.modal').forEach(m => m.close());
-    };
-    reader.readAsDataURL(file);
+    } catch (err) {
+        console.error('[ChatBg] 上传背景失败:', err);
+        alert('背景图片保存失败：' + (err.message || err));
+    }
 }
 
 function applyChatBg() {
@@ -7372,9 +7497,21 @@ function applyChatBg() {
         chatContainer.style.cssText += ';background: linear-gradient(135deg,#fbc2eb,#a6c1ee) !important';
     } else if (bg === 'dark') {
         chatContainer.style.cssText += ';background: linear-gradient(135deg,#232526,#414345) !important';
+    } else if (bg.startsWith('idb:')) {
+        // 从 IndexedDB 异步读取自定义背景图
+        loadChatBgFromIDB(roleId).then(dataUrl => {
+            if (dataUrl && (getCurrentRole()?.id || 'default') == roleId) {
+                chatContainer.style.cssText += `;background: url(${dataUrl}) center/cover no-repeat !important`;
+            }
+        });
     } else {
-        // 用户上传的图片
+        // 兼容旧版直接存在 localStorage 的背景图，并顺手迁移到 IndexedDB 腾出空间
         chatContainer.style.cssText += `;background: url(${bg}) center/cover no-repeat !important`;
+        if (bg.startsWith('data:image/')) {
+            saveChatBgToIDB(roleId, bg).then(() => {
+                safeSetLocalStorage(`chatBg_${roleId}`, `idb:chatBg_${roleId}`);
+            }).catch(() => {});
+        }
     }
 }
 
@@ -10382,7 +10519,11 @@ function loadMoments() {
     catch (e) { return []; }
 }
 function saveMoments(list) {
-    localStorage.setItem(momentsKey(), JSON.stringify(list.slice(-10))); // 只留最近10条
+    let trimmed = list.slice(-10);
+    while (trimmed.length > 0) {
+        if (safeSetLocalStorage(momentsKey(), JSON.stringify(trimmed))) return;
+        trimmed = trimmed.slice(1);
+    }
 }
 function getRoleAvatarSrc() {
     const role = getCurrentRole();
