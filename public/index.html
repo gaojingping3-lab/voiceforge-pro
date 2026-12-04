@@ -1694,32 +1694,39 @@ document.addEventListener('DOMContentLoaded', () => {
             <div class="bg-base-200/70 rounded-xl mb-4 p-4 border-2 border-primary/40">
                 <div class="flex items-center justify-between mb-1">
                     <h4 class="font-bold text-sm text-primary"><i class="fa-solid fa-box-archive"></i> 一键备份 / 迁移全部数据</h4>
-                    <span class="badge badge-primary badge-outline badge-xs">含密钥 & 图库</span>
+                    <span class="badge badge-primary badge-outline badge-xs">含密钥 & 聊天</span>
                 </div>
-                <p class="text-xs text-base-content/70 mb-3">一键打包所有 API 密钥、设置、聊天记录、角色、秘密手机、服饰、聊天生图与朋友圈，方便从 Safari 迁移到 Lumi App。</p>
+                <p class="text-xs text-base-content/70 mb-3">iOS 桌面网页不支持直接下载文件，推荐用「复制备份文本」1秒迁移密钥、设置、聊天与人设；也可导出文件。</p>
                 <div class="grid grid-cols-2 gap-2 mb-2">
-                    <button type="button" class="btn btn-primary btn-sm" id="btn-lumi-export-full" onclick="lumiExportAllData(true)">
-                        <i class="fa-solid fa-file-export"></i> 全量打包导出
+                    <button type="button" class="btn btn-primary btn-sm" onclick="lumiCopyLiteBackup()">
+                        <i class="fa-solid fa-copy"></i> 复制密钥+文字
                     </button>
-                    <button type="button" class="btn btn-secondary btn-sm" id="btn-lumi-import-all" onclick="document.getElementById('lumi-import-file').click()">
-                        <i class="fa-solid fa-file-import"></i> 一键导入恢复
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="lumiTogglePasteBox()">
+                        <i class="fa-solid fa-paste"></i> 粘贴文本恢复
                     </button>
                 </div>
-                <button type="button" class="btn btn-ghost btn-xs w-full border border-base-content/15" id="btn-lumi-export-lite" onclick="lumiExportAllData(false)">
-                    <i class="fa-solid fa-bolt"></i> 仅打包密钥 + 文字（不含大图，秒出）
-                </button>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" class="btn btn-ghost btn-xs border border-base-content/15" onclick="lumiExportAllData(true)">
+                        <i class="fa-solid fa-file-export"></i> 全量文件(含图)
+                    </button>
+                    <button type="button" class="btn btn-ghost btn-xs border border-base-content/15" onclick="document.getElementById('lumi-import-file').click()">
+                        <i class="fa-solid fa-file-import"></i> 选文件导入
+                    </button>
+                </div>
+                <div id="lumi-paste-box" class="hidden mt-3 p-2.5 rounded-lg bg-base-100 border border-secondary/40">
+                    <div class="text-xs font-bold text-secondary mb-1">把复制的备份文本粘贴到下面：</div>
+                    <textarea id="lumi-paste-input" rows="3" placeholder="长按粘贴 Lumi 备份文本..." class="textarea textarea-bordered w-full text-xs mb-2"></textarea>
+                    <button type="button" class="btn btn-secondary btn-sm w-full" onclick="lumiImportFromText()">
+                        <i class="fa-solid fa-check"></i> 确认导入恢复
+                    </button>
+                </div>
                 <div id="lumi-export-ready-box" class="hidden mt-3 p-2.5 rounded-lg bg-success/10 border border-success/40">
                     <div id="lumi-export-ready-title" class="text-xs font-bold text-success mb-2">备份已就绪</div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <button type="button" class="btn btn-success btn-sm" onclick="lumiShareReadyBackup()">
-                            <i class="fa-solid fa-share-from-square"></i> 存到“文件”
-                        </button>
-                        <a id="lumi-direct-download-link" href="#" download="lumi-backup.json" class="btn btn-outline btn-success btn-sm">
-                            <i class="fa-solid fa-download"></i> 直接下载
-                        </a>
-                    </div>
+                    <button type="button" class="btn btn-success btn-sm w-full" onclick="lumiShareReadyBackup()">
+                        <i class="fa-solid fa-share-from-square"></i> 存到“文件” / 分享
+                    </button>
                 </div>
-                <input type="file" id="lumi-import-file" accept=".json,application/json" hidden onchange="lumiImportAllData(event)" />
+                <input type="file" id="lumi-import-file" accept=".json,application/json,text/plain" hidden onchange="lumiImportAllData(event)" />
                 <div id="lumi-backup-status" class="text-xs text-base-content/70 mt-2 hidden"></div>
             </div>
 
@@ -4717,7 +4724,6 @@ document.addEventListener('click', function(e) {
     }
     const lsCount = Object.keys(lsData).length;
 
-    // 用数组分块拼 Blob，避免大图时一次性 JSON.stringify 卡死 iPhone 内存
     const parts = [];
     parts.push('{"app":"Lumi / VoiceForge Pro","schemaVersion":1,"exportedAt":' + JSON.stringify(new Date().toISOString()));
     parts.push(',"includeImages":' + (includeImages ? 'true' : 'false'));
@@ -4859,6 +4865,111 @@ document.addEventListener('click', function(e) {
     return totalRecords;
   }
 
+  async function applyBackupData(data) {
+    if (!data || (!data.localStorage && !data.indexedDB)) {
+      throw new Error('备份内容格式不正确');
+    }
+    if (!confirm('确认导入该备份？当前设备的密钥、聊天记录和角色数据将被备份内容覆盖合并。')) {
+      setStatus('已取消导入', false);
+      return;
+    }
+    let lsCount = 0;
+    if (data.localStorage && typeof data.localStorage === 'object') {
+      for (const k of Object.keys(data.localStorage)) {
+        try {
+          localStorage.setItem(k, data.localStorage[k]);
+          lsCount++;
+        } catch (e) {}
+      }
+    }
+    setStatus(`已写入 ${lsCount} 项配置与密钥，正在恢复扩展数据...`, false);
+    await yieldFrame();
+    const idbCount = await restoreAllIndexedDBs(data.indexedDB);
+    nativeHaptic('success');
+    setStatus(`导入完成！共恢复 ${lsCount} 项配置/密钥、${idbCount} 条记录，即将刷新...`, false);
+    setTimeout(() => {
+      if (window.VoiceForgeNative && window.VoiceForgeNative.reload) {
+        window.VoiceForgeNative.reload(false);
+      } else {
+        location.reload();
+      }
+    }, 1200);
+  }
+
+  function fallbackCopyText(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  // 最稳方式：直接复制密钥+全部文字到剪贴板（不走文件下载，绝不灰屏）
+  window.lumiCopyLiteBackup = async function () {
+    try {
+      setStatus('正在整理密钥、设置、聊天记录与人设...', false);
+      await yieldFrame();
+      const { blob, lsCount, totalIdbRecords } = await buildBackupBlob(false);
+      const text = await blob.text();
+      let copied = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          copied = true;
+        }
+      } catch (e) {}
+      if (!copied) {
+        copied = fallbackCopyText(text);
+      }
+      if (copied) {
+        nativeHaptic('success');
+        const sizeKB = Math.max(1, Math.round(text.length / 1024));
+        setStatus(`已复制到剪贴板（${sizeKB} KB，含 ${lsCount} 项密钥/设置、${totalIdbRecords} 条角色/秘密手机）！去 Lumi 点「粘贴文本恢复」或先粘到备忘录即可。`, false);
+      } else {
+        // 如果连自动复制都被系统拦截，直接把文本填进文本框让用户手动全选复制
+        const box = document.getElementById('lumi-paste-box');
+        const input = document.getElementById('lumi-paste-input');
+        if (box && input) {
+          box.classList.remove('hidden');
+          input.value = text;
+          input.focus();
+          input.select();
+        }
+        setStatus('已生成在下方输入框，请长按「全选 → 拷贝」', false);
+      }
+    } catch (err) {
+      nativeHaptic('error');
+      setStatus('复制失败：' + (err && err.message ? err.message : String(err)), true);
+    }
+  };
+
+  window.lumiTogglePasteBox = function () {
+    const box = document.getElementById('lumi-paste-box');
+    if (box) box.classList.toggle('hidden');
+  };
+
+  window.lumiImportFromText = async function () {
+    try {
+      const input = document.getElementById('lumi-paste-input');
+      const raw = (input ? input.value : '').trim();
+      if (!raw) {
+        setStatus('请先长按粘贴备份文本', true);
+        return;
+      }
+      const data = JSON.parse(raw);
+      await applyBackupData(data);
+    } catch (err) {
+      nativeHaptic('error');
+      setStatus('解析失败：请确认粘贴的是完整备份文本（' + (err && err.message ? err.message : err) + '）', true);
+    }
+  };
+
   window.lumiExportAllData = async function (includeImages) {
     try {
       const readyBox = document.getElementById('lumi-export-ready-box');
@@ -4868,7 +4979,7 @@ document.addEventListener('click', function(e) {
         readyBackup = null;
       }
 
-      setStatus(includeImages ? '正在分块打包密钥、聊天与图库，请稍候...' : '正在打包密钥与文字配置...', false);
+      setStatus('正在分块打包密钥、聊天与图库，请稍候...', false);
       await yieldFrame();
 
       const { blob, lsCount, totalIdbRecords } = await buildBackupBlob(includeImages);
@@ -4876,58 +4987,44 @@ document.addEventListener('click', function(e) {
       const pad = (n) => String(n).padStart(2, '0');
       const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`;
       const fileName = includeImages ? `lumi-backup-full-${stamp}.json` : `lumi-backup-lite-${stamp}.json`;
-      const url = URL.createObjectURL(blob);
       const sizeMB = (blob.size / (1024 * 1024)).toFixed(2);
       const file = new File([blob], fileName, { type: 'application/json' });
 
-      readyBackup = { file, blob, url, fileName, sizeMB };
+      readyBackup = { file, blob, fileName, sizeMB };
 
-      const link = document.getElementById('lumi-direct-download-link');
-      if (link) {
-        link.href = url;
-        link.download = fileName;
-      }
       const titleEl = document.getElementById('lumi-export-ready-title');
       if (titleEl) {
-        titleEl.textContent = `打包完成（${sizeMB} MB，含 ${lsCount} 项配置/密钥、${totalIdbRecords} 条记录）— 请点下方按钮保存：`;
+        titleEl.textContent = `打包完成（${sizeMB} MB，含 ${lsCount} 项配置/密钥、${totalIdbRecords} 条记录）：`;
       }
       if (readyBox) readyBox.classList.remove('hidden');
 
       nativeHaptic('success');
-      setStatus(`请点击上方绿色「存到“文件”」或「直接下载」保存 ${fileName}`, false);
+      setStatus(`请点击上方绿色「存到“文件” / 分享」保存；若系统无反应请用「复制密钥+文字」`, false);
     } catch (err) {
       nativeHaptic('error');
       setStatus('打包失败：' + (err && err.message ? err.message : String(err)), true);
     }
   };
 
-  // 由用户同步点击触发，彻底解决 iOS Safari 异步后手势失效导致无反应的问题
+  // 彻底移除会引发 PWA 灰屏的 blob: <a> 跳转，仅走系统分享
   window.lumiShareReadyBackup = function () {
     if (!readyBackup) {
-      setStatus('请先点上方「全量打包导出」生成备份', true);
+      setStatus('请先点「全量文件(含图)」生成备份', true);
       return;
     }
-    try {
-      if (navigator.share) {
-        navigator.share({ files: [readyBackup.file], title: 'Lumi 全部数据备份' })
-          .then(() => {
-            nativeHaptic('success');
-            setStatus('已调起系统分享保存：' + readyBackup.fileName, false);
-          })
-          .catch((err) => {
-            if (err && err.name === 'AbortError') return;
-            // 不支持文件分享时自动触发下载链接
-            const link = document.getElementById('lumi-direct-download-link');
-            if (link) link.click();
-          });
-      } else {
-        const link = document.getElementById('lumi-direct-download-link');
-        if (link) link.click();
-      }
-    } catch (e) {
-      const link = document.getElementById('lumi-direct-download-link');
-      if (link) link.click();
+    if (!navigator.share) {
+      setStatus('当前环境不支持文件分享，请改用「复制密钥+文字」秒速迁移', true);
+      return;
     }
+    navigator.share({ files: [readyBackup.file], title: 'Lumi 全部数据备份' })
+      .then(() => {
+        nativeHaptic('success');
+        setStatus('已调起系统分享保存：' + readyBackup.fileName, false);
+      })
+      .catch((err) => {
+        if (err && err.name === 'AbortError') return;
+        setStatus('桌面网页拦截了大文件分享，建议改用「复制密钥+文字」1秒迁移', true);
+      });
   };
 
   window.lumiImportAllData = async function (event) {
@@ -4939,39 +5036,7 @@ document.addEventListener('click', function(e) {
       await yieldFrame();
       const text = await file.text();
       const data = JSON.parse(text);
-      if (!data || (!data.localStorage && !data.indexedDB)) {
-        throw new Error('文件格式不正确，请选择 Lumi 导出的备份 JSON');
-      }
-
-      if (!confirm('确认导入该备份？当前设备的密钥、聊天记录和角色数据将被备份内容覆盖合并。')) {
-        input.value = '';
-        setStatus('已取消导入', false);
-        return;
-      }
-
-      let lsCount = 0;
-      if (data.localStorage && typeof data.localStorage === 'object') {
-        for (const k of Object.keys(data.localStorage)) {
-          try {
-            localStorage.setItem(k, data.localStorage[k]);
-            lsCount++;
-          } catch (e) {}
-        }
-      }
-
-      setStatus(`已写入 ${lsCount} 项配置与密钥，正在恢复图库与角色数据...`, false);
-      await yieldFrame();
-      const idbCount = await restoreAllIndexedDBs(data.indexedDB);
-
-      nativeHaptic('success');
-      setStatus(`导入完成！共恢复 ${lsCount} 项配置/密钥、${idbCount} 条扩展数据，即将刷新...`, false);
-      setTimeout(() => {
-        if (window.VoiceForgeNative && window.VoiceForgeNative.reload) {
-          window.VoiceForgeNative.reload(false);
-        } else {
-          location.reload();
-        }
-      }, 1200);
+      await applyBackupData(data);
     } catch (err) {
       nativeHaptic('error');
       setStatus('导入失败：' + (err && err.message ? err.message : String(err)), true);
