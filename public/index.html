@@ -720,15 +720,17 @@
       body.kb-open:not(.chat-fullscreen) nav.ios-tabbar {
         display: none !important;
       }
-      body.kb-open:not(.chat-fullscreen) main.ios-main {
+      body.kb-open:not(.chat-fullscreen) main.ios-main,
+      body.kb-open:not(.chat-fullscreen) #chat-section > .card-body {
         padding-bottom: 0 !important;
       }
       body.kb-open:not(.chat-fullscreen) #single-voice-bar,
       body.kb-open:not(.chat-fullscreen) #role-card {
         display: none !important;
       }
-      body.kb-open:not(.chat-fullscreen) .chat-input-bar {
-        padding-bottom: 8px !important;
+      body.kb-open .chat-input-bar {
+        padding: 6px 12px !important;
+        margin-bottom: 0 !important;
       }
 
       /* ===== Chat Fullscreen Mode ===== */
@@ -770,8 +772,11 @@
         -webkit-backdrop-filter: saturate(180%) blur(20px);
         border-bottom: 0.5px solid var(--ios-border) !important;
       }
-      body.chat-fullscreen .chat-input-bar {
-        padding-bottom: max(env(safe-area-inset-bottom), 10px) !important;
+      body.chat-fullscreen:not(.kb-open) .chat-input-bar {
+        padding-bottom: max(calc(env(safe-area-inset-bottom) - 10px), 10px) !important;
+      }
+      body.chat-fullscreen.kb-open .chat-input-bar {
+        padding-bottom: 6px !important;
       }
       body.chat-fullscreen #scroll-to-bottom-btn {
         bottom: 80px !important;
@@ -4368,39 +4373,33 @@ document.addEventListener('click', function(e) {
 </script>
 
 <script>
-// iPhone Safari 弹键盘适配：锁定可视区域高度、自动收起底部Tab栏、保持最新消息可见
+// iPhone Safari 弹键盘适配：普通与全屏均消除底部多余白边，收起键盘即时归位不闪跳顶部栏
 (function initIOSKeyboardFix() {
-  let kbBlurTimer = null;
-  const shell = () => document.querySelector('.app-shell');
-
   function syncViewport() {
-    if (!document.body.classList.contains('kb-open') || document.body.classList.contains('chat-fullscreen')) return;
+    if (!document.body.classList.contains('kb-open')) return;
     const vv = window.visualViewport;
-    if (vv) {
+    if (!document.body.classList.contains('chat-fullscreen') && vv) {
       document.documentElement.style.setProperty('--vv-height', Math.round(vv.height) + 'px');
-      document.documentElement.style.setProperty('--vv-top', Math.round(vv.offsetTop) + 'px');
+      document.documentElement.style.setProperty('--vv-top', Math.max(0, Math.round(vv.offsetTop)) + 'px');
     }
     const msgs = document.getElementById('chat-messages');
     if (msgs) msgs.scrollTop = msgs.scrollHeight;
   }
 
   function enterKbMode() {
-    if (kbBlurTimer) { clearTimeout(kbBlurTimer); kbBlurTimer = null; }
-    if (document.body.classList.contains('chat-fullscreen')) return;
     document.body.classList.add('kb-open');
     syncViewport();
     setTimeout(syncViewport, 80);
-    setTimeout(syncViewport, 280);
+    setTimeout(syncViewport, 260);
   }
 
   function exitKbMode() {
-    if (kbBlurTimer) clearTimeout(kbBlurTimer);
-    kbBlurTimer = setTimeout(() => {
-      document.body.classList.remove('kb-open');
-      document.documentElement.style.removeProperty('--vv-height');
-      document.documentElement.style.removeProperty('--vv-top');
-      if (window.scrollY > 0) window.scrollTo(0, 0);
-    }, 120);
+    document.body.classList.remove('kb-open');
+    document.documentElement.style.removeProperty('--vv-height');
+    document.documentElement.style.removeProperty('--vv-top');
+    window.scrollTo(0, 0);
+    requestAnimationFrame(() => window.scrollTo(0, 0));
+    setTimeout(() => { if (window.scrollY > 0) window.scrollTo(0, 0); }, 180);
   }
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -4410,7 +4409,16 @@ document.addEventListener('click', function(e) {
       input.addEventListener('blur', exitKbMode);
     }
     if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', syncViewport);
+      window.visualViewport.addEventListener('resize', () => {
+        if (document.body.classList.contains('kb-open')) {
+          // 键盘已完全收起时同步退出
+          if (window.visualViewport.height >= window.innerHeight - 60 && document.activeElement !== document.getElementById('chat-input')) {
+            exitKbMode();
+          } else {
+            syncViewport();
+          }
+        }
+      });
       window.visualViewport.addEventListener('scroll', syncViewport);
     }
   });
