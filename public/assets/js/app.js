@@ -909,9 +909,9 @@ function onEngineChange() {
     // 持久化所选合成引擎，刷新不丢失且与 os/house/ar/mc 子页面自动同步
     localStorage.setItem('TTS_ENGINE', engine);
     const nameMap = {
-        'fish': 'Fish API 密钥:',
-        'siliconflow': 'SiliconFlow 密钥:',
-        'edge': 'Edge TTS (免费，无需密钥):'
+        'fish': 'Fish API 密钥',
+        'siliconflow': 'SiliconFlow 密钥',
+        'edge': 'Edge TTS（免费，无需密钥）'
     };
     keyLabel.innerText = nameMap[engine] || 'API 密钥:';
     mainKeyInput.value = localStorage.getItem(`${engine.toUpperCase()}_KEY`) || '';
@@ -925,6 +925,27 @@ function onEngineChange() {
         mainKeyInput.disabled = false;
         mainKeyInput.style.opacity = '1';
         mainKeyInput.placeholder = '';
+    }
+    const isEdge = engine === 'edge';
+    const zsRow = document.getElementById('zeroshot-toggle')?.closest('.ios-row-stack');
+    if (zsRow) zsRow.style.display = isEdge ? 'none' : '';
+    const keyChev = keyLabel?.closest('summary')?.querySelector('.chev');
+    if (keyChev) keyChev.style.display = isEdge ? 'none' : '';
+    const charCountEl = document.getElementById('char-count');
+    if (charCountEl && charCountEl.parentNode) {
+        let costWrap = document.getElementById('vf-cost-wrap');
+        if (!costWrap && charCountEl.nextSibling) {
+            costWrap = document.createElement('span');
+            costWrap.id = 'vf-cost-wrap';
+            while (charCountEl.nextSibling) costWrap.appendChild(charCountEl.nextSibling);
+            if (costWrap.textContent.includes('credits')) {
+                charCountEl.parentNode.appendChild(costWrap);
+            } else {
+                while (costWrap.firstChild) charCountEl.parentNode.appendChild(costWrap.firstChild);
+                costWrap = null;
+            }
+        }
+        if (costWrap) costWrap.style.display = isEdge ? 'none' : '';
     }
 
     // 声音ID提示 & 按引擎自动恢复各自保存的音色ID
@@ -1413,6 +1434,7 @@ document.getElementById('btn-generate').addEventListener('click', async () => {
     }
 
     btn.innerHTML = '<span class="loading loading-spinner loading-sm"></span> 正在合成中...';
+    document.getElementById('tts-error-banner')?.classList.add('hidden');
     btn.disabled = true;
     sfxStart();
 
@@ -1459,7 +1481,11 @@ document.getElementById('btn-generate').addEventListener('click', async () => {
     } catch (err) {
         console.error(err);
         sfxError();
-        alert(`合成失败: ${err.message}`);
+        const errBanner = document.getElementById('tts-error-banner');
+        if (errBanner) {
+            errBanner.textContent = '合成失败: ' + (err.message || err);
+            errBanner.classList.remove('hidden');
+        }
     } finally {
         btn.innerHTML = originalText;
         btn.disabled = false;
@@ -4920,6 +4946,7 @@ function renderRoleCard() {
     const titleEl = document.getElementById('chat-title-role');
     if (titleEl) titleEl.textContent = role.name + ' 语音对话';
     updateMomentsEntryAvatar();
+    if (typeof updateSecretEntryAvatar === 'function') updateSecretEntryAvatar();
 }
 
 // 根据名字生成渐变色头像
@@ -5280,32 +5307,64 @@ function switchRole(id) {
     }, 200);
 }
 
+let isDraftNewRole = false;
 // 新建角色
 function addNewRole() {
-    const list = getRoleList();
-    const newRole = {
-        id: Date.now(),
-        name: '新角色',
-        desc: '在这里写角色人设...',
-        opening: ''
-    };
-    list.push(newRole);
-    saveRoleList(list);
-    localStorage.setItem('CURRENT_ROLE_ID', newRole.id);
-    renderRoleList();
-    renderRoleCard();
-    // 自动打开编辑
-    editRoleCard();
+    isDraftNewRole = true;
+    document.getElementById('role-name-input').value = '';
+    document.getElementById('role-desc-input').value = '';
+    document.getElementById('role-opening-input').value = '';
+    const styleSel = document.getElementById('role-image-style-input');
+    if (styleSel) styleSel.value = 'global';
+    const appearanceInput = document.getElementById('role-image-appearance-input');
+    if (appearanceInput) appearanceInput.value = '';
+    editingRoleAvatar = null;
+    updateRoleEditAvatarPreview(null);
+    document.getElementById('role-card-modal').showModal();
+}
+
+function vfConfirmDialog(message, title = '确认') {
+    return new Promise((resolve) => {
+        let modal = document.getElementById('vf-confirm-modal');
+        if (!modal) {
+            modal = document.createElement('dialog');
+            modal.id = 'vf-confirm-modal';
+            modal.className = 'modal';
+            modal.innerHTML = '<div class="modal-box max-w-sm"><h3 id="vf-confirm-title" class="font-bold text-lg"></h3><p id="vf-confirm-msg" class="py-4 text-sm"></p><div class="modal-action"><button type="button" id="vf-confirm-cancel" class="btn btn-sm">取消</button><button type="button" id="vf-confirm-ok" class="btn btn-sm btn-error">确定</button></div></div>';
+            document.body.appendChild(modal);
+        }
+        modal.querySelector('#vf-confirm-title').textContent = title;
+        modal.querySelector('#vf-confirm-msg').textContent = message;
+        const okBtn = modal.querySelector('#vf-confirm-ok');
+        const cancelBtn = modal.querySelector('#vf-confirm-cancel');
+        let settled = false;
+        const done = (val) => {
+            if (settled) return;
+            settled = true;
+            okBtn.removeEventListener('click', onOk);
+            cancelBtn.removeEventListener('click', onCancel);
+            modal.removeEventListener('close', onClose);
+            if (modal.open) modal.close();
+            resolve(val);
+        };
+        const onOk = () => done(true);
+        const onCancel = () => done(false);
+        const onClose = () => done(false);
+        okBtn.addEventListener('click', onOk);
+        cancelBtn.addEventListener('click', onCancel);
+        modal.addEventListener('close', onClose);
+        modal.showModal();
+    });
 }
 
 // 删除角色
-function deleteRole(id) {
+async function deleteRole(id) {
     const list = getRoleList();
     if (list.length <= 1) {
         alert('至少保留一个角色卡');
         return;
     }
-    if (!confirm('确定删除这个角色卡吗？')) return;
+    if (!(await vfConfirmDialog('确定删除这个角色卡吗？', '删除角色'))) return;
     const newList = list.filter(r => r.id !== id);
     saveRoleList(newList);
     // 如果删的是当前角色，切换到第一个
@@ -6853,6 +6912,7 @@ if (innerVoiceEnabled) {
 window.addEventListener('DOMContentLoaded', () => { updateSecretEntryAvatar(); });
 
 function editRoleCard() {
+    isDraftNewRole = false;
     const role = getCurrentRole();
     document.getElementById('role-name-input').value = role.name;
     document.getElementById('role-desc-input').value = role.desc;
@@ -6880,8 +6940,16 @@ function saveRoleCard() {
     const imageStyleSel = document.getElementById('role-image-style-input');
     const imageStyle = imageStyleSel ? imageStyleSel.value : 'global';
     const list = getRoleList();
-    const currentId = getCurrentRoleId();
-    const role = list.find(r => r.id === currentId);
+    let role;
+    if (isDraftNewRole) {
+        role = { id: Date.now(), name, desc, opening };
+        list.push(role);
+        localStorage.setItem('CURRENT_ROLE_ID', role.id);
+        isDraftNewRole = false;
+    } else {
+        const currentId = getCurrentRoleId();
+        role = list.find(r => r.id === currentId);
+    }
     if (role) {
         role.name = name;
         role.desc = desc;
@@ -6897,6 +6965,7 @@ function saveRoleCard() {
     }
     editingRoleAvatar = null;
     renderRoleCard();
+    renderRoleList();
     document.getElementById('role-card-modal').close();
     sfxSuccess();
 }
@@ -7374,8 +7443,8 @@ function normalizeImportedRole(parsed, pngAvatar) {
     return null;
 }
 
-function resetRoleCard() {
-    if (!confirm('确定重置当前角色卡为默认设定吗？')) return;
+async function resetRoleCard() {
+    if (!(await vfConfirmDialog('确定重置当前角色卡为默认设定吗？', '重置角色'))) return;
     const list = getRoleList();
     const currentId = getCurrentRoleId();
     const role = list.find(r => r.id === currentId);
@@ -7386,6 +7455,7 @@ function resetRoleCard() {
     }
     renderRoleCard();
     sfxClick();
+    renderRoleList();
 }
 
 // 页面加载时恢复角色卡状态
