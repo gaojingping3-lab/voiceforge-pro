@@ -584,15 +584,15 @@ function getRoomSafeInset(room) {
   const W = Math.max(320, rect && rect.width ? rect.width : 720);
   const H = Math.max(260, rect && rect.height ? rect.height : 460);
   const padX = Math.min(Math.max(0.045, 24 / W), room.w * 0.42);
-  const padTop = Math.min(Math.max(0.085, 36 / H), room.h * 0.42);
-  const padBottom = Math.min(Math.max(0.105, 44 / H), room.h * 0.45);
+  const padTop = Math.min(Math.max(0.085, 36 / H), room.h * 0.40);
+  const padBottom = Math.min(Math.max(0.145, 62 / H), room.h * 0.52);
   const minX = room.x + padX, maxX = room.x + room.w - padX;
   const minY = room.y + padTop, maxY = room.y + room.h - padBottom;
   return {
     minX: minX <= maxX ? minX : room.x + room.w * 0.5,
     maxX: minX <= maxX ? maxX : room.x + room.w * 0.5,
-    minY: minY <= maxY ? minY : room.y + room.h * 0.52,
-    maxY: minY <= maxY ? maxY : room.y + room.h * 0.52
+    minY: minY <= maxY ? minY : room.y + room.h * 0.46,
+    maxY: minY <= maxY ? maxY : room.y + room.h * 0.46
   };
 }
 function clampPointToRoom(room, x, y) {
@@ -1125,6 +1125,7 @@ function stepSimulation(dt) {
   if (sim.minutes >= 1440) { sim.minutes -= 1440; sim.day += 1; }
 
   const plan = getPlan();
+  let roomChanged = false;
   roster.forEach(r => {
     const ag = sim.agents[r.id];
     if (!ag) return;
@@ -1142,9 +1143,9 @@ function stepSimulation(dt) {
       ag.y += (dy / dist) * move;
       // Update roomId once inside target room bounds
       const hitRoom = plan.rooms.find(rm => ag.x >= rm.x && ag.x <= rm.x + rm.w && ag.y >= rm.y && ag.y <= rm.y + rm.h);
-      if (hitRoom) ag.roomId = hitRoom.id;
+      if (hitRoom && ag.roomId !== hitRoom.id) { ag.roomId = hitRoom.id; roomChanged = true; }
     } else {
-      ag.roomId = ag.targetRoomId;
+      if (ag.roomId !== ag.targetRoomId) { ag.roomId = ag.targetRoomId; roomChanged = true; }
       ag.waitSec -= effDt;
       if (ag.waitSec <= 0) {
         ag.waitSec = 5 + Math.random() * 10;
@@ -1165,6 +1166,7 @@ function stepSimulation(dt) {
       }
     }
   });
+  if (roomChanged) renderInspector();
 
   // Gentle auto-drama trigger (only if enabled, tab visible, API key exists, every ~36s)
   if (sim.autoDrama && !aiBusy && !document.hidden && (localStorage.getItem('LLM_KEY') || '').trim()) {
