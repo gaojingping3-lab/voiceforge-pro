@@ -575,7 +575,11 @@
         border-radius: 20px !important;
         box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22) !important;
       }
-      .modal-bottom .modal-box {
+      body.theme-hydrogen .modal-box { background: #F7FBFF !important; }
+body.theme-hydrogen #lumi-backup-status { color: #1E3A5F !important; }
+#image-section .ios-group .ios-row > span:first-child,
+#image-section .ios-group .ios-row-stack > div:first-child > span:first-child { width: 5.5rem; min-width: 5.5rem; display: inline-block; }
+.modal-bottom .modal-box {
         border-bottom-left-radius: 0 !important;
         border-bottom-right-radius: 0 !important;
         padding-bottom: max(env(safe-area-inset-bottom), 20px) !important;
@@ -1032,6 +1036,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 </button>
 
                 <!-- Result Player -->
+                <div id="tts-error-banner" class="hidden alert alert-error py-2.5 px-3.5 text-xs mb-3 rounded-xl"></div>
                 <div id="result-player" class="ios-group-pad mb-4 hidden flex-col gap-3">
                     <div class="w-full flex justify-between items-center">
                         <span class="font-semibold text-sm" style="color: var(--ios-accent);"><i class="fa-solid fa-volume-high mr-1.5"></i>合成结果</span>
@@ -1634,7 +1639,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                     <div class="ios-row-stack">
                         <div class="text-xs mb-1.5" style="color: var(--ios-text-3);">参考音频（5~30 秒清晰人声，支持 MP3 / WAV / M4A / OGG）</div>
-                        <input type="file" id="clone-file" class="file-input file-input-sm w-full" accept=".mp3,.wav,.m4a,.ogg,audio/mpeg,audio/wav,audio/mp4,audio/ogg" />
+                        <div class="flex items-center gap-2.5"><input type="file" id="clone-file" class="hidden" accept=".mp3,.wav,.m4a,.ogg,audio/mpeg,audio/wav,audio/mp4,audio/ogg" onchange="document.getElementById('clone-file-label').textContent = this.files[0] ? this.files[0].name : '未选择文件'" /><label for="clone-file" class="btn btn-sm btn-outline btn-primary shrink-0 rounded-lg cursor-pointer"><i class="fa-solid fa-upload mr-1"></i>选择音频文件</label><span id="clone-file-label" class="text-xs opacity-70 truncate">未选择文件</span></div>
                     </div>
                 </div>
 
@@ -4604,7 +4609,7 @@ document.addEventListener('click', function(e) {
     if (dlBtn && dlWrap) {
       dlBtn.href = url;
       dlBtn.download = fileName;
-      dlBtn.innerHTML = `<i class="fa-solid fa-file-arrow-down"></i> 点击下载 ${fileName} (${(blob.size / 1024 / 1024).toFixed(2)} MB)`;
+      const sizeText = blob.size < 1024 ? `${blob.size} B` : (blob.size < 1048576 ? `${(blob.size / 1024).toFixed(1)} KB` : `${(blob.size / 1048576).toFixed(2)} MB`); dlBtn.innerHTML = `<i class="fa-solid fa-file-arrow-down"></i> 点击下载 ${fileName} (${sizeText})`;
       dlWrap.classList.remove('hidden');
     }
 
