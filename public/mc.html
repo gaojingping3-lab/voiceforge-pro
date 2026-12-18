@@ -345,7 +345,7 @@
         <button class="btn" id="btn-play">开始新世界</button>
         <button class="btn" id="btn-continue">继续存档</button>
         <button type="button" class="btn" id="btn-start-orient">🔄 切换横/竖屏</button>
-        <a class="btn" href="index.html" style="text-decoration:none;display:inline-flex;align-items:center;">返回主站</a>
+        <a class="btn" href="index.html" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;">返回主站</a>
       </div>
       <div id="dropzone">
         可选导入原版 MC 材质包 (.zip) 换高清画质：
@@ -5661,7 +5661,7 @@ const AICompanion = {
 
 window.addEventListener('load', () => {
   try { Game.init(); }
-  catch (e) { console.error(e); document.body.insertAdjacentHTML('beforeend', '<pre style="color:#f88;position:absolute;top:0;left:0;z-index:99;background:#000;padding:8px">Startup error: ' + e.message + '\n' + e.stack + '</pre>'); }
+  catch (e) { console.error(e); document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;inset:0;z-index:9999;background:#111;display:flex;align-items:center;justify-content:center;padding:24px;"><div style="background:rgba(30,30,30,0.96);border:1px solid #444;border-radius:12px;padding:32px;max-width:420px;width:100%;text-align:center;color:#eee;"><p style="margin:0 0 20px;font-size:15px;line-height:1.6;">当前浏览器或设备暂不支持 WebGL 3D 渲染，请开启硬件加速或更换浏览器后重试</p><a href="index.html" class="btn" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;padding:10px 24px;border-radius:6px;background:#3a7bd5;color:#fff;">返回主站</a></div></div>'); }
 });
 window.addEventListener('beforeunload', () => { if (Game.running && Game.ready) Save.saveSync(); });
 
