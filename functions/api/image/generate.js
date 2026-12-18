@@ -95,7 +95,8 @@ export async function onRequestPost(context) {
               'Authorization': `Bearer ${agnesApiKey}`,
               'Content-Type': 'application/json'
             },
-            body: JSON.stringify(requestBody)
+            body: JSON.stringify(requestBody),
+            signal: AbortSignal.timeout(25000),
           });
 
           console.log('[Agnes] status:', response.status);
@@ -216,7 +217,8 @@ export async function onRequestPost(context) {
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
         const response = await fetch(url, {
-          headers: { 'User-Agent': 'VoiceForge-Pro/1.0' }
+          headers: { 'User-Agent': 'VoiceForge-Pro/1.0' },
+          signal: AbortSignal.timeout(25000),
         });
 
         if (response.status === 429) {
@@ -237,7 +239,7 @@ export async function onRequestPost(context) {
           }
         });
       } catch (e) {
-        lastError = e;
+        lastError = e; if (e.name === 'TimeoutError' || e.name === 'AbortError') lastError = new Error('上游生图服务响应超时（25秒）');
         if (attempt < 2) {
           await new Promise(resolve => setTimeout(resolve, 1000));
         }
