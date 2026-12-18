@@ -586,7 +586,8 @@ body.theme-hydrogen #lumi-backup-status { color: #1E3A5F !important; }
         border-bottom-right-radius: 0 !important;
         padding-bottom: max(env(safe-area-inset-bottom), 20px) !important;
       }
-      .text-base-content, .card-title, .label-text {
+      #tts-speed.range { background-image: none; }
+.text-base-content, .card-title, .label-text {
         color: var(--ios-text) !important;
       }
       .text-gray-400, .text-gray-500 {
@@ -1730,9 +1731,14 @@ document.addEventListener('DOMContentLoaded', () => {
                         <i class="fa-solid fa-upload"></i> 导入备份文件
                     </button>
                 </div>
-                <button type="button" class="btn btn-ghost btn-xs w-full border border-base-content/15" onclick="lumiExportKeysFile()">
-                    <i class="fa-solid fa-key"></i> 仅导出密钥 + 基础配置（不含图库，秒下）
-                </button>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" class="btn btn-ghost btn-xs w-full border border-base-content/15" onclick="lumiExportKeysFile()">
+                        <i class="fa-solid fa-key"></i> 仅导出密钥+配置
+                    </button>
+                    <button type="button" class="btn btn-ghost btn-xs w-full border border-base-content/15" onclick="lumiExportSanitizedConfigFile()">
+                        <i class="fa-solid fa-shield-halved"></i> 导出脱敏配置（不含密钥）
+                    </button>
+                </div>
                 <div id="lumi-dl-ready" class="hidden mt-2">
                     <a id="lumi-dl-btn" class="btn btn-success btn-sm w-full" download="lumi_backup.json">
                         <i class="fa-solid fa-file-arrow-down"></i> 点此下载备份文件
@@ -1790,6 +1796,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     <label class="label py-1"><span class="label-text text-sm">大模型名称 (Model)</span></label>
                     <input type="text" id="modal-llm-model" class="input input-bordered input-sm w-full font-mono" placeholder="deepseek-v4-flash" />
                     <span class="text-xs text-base-content/50 mt-1">如 deepseek-v4-flash、gpt-4o-mini 等</span>
+                </div>
+                <div class="flex items-center gap-2 mb-4">
+                    <button type="button" id="btn-test-llm" class="btn btn-outline btn-primary btn-xs" onclick="testModalLlmConnection()"><i class="fa-solid fa-plug-circle-check"></i> 测试大模型连通</button>
+                    <span id="modal-llm-test-status" class="text-xs text-base-content/70"></span>
                 </div>
                 <div class="form-control mb-4">
                     <label class="label py-1">
@@ -2641,7 +2651,7 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
         </div>
     </div>
-    <script src="assets/js/app.js?v=20260928graphaccumulate"></script>
+    <script src="assets/js/app.js?v=20261218polish"></script>
 
     <!-- 🎲 D20 骰子检定弹窗 -->
     <dialog id="dice-modal" class="modal modal-bottom sm:modal-middle">
@@ -4622,11 +4632,27 @@ document.addEventListener('click', function(e) {
     }
   }
 
+  const OTHER_APP_PREFIXES = ['voxelcraft_', 'blackout.', 'puter.', 'gun/', 'arcam.'];
+  const KEY_CONFIG_KEYS = [
+    'FISH_KEY', 'SILICONFLOW_KEY', 'ALIYUN_KEY', 'KOKORO_KEY',
+    'LLM_KEY', 'LLM_URL', 'LLM_MODEL', 'LLM_SYSTEM', 'LLM_TEMPERATURE', 'LLM_TOPP',
+    'AGNES_API_KEY', 'GPT_IMAGE_KEY', 'GPT_IMAGE_BASE_URL', 'GPT_IMAGE_MODEL',
+    'IMAGE_MODEL', 'IMAGE_QUALITY', 'IMAGE_STYLE', 'PROMPT_LANG',
+    'TTS_ENGINE', 'FISH_VOICE_ID', 'SILICONFLOW_VOICE_ID', 'SINGLE_CHAT_VOICE',
+    'CTX_MODE', 'ROLE_CONSTRAINT', 'SOUND_ENABLED',
+    'DUAL_ROLE_MODE', 'DUAL_INTERVAL', 'GROUP_ROLE_MODE', 'USER_ROLE_DESC',
+    'OFFLINE_INBOX_ENABLED', 'OFFLINE_INBOX_GAP', 'LUMI_THEME'
+  ];
+
+  function isOtherAppKey(k) {
+    return OTHER_APP_PREFIXES.some(p => k.startsWith(p));
+  }
+
   function readLocalStorageAll() {
     const ls = {};
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k !== null) ls[k] = localStorage.getItem(k);
+      if (k !== null && !isOtherAppKey(k)) ls[k] = localStorage.getItem(k);
     }
     return ls;
   }
@@ -4669,9 +4695,21 @@ document.addEventListener('click', function(e) {
   }
 
   // 1. 仅导出密钥 + 基础配置（纯同步，零内存压力，和角色卡导出完全一样）
+  function readKeyConfigWhitelist(sanitize) {
+    const ls = {};
+    for (const k of KEY_CONFIG_KEYS) {
+      const val = localStorage.getItem(k);
+      if (val !== null) {
+        const shouldBlank = sanitize && /KEY|TOKEN|SECRET/i.test(k);
+        ls[k] = shouldBlank ? '' : val;
+      }
+    }
+    return ls;
+  }
+
   window.lumiExportKeysFile = function () {
     try {
-      const ls = readLocalStorageAll();
+      const ls = readKeyConfigWhitelist(false);
       const payload = {
         app: 'Lumi / VoiceForge Pro',
         schemaVersion: 2,
@@ -4682,6 +4720,26 @@ document.addEventListener('click', function(e) {
       const fileName = `lumi_keys_${dateStamp()}.json`;
       triggerFileDownload(blob, fileName, true);
       setStatus(`已生成密钥与配置备份（含 ${Object.keys(ls).length} 项），若未自动下载请点上方绿色按钮`, false);
+    } catch (e) {
+      setStatus('导出失败：' + (e && e.message ? e.message : e), true);
+    }
+  };
+
+  // 1b. 导出脱敏配置（不含密钥）
+  window.lumiExportSanitizedConfigFile = function () {
+    try {
+      const ls = readKeyConfigWhitelist(true);
+      const payload = {
+        app: 'Lumi / VoiceForge Pro',
+        schemaVersion: 2,
+        exportedAt: new Date().toISOString(),
+        sanitized: true,
+        localStorage: ls
+      };
+      const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+      const fileName = `lumi_config_sanitized_${dateStamp()}.json`;
+      triggerFileDownload(blob, fileName, true);
+      setStatus(`已生成脱敏配置备份（含 ${Object.keys(ls).length} 项，已清空密钥），若未自动下载请点上方绿色按钮`, false);
     } catch (e) {
       setStatus('导出失败：' + (e && e.message ? e.message : e), true);
     }
@@ -4757,39 +4815,49 @@ document.addEventListener('click', function(e) {
         throw new Error('不是有效的 Lumi 备份文件');
       }
 
-      if (!confirm('确认导入该备份文件？当前密钥、聊天记录和角色数据将被备份内容覆盖合并。')) {
+      const confirmMsg = '确认导入该备份文件？当前密钥、聊天记录和角色数据将被备份内容覆盖合并。';
+      const ok = typeof vfConfirmDialog === 'function' ? await vfConfirmDialog(confirmMsg) : confirm(confirmMsg);
+      if (!ok) {
         input.value = '';
         setStatus('已取消导入', false);
         return;
       }
 
       let lsCount = 0;
+      let lsFailed = 0;
       if (data.localStorage && typeof data.localStorage === 'object') {
         for (const k of Object.keys(data.localStorage)) {
+          if (isOtherAppKey(k)) continue;
           try {
             localStorage.setItem(k, data.localStorage[k]);
             lsCount++;
-          } catch (e) {}
+          } catch (e) {
+            lsFailed++;
+          }
         }
       }
 
       let idbCount = 0;
-      if (data.stores && typeof data.stores === 'object') {
+      const storeSource = (data.stores && typeof data.stores === 'object')
+        ? data.stores
+        : (data.indexedDB && typeof data.indexedDB === 'object' ? data.indexedDB : null);
+      if (storeSource) {
         if (typeof window.openImageDB === 'function') {
           const db = await window.openImageDB();
           for (const sName of ['ROLE_STORE', 'SECRET_STORE', 'WARDROBE_STORE', 'chatImages']) {
-            if (Array.isArray(data.stores[sName])) {
-              idbCount += await putAllToStore(db, sName, data.stores[sName]);
+            if (Array.isArray(storeSource[sName])) {
+              idbCount += await putAllToStore(db, sName, storeSource[sName]);
             }
           }
         }
-        if (typeof window.openMomentsDB === 'function' && Array.isArray(data.stores.momentsImages)) {
+        if (typeof window.openMomentsDB === 'function' && Array.isArray(storeSource.momentsImages)) {
           const mdb = await window.openMomentsDB();
-          idbCount += await putAllToStore(mdb, 'momentsImages', data.stores.momentsImages);
+          idbCount += await putAllToStore(mdb, 'momentsImages', storeSource.momentsImages);
         }
       }
 
-      alert(`导入成功！已恢复 ${lsCount} 项密钥/设置、${idbCount} 条角色与图库记录，即将刷新生效。`);
+      const failNote = lsFailed > 0 ? `（另有 ${lsFailed} 项因本地存储空间不足未写入）` : '';
+      alert(`导入成功！已恢复 ${lsCount} 项密钥/设置、${idbCount} 条角色与图库记录${failNote}，即将刷新生效。`);
       location.reload();
     } catch (e) {
       setStatus('导入失败：' + (e && e.message ? e.message : e), true);
