@@ -390,8 +390,14 @@
         color: var(--ios-text);
       }
       .range-primary {
-        --range-shdw: var(--ios-accent);
+        --range-shdw: 211 100% 50%;
         accent-color: var(--ios-accent);
+      }
+      body.theme-midnight .range-primary {
+        --range-shdw: 210 100% 52%;
+      }
+      body.theme-hydrogen .range-primary {
+        --range-shdw: 210 100% 45%;
       }
       .checkbox-primary:checked {
         background-color: var(--ios-accent) !important;
@@ -586,7 +592,15 @@ body.theme-hydrogen #lumi-backup-status { color: #1E3A5F !important; }
         border-bottom-right-radius: 0 !important;
         padding-bottom: max(env(safe-area-inset-bottom), 20px) !important;
       }
-      #tts-speed.range { background-image: none; }
+      #lumi-dl-btn {
+        height: auto !important;
+        min-height: 2rem;
+        padding: 0.45rem 0.75rem;
+        white-space: normal;
+        line-height: 1.35;
+        word-break: break-all;
+        text-align: center;
+      }
 .text-base-content, .card-title, .label-text {
         color: var(--ios-text) !important;
       }
