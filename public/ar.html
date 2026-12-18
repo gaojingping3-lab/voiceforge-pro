@@ -299,7 +299,7 @@ async function clearSavedVrm() {
 // 2. Three.js 场景、灯光与 OrbitControls
 // =========================================================================
 const wrap = document.getElementById('canvas-wrap');
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+let renderer; try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); } catch (err) { const loaderEl = document.getElementById('loader'); if (loaderEl) loaderEl.style.display = 'none'; document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;inset:0;z-index:9999;background:rgba(6,9,19,0.96);display:flex;align-items:center;justify-content:center;padding:24px;"><div style="background:rgba(18,22,34,0.96);border:1px solid rgba(255,255,255,0.16);border-radius:16px;padding:32px;max-width:420px;width:100%;text-align:center;color:#F5F5F7;"><p style="margin:0 0 20px;font-size:15px;line-height:1.6;">当前浏览器或设备暂不支持 WebGL 3D 数字人渲染</p><a href="index.html" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;padding:10px 24px;border-radius:8px;background:#0A84FF;color:#fff;">返回主站</a></div></div>'); throw err; }
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
