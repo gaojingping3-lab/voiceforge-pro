@@ -578,12 +578,35 @@ function getRoom(roomId) {
 function roomCenter(room) {
   return { x: room.x + room.w * 0.5, y: room.y + room.h * 0.55 };
 }
-function randomPointInRoom(room) {
-  const padX = Math.min(0.055, room.w * 0.24);
-  const padY = Math.min(0.075, room.h * 0.26);
+function getRoomSafeInset(room) {
+  const canvas = document.getElementById('house-canvas');
+  const rect = canvas ? canvas.getBoundingClientRect() : null;
+  const W = Math.max(320, rect && rect.width ? rect.width : 720);
+  const H = Math.max(260, rect && rect.height ? rect.height : 460);
+  const padX = Math.min(Math.max(0.045, 24 / W), room.w * 0.42);
+  const padTop = Math.min(Math.max(0.085, 36 / H), room.h * 0.42);
+  const padBottom = Math.min(Math.max(0.105, 44 / H), room.h * 0.45);
+  const minX = room.x + padX, maxX = room.x + room.w - padX;
+  const minY = room.y + padTop, maxY = room.y + room.h - padBottom;
   return {
-    x: room.x + padX + Math.random() * Math.max(0.01, room.w - padX * 2),
-    y: room.y + padY + 0.04 + Math.random() * Math.max(0.01, room.h - padY * 2 - 0.04)
+    minX: minX <= maxX ? minX : room.x + room.w * 0.5,
+    maxX: minX <= maxX ? maxX : room.x + room.w * 0.5,
+    minY: minY <= maxY ? minY : room.y + room.h * 0.52,
+    maxY: minY <= maxY ? maxY : room.y + room.h * 0.52
+  };
+}
+function clampPointToRoom(room, x, y) {
+  const b = getRoomSafeInset(room);
+  return {
+    x: Math.max(b.minX, Math.min(b.maxX, x)),
+    y: Math.max(b.minY, Math.min(b.maxY, y))
+  };
+}
+function randomPointInRoom(room) {
+  const b = getRoomSafeInset(room);
+  return {
+    x: b.minX + Math.random() * Math.max(0, b.maxX - b.minX),
+    y: b.minY + Math.random() * Math.max(0, b.maxY - b.minY)
   };
 }
 
@@ -656,6 +679,14 @@ function loadSim() {
             action: rm.actions[0] || '观察四周', thought: '刚来到这里，先观察一下周围。',
             bubble: '', bubbleUntil: 0, rels
           };
+        } else {
+          const ag = sim.agents[r.id];
+          const curRm = getRoom(ag.roomId);
+          const tgtRm = getRoom(ag.targetRoomId || ag.roomId);
+          const p1 = clampPointToRoom(curRm, ag.x, ag.y);
+          const p2 = clampPointToRoom(tgtRm, ag.tx, ag.ty);
+          ag.x = p1.x; ag.y = p1.y;
+          ag.tx = p2.x; ag.ty = p2.y;
         }
       });
       if (!sim.agents[sim.selectedAgentId] && roster[0]) sim.selectedAgentId = roster[0].id;
@@ -1193,11 +1224,13 @@ function drawHouse() {
     ctx.fillStyle = isSel ? '#f8fafc' : 'rgba(226,232,240,0.75)';
     ctx.font = '600 11px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText((isLocked ? '🔒 ' : '') + rm.name, rx + 8, ry + 16);
+    ctx.textBaseline = 'top';
+    ctx.fillText((isLocked ? '🔒 ' : '') + rm.name, rx + 8, ry + 8);
 
     ctx.fillStyle = 'rgba(148,163,184,0.5)';
     ctx.font = '10px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-    if (rw > 95) ctx.fillText(rm.prop, rx + 8, ry + rh - 14);
+    ctx.textBaseline = 'bottom';
+    if (rw > 95) ctx.fillText(rm.prop, rx + 8, ry + rh - 10);
   });
 
   // Connection lines between talking agents in same room
