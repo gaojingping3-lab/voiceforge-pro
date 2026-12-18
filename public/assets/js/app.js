@@ -5307,10 +5307,10 @@ function switchRole(id) {
     }, 200);
 }
 
-let isDraftNewRole = false;
+let isDraftNewRole = false; let draftRoleMemos = [];
 // 新建角色
 function addNewRole() {
-    isDraftNewRole = true;
+    isDraftNewRole = true; draftRoleMemos = []; const _ml = document.getElementById('memo-list'); if (_ml) _ml.innerHTML = '<span class="text-xs text-gray-400">暂无记忆，保存角色后生效</span>';
     document.getElementById('role-name-input').value = '';
     document.getElementById('role-desc-input').value = '';
     document.getElementById('role-opening-input').value = '';
@@ -5366,7 +5366,7 @@ async function deleteRole(id) {
     }
     if (!(await vfConfirmDialog('确定删除这个角色卡吗？', '删除角色'))) return;
     const newList = list.filter(r => r.id !== id);
-    saveRoleList(newList);
+    saveRoleList(newList); try { ['CHAT_HISTORY_', 'ROLE_MEMOS_', 'MOMENTS_', 'TOTAL_TOKENS_', 'chatBg_', 'chatSummary_'].forEach(p => localStorage.removeItem(p + id)); Object.keys(localStorage).forEach(k => { if (k.startsWith(`IMG_IDENTITY_${id}_`)) localStorage.removeItem(k); }); } catch (e) {}
     // 如果删的是当前角色，切换到第一个
     if (getCurrentRoleId() === id) {
         localStorage.setItem('CURRENT_ROLE_ID', newList[0].id);
@@ -6093,7 +6093,7 @@ function formatChatTime(ts) {
 }
 
 // 台词上色：【】[]()*包裹的动作/心理描写保持原色，其他台词用橙色
-const DIALOG_COLOR = '#fb923c';
+const DIALOG_COLOR = '#d97706';
 function formatChatText(text) {
     if (!text) return '';
     // 净化：删除零宽字符（保留ZWJ和FE0F，不破坏emoji）
@@ -6120,7 +6120,7 @@ function formatChatText(text) {
         const parts = rawLine.split(/(【[^】]*】|\[[^\]]*\]|（[^）]*）|\([^)]*\)|\*[^*]*\*)/g);
         const renderedLine = parts.map(part => {
             if (!part) return '';
-            if (/^【.*】$|^\[.*\]$|^（.*）$|^\(.*\)$|^\*.*\*$/.test(part)) {
+            if (/^\*[^*]+\*$/.test(part)) return `<em class="opacity-75">${escapeHtml(part.slice(1, -1))}</em>`; if (/^【.*】$|^\[.*\]$|^（.*）$|^\(.*\)$|^\*.*\*$/.test(part)) {
                 return escapeHtml(part);
             }
             return `<span style="color:${DIALOG_COLOR}">${escapeHtml(part)}</span>`;
@@ -6912,7 +6912,7 @@ if (innerVoiceEnabled) {
 window.addEventListener('DOMContentLoaded', () => { updateSecretEntryAvatar(); });
 
 function editRoleCard() {
-    isDraftNewRole = false;
+    isDraftNewRole = false; draftRoleMemos = [];
     const role = getCurrentRole();
     document.getElementById('role-name-input').value = role.name;
     document.getElementById('role-desc-input').value = role.desc;
@@ -6945,7 +6945,7 @@ function saveRoleCard() {
         role = { id: Date.now(), name, desc, opening };
         list.push(role);
         localStorage.setItem('CURRENT_ROLE_ID', role.id);
-        isDraftNewRole = false;
+        isDraftNewRole = false; if (draftRoleMemos.length > 0) { saveRoleMemos(role.id, draftRoleMemos); draftRoleMemos = []; }
     } else {
         const currentId = getCurrentRoleId();
         role = list.find(r => r.id === currentId);
@@ -7031,11 +7031,11 @@ async function runAiRoleGen() {
         if (descInput) descInput.value = roleData.desc.trim();
         const openingInput = document.getElementById('role-opening-input');
         if (openingInput && roleData.opening) openingInput.value = roleData.opening.trim();
-        if (Array.isArray(roleData.memos) && roleData.memos.length) {
+        if (Array.isArray(roleData.memos) && roleData.memos.length) { if (isDraftNewRole) { draftRoleMemos = roleData.memos.slice(0, 5).map(String); const _ml = document.getElementById('memo-list'); if (_ml) _ml.innerHTML = draftRoleMemos.map(m => `<div class="text-xs text-gray-600 px-2 py-1 rounded bg-gray-50">${escapeHtml(m)}</div>`).join(''); } else {
             const roleId = getCurrentRoleId();
             saveRoleMemos(roleId, roleData.memos.slice(0, 5).map(String));
             renderMemoList();
-        }
+        } }
         toggleAiRoleGen(false);
         sfxSuccess();
         alert('已生成！检查一下人设，微调后点保存。');
@@ -8540,11 +8540,11 @@ async function generateImageWithSafety(prompt, model, onStatusUpdate, preOptimiz
             if (inputImage) {
                 requestBody.inputImage = inputImage;
             }
-            const response = await fetch('/api/image/generate', {
+            const imgController = new AbortController(); const imgTimer = setTimeout(() => imgController.abort(), 35000); let response; try { response = await fetch('/api/image/generate', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(requestBody)
-            });
+                body: JSON.stringify(requestBody), signal: imgController.signal
+            }); } finally { clearTimeout(imgTimer); }
 
             if (!response.ok) {
                 let errorMsg = '生成失败';
@@ -8607,7 +8607,7 @@ async function optimizePromptManual() {
             messages.push({ role: 'system', content: customSystem });
         }
         // 再加优化提示词的指令
-        messages.push({ role: 'system', content: '你是AI绘画提示词大师。把用户输入的简单描述扩展成细节丰富的英文生图提示词。要求：1.只用英文输出 2.包含人物外貌、服装、动作、表情、环境、光线、氛围 3.写实照片风格：photorealistic, shot on DSLR, smooth healthy flawless skin, natural beauty, soft natural lighting, simple clean background 4.不要刻意描述毛孔、瑕疵、皱纹，皮肤柔和自然好看 5.不要输出任何解释或前缀，直接输出提示词 6.长度100-180个单词' });
+        const styleInfo = IMAGE_STYLES[getImageStyle()] || IMAGE_STYLES.photorealistic; messages.push({ role: 'system', content: `你是AI绘画提示词大师。把用户输入的简单描述扩展成细节丰富的英文生图提示词。要求：1.只用英文输出 2.包含人物外貌、服装、动作、表情、环境、光线、氛围 3.${styleInfo.name}风格（${styleInfo.prefix}）。如果用户原文已明确指定插画、动漫、水彩、油画等风格，必须优先遵循用户原文指定的画风 4.不要刻意描述毛孔、瑕疵、皱纹，皮肤柔和自然好看 5.不要输出任何解释或前缀，直接输出提示词 6.长度100-180个单词` });
         messages.push({ role: 'user', content: `优化这个生图提示词：${prompt}` });
 
         const fetchPromise = fetch('/api/chat', {
@@ -9190,7 +9190,7 @@ async function ensureIdentityBlock(role) {
         const hash = simpleHash(role.desc);
         const cacheKey = `IMG_IDENTITY_${rid}_${hash}`;
         const cached = localStorage.getItem(cacheKey);
-        if (cached && cached.length > 20) return cached;
+        if (cached && cached.length > 20 && cached.length <= 1500) return cached;
 
         const llmUrl = localStorage.getItem('LLM_URL') || 'https://api.deepseek.com';
         const llmKey = localStorage.getItem('LLM_KEY') || '';
@@ -9206,14 +9206,14 @@ async function ensureIdentityBlock(role) {
                     { role: 'system', content: '你是AI绘画角色身份块生成器。把角色外貌资料翻译成一段固定的英文 Character Identity Block，用于生图时锁定角色长相。要求：只输出英文逗号分隔标签，不要解释；必须包含性别与年龄感、发色发型、瞳色、脸型五官、身材、固定服装、配饰；客观写实；不要动作、表情、场景、镜头、光线；控制在80-120个英文单词；身份信息必须忠于资料，不得改写或臆造发色、瞳色、发型、服装。' },
                     { role: 'user', content: `角色名：${role.name}\n性别：${genderHint}\n外貌资料：${appearance}` }
                 ],
-                temperature: 0, stream: false, thinking: { type: 'disabled' }
+                temperature: 0.2, max_tokens: 300, stream: false, thinking: { type: 'disabled' }
             })
         });
         if (!response.ok) return null;
         const data = await response.json();
         let block = data.choices?.[0]?.message?.content?.trim() || '';
         block = block.replace(/["'`]/g, '').replace(/\n/g, ' ').trim();
-        if (block.length < 20) return null;
+        if (block.length < 20) return null; if (block.length > 1500) { const cut = block.slice(0, 1500); const lc = cut.lastIndexOf(','); block = (lc > 0 ? cut.slice(0, lc) : cut).trim(); }
         // 清掉同角色旧缓存后写入新缓存
         try {
             Object.keys(localStorage).forEach(k => {
@@ -10522,7 +10522,7 @@ async function momentsDbSave(id, dataURL, roleKey) {
     try {
         const db = await openMomentsDB();
         const fullId = roleKey + '_' + id;
-        return Promise((resolve) => {
+        return new Promise((resolve) => {
             const tx = db.transaction(MOMENTS_STORE, 'readwrite');
             tx.objectStore(MOMENTS_STORE).put({ id: fullId, dataURL, roleKey, ts: Date.now() });
             tx.oncomplete = () => resolve(true);
