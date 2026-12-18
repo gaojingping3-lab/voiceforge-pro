@@ -1170,7 +1170,7 @@ function syncModalInputs() {
 function saveModalKeys() {
     localStorage.setItem('FISH_KEY', document.getElementById('modal-key-fish').value.trim());
     localStorage.setItem('SILICONFLOW_KEY', document.getElementById('modal-key-sili').value.trim());
-    localStorage.setItem('LLM_URL', document.getElementById('modal-llm-url').value.trim() || 'https://api.deepseek.com');
+    localStorage.setItem('LLM_URL', document.getElementById('modal-llm-url').value.trim().replace(/\/+$/, '') || 'https://api.deepseek.com');
     localStorage.setItem('LLM_KEY', document.getElementById('modal-llm-key').value.trim());
     localStorage.setItem('LLM_MODEL', document.getElementById('modal-llm-model').value.trim() || 'deepseek-v4-flash');
     localStorage.setItem('LLM_SYSTEM', document.getElementById('modal-llm-system').value.trim());
@@ -1207,6 +1207,82 @@ function saveModalKeys() {
     updateModeHint();
     sfxSave();
     settings_modal.close();
+}
+
+async function testModalLlmConnection() {
+    const statusEl = document.getElementById('modal-llm-test-status');
+    const btnEl = document.getElementById('btn-test-llm');
+    const urlInput = document.getElementById('modal-llm-url');
+    const keyInput = document.getElementById('modal-llm-key');
+    const modelInput = document.getElementById('modal-llm-model');
+
+    const baseUrl = ((urlInput && urlInput.value) ? urlInput.value.trim() : '').replace(/\/+$/, '') || 'https://api.deepseek.com';
+    const apiKey = (keyInput && keyInput.value) ? keyInput.value.trim() : '';
+    const model = ((modelInput && modelInput.value) ? modelInput.value.trim() : '') || 'deepseek-v4-flash';
+
+    if (!apiKey) {
+        if (statusEl) {
+            statusEl.style.color = '#ef4444';
+            statusEl.textContent = '请先填写 API Key';
+        }
+        return;
+    }
+
+    if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = '测试中…';
+    }
+    if (statusEl) {
+        statusEl.style.color = '#6b7280';
+        statusEl.textContent = '正在探测连接…';
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    const startTime = Date.now();
+    try {
+        const res = await fetch('/api/chat', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + apiKey
+            },
+            body: JSON.stringify({
+                baseUrl,
+                model,
+                messages: [{ role: 'user', content: 'hi' }],
+                max_tokens: 8,
+                stream: false
+            }),
+            signal: controller.signal
+        });
+        const elapsed = Date.now() - startTime;
+        if (!res.ok) {
+            let msg = 'HTTP ' + res.status;
+            try {
+                const d = await res.json();
+                msg = (d && d.error && (d.error.message || d.error)) || msg;
+            } catch (e) {}
+            throw new Error(msg);
+        }
+        if (statusEl) {
+            statusEl.style.color = '#10b981';
+            statusEl.textContent = '连通成功（' + elapsed + ' ms）';
+        }
+    } catch (err) {
+        if (statusEl) {
+            statusEl.style.color = '#ef4444';
+            statusEl.textContent = err && err.name === 'AbortError'
+                ? '连接超时（15 秒）'
+                : '连接失败：' + ((err && err.message) || err);
+        }
+    } finally {
+        clearTimeout(timer);
+        if (btnEl) {
+            btnEl.disabled = false;
+            btnEl.textContent = '测试连接';
+        }
+    }
 }
 
 // 设置弹窗分组折叠/展开（手风琴效果 + 动态高度动画）
@@ -1424,7 +1500,7 @@ document.getElementById('btn-generate').addEventListener('click', async () => {
     const speed = parseFloat(document.getElementById('tts-speed').value);
 
     if (!text) {
-        alert("请输入要合成的文本内容！");
+        vfToast('请输入要合成的文本内容！', 'info');
         return;
     }
     if (!apiKey && engine !== 'edge') {
@@ -5323,6 +5399,32 @@ function addNewRole() {
     document.getElementById('role-card-modal').showModal();
 }
 
+function vfToast(message, type = 'info') {
+    let wrap = document.getElementById('vf-toast-container');
+    if (!wrap) {
+        wrap = document.createElement('div');
+        wrap.id = 'vf-toast-container';
+        wrap.className = 'fixed top-5 left-1/2 -translate-x-1/2 z-[9999] pointer-events-none flex flex-col items-center gap-2';
+        document.body.appendChild(wrap);
+    }
+    const toast = document.createElement('div');
+    const colorMap = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-neutral-800/95 text-white'
+    };
+    toast.className = 'px-4 py-2 rounded-full text-sm font-medium shadow-lg transition-opacity duration-300 opacity-0 ' + (colorMap[type] || colorMap.info);
+    toast.textContent = String(message ?? '');
+    wrap.appendChild(toast);
+    requestAnimationFrame(() => {
+        toast.style.opacity = '1';
+    });
+    setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 320);
+    }, 2800);
+}
+
 function vfConfirmDialog(message, title = '确认') {
     return new Promise((resolve) => {
         let modal = document.getElementById('vf-confirm-modal');
@@ -7038,7 +7140,7 @@ async function runAiRoleGen() {
         } }
         toggleAiRoleGen(false);
         sfxSuccess();
-        alert('已生成！检查一下人设，微调后点保存。');
+        vfToast('已生成角色卡，请检查微调后点击保存', 'success');
     } catch (err) {
         alert('生成失败：' + (err.message || err));
         console.error('[AiRoleGen]', err);
@@ -7608,8 +7710,8 @@ function applyChatBg() {
 }
 
 // 清空聊天记录（同时清除永久记忆）
-function clearChat() {
-    if (!confirm('确定清空当前角色的聊天记录吗？AI将忘记全部对话内容，她的朋友圈动态也会一起清空。')) return;
+async function clearChat() {
+    if (!(await vfConfirmDialog('确定清空当前角色的聊天记录吗？AI将忘记全部对话内容，她的朋友圈动态也会一起清空。'))) return;
     const container = document.getElementById('chat-messages');
     container.innerHTML = ''; // 清空，不显示默认欢迎消息
     chatHistory = []; // 清空对话记忆
@@ -7717,8 +7819,8 @@ async function generateMemorySummary() {
 
 // 一键清除所有角色的聊天记录 + 所有图片（聊天生图/朋友圈）
 async function clearAllChatData() {
-    if (!confirm('确定要清除「所有角色」的聊天记录和所有图片吗？\n\n包括：所有角色的聊天记录、聊天生图、朋友圈动态和图片。\n此操作不可恢复！')) return;
-    if (!confirm('再次确认：真的要全部清空吗？（角色卡和设置会保留）')) return;
+    if (!(await vfConfirmDialog('确定要清除「所有角色」的聊天记录和所有图片吗？\n\n包括：所有角色的聊天记录、聊天生图、朋友圈动态和图片。\n此操作不可恢复！'))) return;
+    if (!(await vfConfirmDialog('再次确认：真的要全部清空吗？（角色卡和设置会保留）'))) return;
     try {
         // 1. 清空当前聊天界面
         const container = document.getElementById('chat-messages');
@@ -7912,8 +8014,8 @@ function useFavVoice(id) {
     sfxClick();
     alert('已切换到该声音');
 }
-function deleteFavVoice(index) {
-    if (!confirm('确定删除这个收藏吗？')) return;
+async function deleteFavVoice(index) {
+    if (!(await vfConfirmDialog('确定删除这个收藏吗？'))) return;
     let list = getFavVoices();
     list.splice(index, 1);
     saveFavVoices(list);
@@ -8587,7 +8689,7 @@ async function optimizePromptManual() {
     const prompt = input.value.trim();
 
     if (!prompt) {
-        alert('请先输入画面描述');
+        vfToast('请先输入画面描述', 'info');
         return;
     }
 
@@ -11359,7 +11461,7 @@ async function saveWardrobeForm() {
 async function deleteWardrobeConfirm(id) {
     const item = getWardrobeList().find(x => x.id === id);
     if (!item) return;
-    if (!confirm(`确定删除「${item.name || '这套服饰'}」吗？`)) return;
+    if (!(await vfConfirmDialog(`确定删除「${item.name || '这套服饰'}」吗？`))) return;
     await deleteWardrobeItem(id);
     renderWardrobeList();
     sfxSave();
